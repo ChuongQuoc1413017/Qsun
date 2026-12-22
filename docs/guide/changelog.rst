@@ -12,6 +12,14 @@ Qsun 2.0.0 (December 2026)
 - ``Qverify.circuit_equivalence`` has the new methods ``'auto'``, ``'stabilizer'``, ``'path_sum'``, ``'decision_diagram'`` and ``'rewriting'`` for larger circuits, and the arguments ``epsilon`` (approximate equivalence) and ``zero_input``. ``circuit_unitary`` applies a gate log to all the columns at once.
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.
+- ``Qsun.Qencodes`` is now a sub-package, with the same import path and the earlier functions unchanged:
+
+  - Amplitude encoding with gates: ``Mottonen_encode``, ``Sparse_encode``, ``Superposition_encode``, ``MPS_encode``, ``Fourier_encode``, ``Variational_encode`` and ``ClusterEncoder``.
+  - Images: ``QPIE_encode``, ``FRQI_encode`` (with compression) and ``NEQR_encode``, with their decoders.
+  - Feature maps ``Pauli_encode``, ``Heisenberg_encode`` and ``Basis_encode``; ``ReuploadingRegressor`` with fixed or trainable frequencies.
+  - ``encoding_fidelity``, ``encoding_cost``, ``encoding_concentration``, ``accessible_frequencies`` and ``fourier_coefficients``.
+  - New guide page and example notebook ``Quantum_Encoding_Qsun``.
+
 - New ansätze and mixers in ``Qoptimization``, checked against exact values:
 
   - VQE: ``ansatz='brickwork'``, ``'hamiltonian_variational'``, ``'symmetry_preserving'`` or ``'uccsd'`` with exact gradients, ``AdaptVQE`` (also TETRIS), the optimizers ``'bfgs'``, ``'natural'`` and ``'rotosolve'``, the Fermi-Hubbard chain and the hydrogen molecule.

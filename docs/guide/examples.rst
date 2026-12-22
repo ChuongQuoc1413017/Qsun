@@ -29,6 +29,13 @@ Algorithms and applications
 .. grid:: 1 2 2 2
    :gutter: 3
 
+   .. grid-item-card:: Data encoding
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Encoding_Qsun.ipynb
+      :img-top: ../../examples/encoding_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Encoding_Qsun
+
+      Vectors, sparse data, images, re-uploading and clusters of samples: circuits, cost, fidelity and concentration.
+
    .. grid-item-card:: Quantum algorithms
       :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Algorithms_Qsun.ipynb
       :img-top: ../../examples/algorithms_workflow.png

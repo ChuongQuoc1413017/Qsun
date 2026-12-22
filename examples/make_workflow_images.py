@@ -380,6 +380,20 @@ def optimization_recent():
                ('Mixers', ['choose k of n', 'feasible set', 'XY, Grover, blocks', 'finite differences', 'Adam', 'enumeration']),
                ('Encoding', ['Max-Cut', 'signs of ⟨XX⟩ ...', 'brickwork, 6 qubits', 'adjoint', 'BFGS + search', 'local search'])])
 
+def encoding():
+    flow('encoding_workflow.png', 'Workflow: quantum data encoding with Qsun.Qencodes',
+         [('1. Data', icon_scatter, 'vector, image,\nbitstrings, features'),
+          ('2. Structure', icon_magnifier, 'smooth, sparse,\nclustered, periodic'),
+          ('3. Encoding', icon_encode, 'choose the\nencoding function'),
+          ('4. Circuit', icon_circuit, 'gates on |0...0⟩,\nfixed or trained'),
+          ('5. Check', icon_check, 'fidelity, CNOT,\nconcentration'),
+          ('6. Use', icon_target, 'kernel, regression,\nsimulation')],
+         rows_title='How each kind of data fills the steps:',
+         rows=[('Vector', ['signal', 'little entanglement', 'MPS, Fourier, trained', 'two-qubit layers, QFT', 'fidelity', 'initial state']),
+               ('Sparse', ['bitstrings', 's non-zero values', 'Sparse, Superposition', 'O(s n) gates', 'fidelity = 1', 'oracles, graphs']),
+               ('Image', ['pixels', 'smooth areas', 'QPIE, FRQI, NEQR', 'controlled rotations', 'pixel error', 'image processing']),
+               ('Features', ['x, y', 'frequencies', 're-uploading', 'RX(w x), trained blocks', 'Fourier spectrum', 'regression'])])
+
 def ml():
     flow('ml_workflow.png', 'Workflow: quantum machine learning with Qsun.Qapplication.Qml',
          [('1. Data', icon_scatter, 'samples x,\nlabels / targets y'),
@@ -523,6 +537,6 @@ def verification():
 
 
 if __name__ == '__main__':
-    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, ml, ml_recent, analysis, finance, finance_recent, comparison, network, verification]:
+    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, encoding, ml, ml_recent, analysis, finance, finance_recent, comparison, network, verification]:
         make()
         print('written:', make.__name__)

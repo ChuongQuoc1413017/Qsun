@@ -126,6 +126,14 @@ Explore the packages
 
       ``Qsun.Qcircuit``
 
+   .. grid-item-card:: Data encoding
+      :link: guide/encoding
+      :link-type: doc
+
+      State loading, feature maps, images, re-uploading
+
+      ``Qsun.Qencodes``
+
    .. grid-item-card:: Simulators
       :link: guide/simulators
       :link-type: doc
@@ -253,6 +261,7 @@ If Qsun helps your research, please cite Q. C. Nguyen, L. B. Ho, L. Nguyen Tran 
    :caption: Circuits and networks
 
    Circuits and gates <guide/circuits>
+   Data encoding <guide/encoding>
    Simulators <guide/simulators>
    Compiler <guide/compiler>
    Noise <guide/noise>

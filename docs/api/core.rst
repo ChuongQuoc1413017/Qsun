@@ -41,11 +41,6 @@ Qsun.Qjax
 
 .. automodule:: Qsun.Qjax
 
-Qsun.Qencodes
--------------
-
-.. automodule:: Qsun.Qencodes
-
 Qsun.Qkernels
 -------------
 

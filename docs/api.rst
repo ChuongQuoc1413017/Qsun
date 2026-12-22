@@ -10,7 +10,9 @@ Every function and class, generated from the docstrings of the source code. Each
    * - Package
      - Content
    * - :doc:`Core <api/core>`
-     - ``Qcircuit``, ``Qgates``, ``Qmeas``, ``Qwave``, ``Qvisual``, ``Qqasm``, ``Qbackend``, ``Qjax``, ``Qencodes``, ``Qkernels``
+     - ``Qcircuit``, ``Qgates``, ``Qmeas``, ``Qwave``, ``Qvisual``, ``Qqasm``, ``Qbackend``, ``Qjax``, ``Qkernels``
+   * - :doc:`Qsun.Qencodes <api/encodes>`
+     - Data encoding: state loading with gates, feature maps, images, data re-uploading
    * - :doc:`Qsun.Qsimulator <api/simulator>`
      - Lazy circuits and simulators beyond the state vector
    * - :doc:`Qsun.Qcompiler <api/compiler>`
@@ -44,6 +46,7 @@ The :ref:`genindex` lists every name, and the :ref:`modindex` every module.
    :hidden:
 
    Core <api/core>
+   api/encodes
    api/simulator
    api/compiler
    api/noise

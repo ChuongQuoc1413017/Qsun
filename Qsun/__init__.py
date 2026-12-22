@@ -23,7 +23,10 @@ Updated on Tuesday Dec 22, 2026
     - Qalgorithm (before: Qalgorithms), Qoptimization, Qml and Qfinance are now in Qsun.Qapplication; Qanalysis, Qverify
       and Qdata are now in Qsun.Qperformance (the old import paths still work, with a DeprecationWarning)
 
+    - Qsun.Qencodes is now a sub-package (same import path): state loading with gates, quantum images, data re-uploading
+
 Structure
+    Qencodes : quantum data encoding
     Qcircuit, Qgates, Qmeas, Qwave, Qvisual, Qqasm, Qbackend, ... : circuits, gates, measurements, OpenQASM, backends
     Qsimulator, Qcompiler, Qnoise, Qnetwork                       : simulators, compiler, noise, quantum networks
     Qapplication  : Qalgorithm, Qoptimization, Qml, Qfinance

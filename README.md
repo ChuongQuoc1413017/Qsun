@@ -22,12 +22,13 @@
 - **Compatible.** All 1.x code runs unchanged. Circuits import and export as **OpenQASM 2 and 3**.
 - **Beyond 30 qubits.** Lazy circuits run on twelve simulators (stabilizer, MPS, tensor network, decision diagram, ...). Qsun picks the cheapest one.
 - **Circuit compiler.** `compile_circuit` returns a cheaper circuit that is equivalent, or equal within a chosen error, and checks it.
-- **Batteries included.** Eleven sub-packages, from textbook algorithms to quantum networks and verification, with example notebooks.
+- **Batteries included.** Twelve sub-packages, from textbook algorithms to quantum networks and verification, with example notebooks.
 
 | Sub-package | What it does |
 |---|---|
 | core (`Qcircuit`, `Qgates`, `Qmeas`, `Qvisual`, `Qbackend`) | 26 gates incl. `Unitary`, `Permutation`, `Diagonal`; measurements and Pauli expectations; text and matplotlib drawings; NumPy / Numba / CuPy / JAX backends |
 | `Qqasm` | OpenQASM 2.0 / 3 import and export, checked against Qiskit |
+| `Qencodes` | **New.** Data encoding: amplitude encoding with gates (exact, sparse, tensor network, Fourier, trained), feature maps, images (QPIE, FRQI, NEQR), data re-uploading, cost and concentration checks |
 | `Qsimulator` | Lazy circuits (hundreds of qubits); state vector, stabilizer, Clifford+T, MPS, sparse, tensor network, decision diagram, Feynman, Pauli propagation, matchgate and reversible simulators; noisy circuits (density matrix, low rank, Pauli frames, trajectories); `simulate()` picks the cheapest |
 | `Qcompiler` | **New.** Circuit optimization (cancellation, phase folding, KAK and Clifford resynthesis), unitary synthesis, Clifford+T and variational approximation, mapping to a device |
 | `Qnoise` | Kraus channels, T1/T2, readout errors, trajectories, exact density matrices, mitigation |
@@ -122,6 +123,7 @@ Every notebook in [`examples/`](examples) explains each step: the problem, why i
 |---|---|
 | [`Tutorial_Qsun`](examples/Tutorial_Qsun.ipynb) | **Start here**: circuits, gates, drawing, measurement, noise, gradients, a tour of every sub-package |
 | [`VQE_Ising_Qsun`](examples/VQE_Ising_Qsun.ipynb) | VQE for the transverse-field Ising model |
+| [`Quantum_Encoding_Qsun`](examples/Quantum_Encoding_Qsun.ipynb) | **New**: data encoding: vectors, sparse data, images, re-uploading, concentration |
 | [`Quantum_Algorithms_Qsun`](examples/Quantum_Algorithms_Qsun.ipynb) | QFT, QPE, Grover, Deutsch–Jozsa, Bernstein–Vazirani, Shor |
 | [`Quantum_Optimization_Qsun`](examples/Quantum_Optimization_Qsun.ipynb) | VQE, QAOA (Max-Cut), QWOA, Grover Adaptive Search, annealing |
 | [`Quantum_Optimization_Recent_Qsun`](examples/Quantum_Optimization_Recent_Qsun.ipynb) | **New**: ansätze for VQE, ADAPT-VQE, mixers and variants of QAOA, Max-Cut with few qubits |
