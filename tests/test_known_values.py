@@ -378,3 +378,74 @@ def test_diagonal_gates_with_every_simulator_choice():
             assert np.allclose(simulate(circuit, method=method).probability(bits), exact)
     with pytest.raises(ValueError, match='Clifford'):
         simulate(circuit, method='stabilizer')
+
+"""
+Fourth test campaign: Grover circuits in the simulators, time of the Clifford+T compilation, ASCII drawings
+"""
+@pytest.mark.parametrize('method', ['auto', 'state_vector', 'mps', 'sparse', 'decision_diagram', 'clifford_t', 'tensor_network',
+                                    'feynman', 'schrodinger_feynman'])
+def test_grover_circuit_with_the_simulators(method):
+    from Qsun.Qapplication.Qalgorithm import grover
+    circuit = grover(3, [5])
+    s = simulate(circuit, method=method)
+    bits = [format(i, '03b') for i in range(8)]
+    assert np.allclose(s.probability(bits), circuit.probabilities())
+    assert s.expectation('ZIZ') == pytest.approx(circuit.probabilities() @ [1, -1, 1, -1, -1, 1, -1, 1])
+
+def test_noisy_grover_circuit():
+    """the noise acts once after the diffusion, on every qubit, as in density_matrix"""
+    from Qsun.Qapplication.Qalgorithm import grover
+    circuit = grover(3, [5])
+    model = Qnoise.NoiseModel().add_all_qubit_error(Qnoise.amplitude_damping(0.02))
+    exact = Qnoise.density_matrix(circuit, model)
+    for method in ('auto', 'low_rank', 'pauli_propagation'):
+        assert simulate(circuit, method=method, noise=model).expectation('ZIZ') == pytest.approx(exact.expectation('ZIZ'))
+    s = simulate(circuit, method='trajectories', noise=model, trajectories=400, seed=0)
+    assert abs(s.expectation('ZIZ') - exact.expectation('ZIZ')) < 5*s.stderr + 1e-9
+
+def test_grover_on_more_qubits():
+    """10 qubits: the cost estimates and the simulation do not build 2^10 x 2^10 matrices"""
+    from Qsun.Qapplication.Qalgorithm import grover
+    from Qsun.Qperformance.Qanalysis import simulation_cost
+    circuit = grover(10, [77, 500], iterations=3)
+    assert 'state_vector' in simulation_cost(circuit)['methods']
+    assert simulate(circuit).probability(format(77, '010b')) == pytest.approx(circuit.probabilities()[77])
+
+@pytest.mark.parametrize('n', [1, 2, 3])
+def test_diffusion_in_the_compiler_and_the_verifier(n):
+    from Qsun.Qapplication.Qalgorithm import diffusion
+    from Qsun.Qperformance.Qverify import circuit_equivalence
+    circuit = Qubit(n)
+    H(circuit, 0)
+    X(circuit, n - 1)
+    diffusion(circuit)
+    RX(circuit, 0, 0.3)
+    from Qsun.Qcompiler import compile_circuit
+    for options in (dict(level=1), dict(), dict(basis='cx'), dict(basis='clifford+t', epsilon=0.3)):
+        assert compile_circuit(circuit, **options).verification.accepted
+    for method in ('unitary', 'decision_diagram'):
+        assert circuit_equivalence(circuit, circuit, method=method).accepted
+
+def test_clifford_t_of_rotations_is_fast():
+    """rotations about X, Y or Z: a word within epsilon in much less than a second, close to 3 log2(1/epsilon) T gates"""
+    import time
+    from Qsun.Qcompiler import approximate_one_qubit
+    from Qsun.Qnoise.Qdensity import _rotation
+    from Qsun.Qcompiler.Qapproximate import _product, _word_distance
+    rng = np.random.default_rng(0)
+    start = time.perf_counter()
+    for axis in ('RX', 'RY', 'RZ', 'P')*5:
+        U = _rotation(axis, rng.uniform(-3, 3))
+        word, error = approximate_one_qubit(U, 0.001)
+        assert error <= 0.001 and _word_distance(U, _product([g[1:] for g in word])) == pytest.approx(error)
+        assert sum(g[1] == 'T' for g in word) <= 40
+    assert time.perf_counter() - start < 10                      # about 0.2 s (before: several seconds for each gate)
+
+def test_ascii_drawing():
+    circuit = Qubit(2)
+    for _ in range(20):
+        H(circuit, 0)
+        CNOT(circuit, 0, 1)
+    text = circuit.circuit_text(style='ascii', max_width=40)
+    assert text.isascii() and text.count('\n\n') > 1             # wrapped into several blocks
+    assert '»' in circuit.circuit_text(max_width=40)

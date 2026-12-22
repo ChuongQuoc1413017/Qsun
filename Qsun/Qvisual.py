@@ -17,8 +17,8 @@ _CONTROLLED = {'CRX': 'RX', 'CRY': 'RY', 'CRZ': 'RZ', 'CP': 'P'}
 _NAMES = {'XS': '√X', 'ISWAP': 'iSWAP', 'SISWAP': '√iSWAP', 'O': 'Oracle', 'D': 'Diag'}
 _ASCII_NAMES = {'XS': 'SX', 'ISWAP': 'iSWAP', 'SISWAP': 'SiSWAP', 'O': 'Oracle', 'D': 'Diag'}
 
-_SYMBOLS = {'unicode': {'wire': '─', 'control': '●', 'target': '⊕', 'swap': '×', 'vertical': '│', 'cross': '┼'},
-            'ascii': {'wire': '-', 'control': 'o', 'target': '+', 'swap': 'x', 'vertical': '|', 'cross': '|'}}
+_SYMBOLS = {'unicode': {'wire': '─', 'control': '●', 'target': '⊕', 'swap': '×', 'vertical': '│', 'cross': '┼', 'more': '»'},
+            'ascii': {'wire': '-', 'control': 'o', 'target': '+', 'swap': 'x', 'vertical': '|', 'cross': '|', 'more': '>'}}
 
 def format_angle(phi, style='unicode'):
     """angle as a multiple of pi when possible (pi/2, -3pi/4, ...), otherwise 2 decimals"""
@@ -127,7 +127,7 @@ def text_circuit(visual, qubit_num, compact=True, style='unicode', measure=True,
     for ci, chunk in enumerate(chunks):
         last = ci == len(chunks) - 1
         for q in range(qubit_num):
-            row = prefix[q] + sym['wire'] + ''.join(b[0][q] for b in chunk) + (end if last else sym['wire'] + '»')
+            row = prefix[q] + sym['wire'] + ''.join(b[0][q] for b in chunk) + (end if last else sym['wire'] + sym['more'])
             lines.append(row)
             if q < qubit_num - 1:
                 lines.append(' '*len(prefix[q]) + ' ' + ''.join(b[1][q] for b in chunk))

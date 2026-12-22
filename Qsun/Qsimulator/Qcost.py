@@ -31,7 +31,7 @@ Updated on Tuesday Dec 22, 2026: the new simulators
 TASKS says which outputs a method computes without a 2^n state vector: a method is applicable to `task` only then
 """
 import numpy as np
-from Qsun.Qsimulator.Qgates_log import entry_matrix, entry_name_qubits
+from Qsun.Qsimulator.Qgates_log import entry_matrix, expand_diffusion, entry_name_qubits
 from Qsun.Qsimulator.Qpauli import clifford_table, pauli_decomposition, diagonal_decomposition
 
 _CACHE = {}
@@ -81,10 +81,11 @@ def _subsets(k, size):
 
 def estimate_costs(log, n, max_bond=256, max_terms=2**20, task=None):
     """per-method estimates (dict) for a gate log on n qubits; a method that cannot run has applicable = False"""
+    log = expand_diffusion(log)
     gates = len(log)
     try:
         info = [_analyse(e) for e in log]
-    except ValueError as error:                     # an entry without matrix data (old logs, Grover diffusion)
+    except ValueError as error:                     # an entry without matrix data (old logs)
         return {'state_vector': _sv(n, gates), 'error': str(error)}
     # stabilizer / Clifford+T
     terms, ct_ops, decomposable = 1.0, 0.0, True

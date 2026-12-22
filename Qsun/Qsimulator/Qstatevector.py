@@ -44,6 +44,10 @@ class StateVectorSimulator:
         if name == 'CSWAP':                                   # log order: target_1, target_2, control
             Qgates.CSWAP(wf, qubits[2], qubits[0], qubits[1])
             return
+        if name == 'Diffusion' and len(qubits) == self.n:     # inversion about the mean, no matrix
+            from Qsun.Qapplication.Qalgorithm.Qgrover import diffusion
+            diffusion(wf)
+            return
         qubits, M = entry_matrix(entry)
         if isinstance(M, tuple):
             d = np.ones(2**self.n, complex)

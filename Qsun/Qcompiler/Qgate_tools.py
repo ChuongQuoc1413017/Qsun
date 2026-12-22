@@ -32,7 +32,7 @@ def entry_info(entry):
     name, qubits = entry_qubits(entry)
     M = gate_matrix(entry)[1]
     if isinstance(M, tuple) and M[0] == 'diffusion':
-        M = None
+        M = np.array([[0, 1], [1, 0]], dtype=complex) if len(qubits) == 1 else None     # 2|+><+| - I = X
     if isinstance(M, tuple) and len(qubits) == 1:                  # one-qubit gates always have a 2x2 matrix
         M = np.diag(np.asarray(M[1], dtype=complex))
     return name, qubits, M, entry[len(qubits) + 1:]

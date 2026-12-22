@@ -25,6 +25,9 @@ Qsun 2.0.0 (December 2026)
   - ``simulate`` no longer stops with an error for a ``Diagonal`` gate equal to a string of Z.
   - ``fidelity_test(method='dfe')`` uses an interval of ± ``epsilon`` (before: ± 2 ``epsilon``, which rejected more than half of the perfect states with the default options) and 4 times more shots. ``direct_fidelity_estimation`` is about 60 times faster; its results with a fixed seed change.
   - The complexity measures of ``Qdata.Classical`` based on distances and mutual information reject NaN and infinite data.
+  - ``simulate``, ``simulation_cost`` and the decision diagrams accept Grover circuits (``diffusion``), also with noise. The compiler accepts a diffusion on one qubit.
+  - Clifford+T compilation is much faster for ``epsilon`` between about 5·10⁻⁴ and 2·10⁻² per gate: 0.01 s instead of several seconds for a rotation, with about 3 % more T gates.
+  - ``style='ascii'`` drawings contain only ASCII characters.
 
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.

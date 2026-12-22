@@ -22,6 +22,8 @@ simulate(circuit, method='auto'): run a circuit with the cheapest suitable simul
 Updated on Tuesday Dec 22, 2026: tensor-network, decision-diagram, Feynman, Schroedinger-Feynman, Pauli-propagation,
     matchgate, reversible and noisy simulators; task=, noise=, optimize= and method options
 """
+from Qsun.Qsimulator.Qcircuit import Circuit
+from Qsun.Qsimulator.Qgates_log import expand_diffusion
 from Qsun.Qsimulator.Qstatevector import StateVectorSimulator
 from Qsun.Qsimulator.Qstabilizer import CliffordTSimulator, is_clifford_entry
 from Qsun.Qsimulator.Qmps import MPSSimulator
@@ -114,6 +116,8 @@ def simulate(circuit, method='auto', max_memory=8*2**30, max_bond=256, cutoff=1e
     elif optimize:
         from Qsun.Qcompiler import compile_circuit
         circuit = compile_circuit(circuit, level=1, objective='t_count', zero_input=True, verify=False).circuit
+    if noise is None:                              # Updated on Tuesday Dec 22, 2026: Grover circuits
+        circuit = Circuit.from_log(n, expand_diffusion(circuit.visual))
     cost = None
     if method == 'auto':
         method, cost = choose_method(circuit, max_memory, max_bond, max_terms, exact, task)
