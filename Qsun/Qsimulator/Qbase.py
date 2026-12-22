@@ -131,13 +131,15 @@ class Simulator:
         return self._dense('state vector').statevector()
 
     def amplitude(self, bits):
-        return self._dense('amplitude').amplitude(bits)
+        rows, single = bit_rows(bits, self.n)
+        out = self._dense('amplitude').statevector()[sub_index(rows, range(self.n))]
+        return out[0] if single else out
 
     def probability(self, bits):
         return np.abs(self.amplitude(bits))**2
 
     def expectation(self, pauli):
-        return self._dense('expectation value').expectation(pauli)
+        return self._dense('expectation value').expectation(pauli.upper())
 
     def sample(self, shots, seed=None):
         psi = self.statevector()

@@ -278,3 +278,65 @@ def test_circuit_unitary_of_a_log_equals_column_by_column():
     fast = _unitary(log, 4)
     slow = circuit_unitary(lambda w: replay(log, w), 4)
     assert np.allclose(fast, slow, atol=1e-12)
+
+"""
+regression tests of the bugs found on Dec 22, 2026
+"""
+def test_small_differences_are_never_accepted_nor_lost():
+    for x in (1e-3, 1e-5, 1e-6, 3e-7, 1e-7):
+        c, s = np.cos(x), -1j*np.sin(x)
+        small = np.kron([[c, s], [s, c]], np.eye(2))
+        gate = lambda M: [0, 1, 'U', {'controls': 0, 'matrix': np.asarray(M, dtype=complex)}]
+        log = [gate(small), gate(np.eye(4))]                # cancel_gates compared traces: blind below 1e-5
+        assert unitary_distance(_unitary(Q.cancel_gates(log), 2), _unitary(log, 2)) < 1e-10
+        for log in ([[0, 'H'], [0, 'RX', x], [0, 'H']],     # one-qubit gates were rounded to Clifford gates at 1e-6
+                    [[0, 1, 'CX'], [1, 'RX', np.pi + x], [0, 1, 'CX'], [0, 1, 'CP', np.pi], [1, 0, 'CX']]):
+            r = Q.compile_circuit(Circuit.from_log(2, log))
+            assert unitary_distance(_unitary(r.circuit.visual, 2), _unitary(log, 2)) < 1e-8
+        a = Circuit.from_log(3, [[0, 1, 'CX'], [1, 'T'], [1, 2, 'CX'], [2, 'RY', 0.7]])
+        b = Circuit.from_log(3, list(a.visual) + [[2, 'RX', x]])
+        for method in ('unitary', 'decision_diagram', 'auto'):               # decision diagrams accepted x = 1e-4
+            for zero in (False, True):
+                r = circuit_equivalence(a, b, method=method, zero_input=zero)
+                assert not r.accepted and circuit_equivalence(a, a, method=method, zero_input=zero).accepted
+    assert Gate([0, 'RX', np.pi + 3e-7]).types[0] == 'X' and Gate([0, 'RZ', 1e-6]).types[0] == 'Z'
+
+def test_random_circuits_with_angles_close_to_special_values():
+    rng = np.random.default_rng(10)
+    near = [1e-7, 1e-6, np.pi/2 + 1e-8, np.pi + 3e-7, np.pi/4 - 1e-6, np.pi, np.pi/2, 0.0, 2*np.pi]
+    for _ in range(25):
+        log = _named(rng, 3, 14, ('H', 'S', 'X', 'CX', 'SWAP', 'ISWAP', 'RX', 'RY', 'RZ', 'P'))
+        log = [e + [float(rng.choice(near))] if e[-1] in ('RX', 'RY', 'RZ', 'P') else e for e in log]
+        for options in (dict(), dict(level=1), dict(basis='zyz')):
+            r = Q.compile_circuit(Circuit.from_log(3, log), **options)
+            assert unitary_distance(_unitary(r.circuit.visual, 3), _unitary(log, 3)) < 1e-7
+
+def test_zyz_angles_of_almost_diagonal_gates():
+    from Qsun.Qqasm import u3_matrix, zyz_angles
+    rng = np.random.default_rng(11)
+    for e in (1e-7, 1e-9, 1e-11):
+        for _ in range(20):
+            U = random_unitary(rng, 2) @ np.diag(np.exp(1j*rng.uniform(0, 6, 2)))
+            U = U @ np.array([[np.cos(e), -np.sin(e)], [np.sin(e), np.cos(e)]]) @ U.conj().T @ np.diag([1, 1j])
+            assert unitary_distance(u3_matrix(*zyz_angles(U)[:3]), U) < 1e-13
+
+def test_path_sum_leaves_tiny_phases_undecided():
+    a = Circuit.from_log(20, [[q, q + 1, 'CX'] for q in range(19)])
+    b = Circuit.from_log(20, list(a.visual) + [[3, 'P', 1e-8]])
+    with pytest.raises(ValueError):                         # rounding or a real gate: not for path sums to say
+        circuit_equivalence(a, b, method='path_sum')
+    assert circuit_equivalence(a, b, method='auto', tolerance=1e-7).accepted
+    assert not circuit_equivalence(a, Circuit.from_log(20, list(a.visual) + [[3, 'P', 1e-5]]), method='auto').accepted
+
+def test_compiler_input_checks_and_one_qubit_diagonal():
+    d = np.exp(1j*np.array([0.3, 1.9]))
+    log = [[0, 'Diag', {'diagonal': d}], [0, 'H'], [0, 1, 'CX'], [1, 'Diag', {'diagonal': d}]]
+    for basis in (None, 'cx', 'zyz'):
+        assert Q.compile_circuit(Circuit.from_log(2, log), basis=basis).verification.accepted
+    big = Circuit.from_log(40, [[0, 'RY', 1e-4], [0, 1, 'CX']])
+    with pytest.raises(ValueError):                         # it asked for 2^40 amplitudes
+        circuit_equivalence(big, big, zero_input=True)
+    assert Q.compile_circuit(big, epsilon=0.01, zero_input=True).verification is None
+    for f in (lambda: Q.approximate_one_qubit(np.array([[1, 1], [0, 1]]), 0.1), lambda: Q.compile_state(np.zeros(4))):
+        with pytest.raises(ValueError):
+            f()

@@ -179,7 +179,7 @@ def _new_methods(log, n, info, nnz, task):
                                       'memory': 32*_pow2(sides[c])*(crossing[c] + 1),
                                       'reason': None if sides[c] <= 30 else 'one side of the cut has more than 30 qubits'}
         if task in ('sample', 'expectation', 'probability'):       # the factors of all the paths are stored
-            out['schrodinger_feynman']['memory'] = 32*_pow2(log_rank[c] + sides[c])
+            out['schrodinger_feynman']['memory'] += 32*_pow2(min(log_rank[c], n - sides[c]) + sides[c])
     else:
         out['schrodinger_feynman'] = {'applicable': False, 'operations': np.inf, 'memory': 0.0, 'reason': 'one qubit'}
     free = all(g['k'] <= 4 and matchgate_rotation(*entry_matrix(e)) is not None for e, (_, g) in zip(log, info))

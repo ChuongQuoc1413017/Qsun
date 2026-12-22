@@ -21,7 +21,7 @@ from Qsun.Qvisual import layers
 TOL = 1e-9
 _Z_ANGLE = {'Z': np.pi, 'S': np.pi/2, 'T': np.pi/4}
 _X_ANGLE = {'X': np.pi, 'XS': np.pi/2}
-_TYPES, _WORDS, _CX = {}, {}, {}
+_TYPES, _WORDS, _WORD_MATRICES, _CX = {}, {}, {}, {}
 
 def as_log(circuit):
     """(number of qubits, gate log) of a Circuit or of a Qsun circuit"""
@@ -33,6 +33,8 @@ def entry_info(entry):
     M = gate_matrix(entry)[1]
     if isinstance(M, tuple) and M[0] == 'diffusion':
         M = None
+    if isinstance(M, tuple) and len(qubits) == 1:                  # one-qubit gates always have a 2x2 matrix
+        M = np.diag(np.asarray(M[1], dtype=complex))
     return name, qubits, M, entry[len(qubits) + 1:]
 
 def angle_of(entry):
@@ -53,7 +55,7 @@ def gate_types(M, k):
             bit = 1 << (k - 1 - i)
             differ = ((index[:, None] ^ index[None, :]) & bit) != 0
             z = not np.any(np.abs(M[differ]) > TOL)
-            x = np.allclose(M[np.ix_(index ^ bit, index ^ bit)], M, atol=TOL)
+            x = np.allclose(M[np.ix_(index ^ bit, index ^ bit)], M, rtol=0, atol=TOL)
             out.append('I' if z and x else ('Z' if z else ('X' if x else None)))
         if len(_TYPES) > 20000:
             _TYPES.clear()
@@ -119,6 +121,11 @@ def _phase_key(U):
     first = flat[np.argmax(np.abs(flat) > 0.3)]
     return tuple(np.round(flat*abs(first)/first, 6).view(float) + 0.0)
 
+def equal_up_to_phase(U, V, tol=1e-10):
+    """largest entry of U - e^{i phi} V <= tol (|tr(U^dagger V)| would only see the square of the difference)"""
+    overlap = np.vdot(V, U)
+    return abs(overlap) > 0 and np.abs(U - overlap/abs(overlap)*V).max() <= tol
+
 def clifford_words():
     """shortest gate lists of the 24 one-qubit Clifford gates (built once by breadth-first search)"""
     if not _WORDS:
@@ -137,19 +144,21 @@ def clifford_words():
             found.update(new)
             level = new
         _WORDS.update({k: w for k, (w, _) in found.items()})
+        _WORD_MATRICES.update({k: U for k, (_, U) in found.items()})
     return _WORDS
 
 def one_qubit_gates(U, qubit, style='zyz'):
     """gate list of a 2x2 unitary up to a global phase; style 'zyz' (rotations) or 'u' (one Unitary gate)"""
     U = np.asarray(U, dtype=complex)
-    word = clifford_words().get(_phase_key(U))
-    if word is not None:
+    key = _phase_key(U)
+    word = clifford_words().get(key)
+    if word is not None and equal_up_to_phase(U, _WORD_MATRICES[key]):           # the key is rounded to 6 digits
         return [[qubit] + list(g) for g in word]
     for axis, (a, b) in {'Z': (U[0, 0], U[1, 1]), 'X': (U[0, 0] + U[0, 1], U[0, 0] - U[0, 1]),
                          'Y': (U[0, 0] + 1j*U[0, 1], U[0, 0] - 1j*U[0, 1])}.items():
         G = {'Z': U[0, 1], 'X': U[0, 0] - U[1, 1], 'Y': U[0, 0] - U[1, 1]}[axis]
         H = {'Z': U[1, 0], 'X': U[0, 1] - U[1, 0], 'Y': U[0, 1] + U[1, 0]}[axis]
-        if abs(G) < TOL and abs(H) < TOL:          # eigenvalues a, b: a rotation about one axis
+        if abs(G) < 1e-11 and abs(H) < 1e-11:          # eigenvalues a, b: a rotation about one axis
             return axis_gate(axis, float(np.angle(b/a)), qubit)
     if style == 'u':
         return [[qubit, 'U', {'controls': 0, 'matrix': U}]]

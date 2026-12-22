@@ -72,7 +72,10 @@ def zyz_angles(U):
         alpha = float(np.angle(U[1, 0]))
         return math.pi, 0.0, float(np.angle(-U[0, 1])) - alpha, alpha
     alpha = float(np.angle(U[0, 0]))
-    return theta, float(np.angle(U[1, 0])) - alpha, float(np.angle(-U[0, 1])) - alpha, alpha
+    phi = float(np.angle(U[1, 0])) - alpha
+    # Updated on Tuesday Dec 22, 2026: phi + lambda from the large entry U11, the phase of a small U01 is inaccurate
+    lam = float(np.angle(U[1, 1])) - alpha - phi if a > b else float(np.angle(-U[0, 1])) - alpha
+    return theta, phi, lam, alpha
 
 def u3_matrix(theta, phi, lam):
     c, s = math.cos(theta/2), math.sin(theta/2)

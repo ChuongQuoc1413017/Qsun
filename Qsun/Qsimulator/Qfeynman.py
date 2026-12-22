@@ -248,11 +248,17 @@ class SchrodingerFeynmanSimulator(Simulator):
         return psi.reshape(-1)
 
     def _factors(self):
-        """|psi> = sum_r A[:, r] B[:, r]"""
+        """|psi> = sum_r A[:, r] B[:, r], with at most min(2^cut, 2^(n - cut)) terms"""
         cut = self._prepare()[0]
-        size = self.paths*(2**cut + 2**(self.n - cut))
+        da, db = 2**cut, 2**(self.n - cut)
+        size = min(self.paths, da, db)*(da + db)
         if size > self.max_factors:
-            raise MemoryError(f"{self.paths} paths need {size:.3g} stored amplitudes > max_factors = {self.max_factors}")
+            raise MemoryError(f"{self.paths} paths need {float(size):.3g} stored amplitudes > max_factors = {self.max_factors}")
+        if self.paths > min(da, db):               # more paths than the Schmidt rank: add them to one da x db matrix
+            psi = np.zeros((da, db), complex)
+            for a, b in self._leaves():
+                psi += np.outer(a, b)
+            return (np.eye(da, dtype=complex), psi.T) if da <= db else (psi, np.eye(db, dtype=complex))
         leaves = list(self._leaves())
         return np.array([a for a, _ in leaves]).T, np.array([b for _, b in leaves]).T
 
@@ -285,4 +291,4 @@ class SchrodingerFeynmanSimulator(Simulator):
             ys, c = np.unique(rng.choice(len(pb), m, p=pb/pb.sum()), return_counts=True)
             states += [format(x, f'0{cut}b') + format(y, f'0{self.n - cut}b') for y in ys]
             totals += list(c)
-        return states, np.array(totals)
+        return states, np.array(totals, dtype=int)

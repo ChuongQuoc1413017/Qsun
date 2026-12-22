@@ -66,7 +66,8 @@ def equivalence_stabilizer(reference, implementation, zero_input=False):
     return VerificationResult(good.all(), 'stabilizer', good.mean(), generators=len(good))
 
 def equivalence_decision_diagram(reference, implementation, tolerance=1e-8, max_nodes=200000, zero_input=False):
-    """exact decision with matrix (or, for zero_input, vector) decision diagrams; estimate = process (state) fidelity"""
+    """exact decision with matrix (or, for zero_input, vector) decision diagrams
+    estimate: ||U - e^{i phi} V||_F/2^(n/2) (or the distance of the output states); details: process (state) fidelity"""
     from Qsun.Qsimulator.Qdecision import DecisionDiagram
     from Qsun.Qsimulator.Qgates_log import entry_matrix
     n, a, b = _logs(reference, implementation)
@@ -91,6 +92,7 @@ def equivalence_decision_diagram(reference, implementation, tolerance=1e-8, max_
             largest = max(largest, dd.size(e))
             states.append(e)
         fidelity = abs(dd.inner(*states))**2
+        distance = dd.distance(*states)
     else:
         E = (1 + 0j, dd.identity[0])
         i = j = 0
@@ -106,8 +108,9 @@ def equivalence_decision_diagram(reference, implementation, tolerance=1e-8, max_
             E, = limit([E])
         largest = dd.size(E)
         fidelity = abs(dd.trace(E))**2
-    return VerificationResult(fidelity >= 1 - tolerance, 'decision_diagram', fidelity, threshold=1 - tolerance,
-                              nodes=largest)
+        distance = dd.distance(E, (1 + 0j, dd.identity[0]))
+    return VerificationResult(distance <= tolerance, 'decision_diagram', distance, threshold=tolerance,
+                              fidelity=float(fidelity), nodes=largest)
 
 """
 path sums: a boolean polynomial is a set of monomials (XOR), a monomial is a bit mask of variables, 0 is the constant 1
@@ -225,10 +228,21 @@ class PathSum:
         changed = True
         while changed:
             changed = False
-            for y in sorted(self.paths, reverse=True):
-                if any(m & y for f in self.out for m in f):
-                    continue
-                terms = {m & ~y: c for m, c in self.phase.items() if m & y}
+            used = 0                               # variables of the outputs
+            for f in self.out:
+                for m in f:
+                    used |= m
+            inside = {y: {} for y in sorted(self.paths, reverse=True) if not y & used}
+            if not inside:
+                return
+            free = sum(inside)
+            for m, c in self.phase.items():        # terms that contain each of the other path variables
+                rest = m & free
+                while rest:
+                    y = rest & -rest
+                    inside[y][m & ~y] = c
+                    rest ^= y
+            for y, terms in inside.items():
                 if not terms:                      # sum over a free variable
                     self.paths.discard(y)
                     changed = True
@@ -264,17 +278,21 @@ class PathSum:
                 raise Undecided("the path sum has too many terms")
 
     def is_identity(self):
-        """True or False when every path variable is eliminated, else None"""
+        """True or False when every path variable is eliminated, else None (also when the only difference is a phase below
+        1e-6: it can be rounding or a real small rotation, a numerical method has to decide)"""
         if self.paths:
             return None
-        return self.out == self.goal and not [m for m in self.phase if m]
+        if self.out != self.goal:
+            return False
+        left = [min(c, 1 - c) for m, c in self.phase.items() if m]
+        return True if not left else (None if max(left) < 1e-6 else False)
 
 def equivalence_path_sum(reference, implementation, zero_input=False, max_terms=20000):
     """symbolic decision for any number of qubits (best for Clifford+T, Toffoli and QFT-like circuits)"""
     n, log = miter(reference, implementation)
     answer = PathSum(log, n, zero_input, max_terms).is_identity()
     if answer is None:
-        raise Undecided("some path variables are left")
+        raise Undecided("some path variables or very small phases are left")
     return VerificationResult(answer, 'path_sum', float(answer))
 
 def unitary_error(U, V):

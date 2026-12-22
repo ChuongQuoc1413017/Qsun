@@ -190,6 +190,32 @@ class DecisionDiagram:
             self.cache[key] = out
         return A[0]*out
 
+    def distance(self, e, f):
+        """min over phi of ||e - e^{i phi} f|| for two vectors, or of the Frobenius norm / 2^(n/2) for two matrices
+        (the difference is a diagram: no cancellation error, contrary to 2 - 2|<e|f>|)"""
+        matrix = len(self.children[e[1]]) == 4
+        memo = {0: 1.0}
+        def norm2(i):                              # squared norm of a node
+            if i not in memo:
+                memo[i] = sum(abs(w)**2*norm2(j) for w, j in self.children[i] if w)/(2 if matrix else 1)
+            return memo[i]
+        overlap = self.trace(self.multiply(self.adjoint(f), e)) if matrix else self.inner(f, e)
+        phase = overlap/abs(overlap) if abs(overlap) > 0 else 1.0
+        w, i = self.add(e, (-phase*f[0], f[1]))
+        return float(abs(w)*np.sqrt(norm2(i))) if w else 0.0
+
+    def adjoint(self, A):
+        """conjugate transpose of a matrix"""
+        if not A[0] or A[1] == 0:
+            return (A[0].conjugate(), A[1])
+        key = ('h', A[1])
+        out = self.cache.get(key)
+        if out is None:
+            a = self.children[A[1]]
+            out = self.node(self.level[A[1]], tuple(self.adjoint(a[i]) for i in (0, 2, 1, 3)))
+            self.cache[key] = out
+        return (A[0].conjugate()*out[0], out[1])
+
     def size(self, e):
         """number of nodes of a diagram (without the terminal)"""
         seen, stack = set(), [e[1]]
@@ -295,7 +321,7 @@ class DecisionDiagramSimulator(Simulator):
         """exact samples: the shots are split between the two children of every node (binomial), O(n) per outcome"""
         rng = np.random.default_rng(seed)
         states, counts = [], []
-        stack = [(self.state[1], '', shots)]
+        stack = [(self.state[1], '', shots)] if shots else []
         while stack:
             i, prefix, m = stack.pop()
             if i == 0:
@@ -309,4 +335,4 @@ class DecisionDiagramSimulator(Simulator):
                 stack.append((b, prefix + '1', m - zeros))
             if zeros:
                 stack.append((a, prefix + '0', zeros))
-        return states, np.array(counts)
+        return states, np.array(counts, dtype=int)

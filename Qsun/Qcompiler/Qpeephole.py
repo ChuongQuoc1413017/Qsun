@@ -14,7 +14,8 @@ References: Y. Nam et al., npj Quantum Inf. 4, 23 (2018) (commutation and cancel
             D. Maslov, G. W. Dueck, D. M. Miller, C. Negrevergne, IEEE TCAD 27, 436 (2008) (templates)
 """
 import numpy as np
-from Qsun.Qcompiler.Qgate_tools import Gate, axis_angle, axis_gate, commute, one_qubit_gates, rotation_cost, wrap
+from Qsun.Qcompiler.Qgate_tools import (Gate, axis_angle, axis_gate, commute, equal_up_to_phase, one_qubit_gates,
+                                        rotation_cost, wrap)
 from Qsun.Qsimulator.Qbase import apply_dense
 
 _PERIOD = {'CP': 2*np.pi, 'CRX': 4*np.pi, 'CRY': 4*np.pi, 'CRZ': 4*np.pi}
@@ -36,14 +37,14 @@ def _combine(g, h):
         return [] if g.name == h.name and g.qubits == h.qubits else None
     if isinstance(g.matrix, tuple) and isinstance(h.matrix, tuple) and g.qubits == h.qubits:
         d = np.asarray(g.matrix[1])*np.asarray(h.matrix[1])
-        return [] if np.allclose(d, d[0], atol=1e-10) else [g.qubits + ['Diag', {'diagonal': d}]]
+        return [] if np.allclose(d, d[0], rtol=0, atol=1e-10) else [g.qubits + ['Diag', {'diagonal': d}]]
     k = len(g.qubits)
     if k > 6 or isinstance(g.matrix, tuple) or isinstance(h.matrix, tuple):
         return None
     if g.name != h.name and 'U' not in (g.name, h.name):
         return None
     product = apply_dense(g.matrix, k, [g.qubits.index(q) for q in h.qubits], h.matrix)
-    if abs(abs(np.trace(product)) - 2**k) < 1e-10:
+    if equal_up_to_phase(product, np.eye(2**k)):
         return []
     return None
 
@@ -97,8 +98,7 @@ def fuse_one_qubit(log, style='zyz'):
     for entry in log:
         g = Gate(entry)
         if len(g.qubits) == 1:
-            runs.setdefault(g.qubits[0], []).append(g if not isinstance(g.matrix, tuple) else Gate(
-                [g.qubits[0], 'U', {'controls': 0, 'matrix': np.diag(g.matrix[1])}]))
+            runs.setdefault(g.qubits[0], []).append(g)
             continue
         for q in g.qubits:
             flush(q)

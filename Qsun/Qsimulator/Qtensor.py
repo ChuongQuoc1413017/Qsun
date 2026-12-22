@@ -85,8 +85,9 @@ def contract_pair(A, ia, B, ib, keep):
     out = tuple(batch + left + right)
     return (a @ b).reshape([2]*len(out)), out
 
-def _order(inds, output, rng, temperature):
-    """greedy contraction order: list of pairs (i, j) in SSA form (every result is appended to the list)"""
+def _order(inds, output, rng, temperature, max_width=np.inf):
+    """greedy contraction order: list of pairs (i, j) in SSA form (every result is appended to the list), or None when an
+    intermediate tensor has more than max_width indices"""
     alive = {i: frozenset(s) for i, s in enumerate(inds)}
     where = {}
     for i, s in alive.items():
@@ -97,7 +98,7 @@ def _order(inds, output, rng, temperature):
         a, b = alive[i], alive[j]
         return frozenset(x for x in a | b if x in output or len(where[x] - {i, j}) > 0)
     def push(i, j):
-        score = 2.0**len(result(i, j)) - 2.0**len(alive[i]) - 2.0**len(alive[j])
+        score = _pow2(len(result(i, j))) - _pow2(len(alive[i])) - _pow2(len(alive[j]))
         if temperature:
             score -= temperature*np.log(rng.random())*max(abs(score), 1)*(1 if rng.random() < 0.5 else -1)
         heapq.heappush(heap, (score, i, j))
@@ -120,6 +121,8 @@ def _order(inds, output, rng, temperature):
         else:                                                      # disconnected parts: smallest tensors first
             i, j = sorted(alive, key=lambda t: len(alive[t]))[:2]
         s = result(i, j)
+        if len(s) > max_width:
+            return None
         order.append((i, j))
         for t in (i, j):
             for x in alive.pop(t):
@@ -150,22 +153,34 @@ def _order_cost(inds, output, order, sliced=()):
             uses[x] += 1
         sets.append(out)
         width = max(width, len(out))
-        operations += 2.0**len(a | b)
+        operations += _pow2(len(a | b))
     return width, operations, sets
+
+def _pow2(k):
+    """2^k without overflow (only compared with other costs)"""
+    return 2.0**min(k, 1000)
+
+_MAX_SLICED = 40                                   # more sliced indices (2^40 contractions) are never feasible
 
 def plan_contraction(inds, output=(), max_size=2**26, trials=8, seed=0):
     """contraction plan of a network given by the index tuples of its tensors
-    returns dict(order, sliced, width, operations (all slices), slices)"""
+    returns dict(order, sliced, width, operations (all slices), slices, feasible)"""
     rng = np.random.default_rng(seed)
     output = frozenset(output)
     best = None
+    limit = max(np.log2(max_size), len(output))
     for trial in range(max(1, trials)):
-        order = _order(inds, output, rng, 0.0 if trial == 0 else 0.3)
+        order = _order(inds, output, rng, 0.0 if trial == 0 else 0.3, limit + _MAX_SLICED)
+        if order is None:
+            continue
         width, operations, _ = _order_cost(inds, output, order)
         if best is None or operations < best[1]:
             best = (order, operations, width)
+    if best is None:                               # slicing one index lowers the width by at most one: not feasible
+        return {'order': None, 'sliced': [], 'width': int(limit) + _MAX_SLICED + 1, 'operations': np.inf, 'slices': 1,
+                'feasible': False}
     order, operations, width = best
-    sliced, limit = [], max(np.log2(max_size), len(output))
+    sliced = []
     while width > limit:
         _, _, sets = _order_cost(inds, output, order, sliced)
         candidates = set(max(sets, key=len)) - output
@@ -174,7 +189,7 @@ def plan_contraction(inds, output=(), max_size=2**26, trials=8, seed=0):
         scored = [(_order_cost(inds, output, order, sliced + [x])[:2], x) for x in sorted(candidates)]
         (width, operations), x = min(scored, key=lambda s: (s[0][1], s[0][0]))
         sliced.append(x)
-    return {'order': order, 'sliced': sliced, 'width': int(width), 'operations': operations*2.0**len(sliced),
+    return {'order': order, 'sliced': sliced, 'width': int(width), 'operations': operations*2.0**len(sliced), 'feasible': bool(width <= limit),
             'slices': 2**len(sliced)}
 
 def contract_network(tensors, output=(), plan=None, **options):
@@ -233,6 +248,8 @@ class TensorNetworkSimulator(Simulator):
         if key not in self._plans:                                 # the order does not depend on the bits
             self._plans[key] = plan_contraction([i for _, i in tensors], output, self.max_size, self.trials, self.seed)
         self.last_plan = self._plans[key]
+        if not self.last_plan['feasible']:
+            raise MemoryError(f"the contraction needs tensors with 2^{self.last_plan['width']} or more entries > max_size = {self.max_size}")
         return contract_network(tensors, output, self.last_plan)
 
     def plan(self, pauli=None, open_qubits=()):

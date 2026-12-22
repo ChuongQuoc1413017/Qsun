@@ -65,7 +65,7 @@ class ReversibleSimulator(Simulator):
         return psi
 
     def sample(self, shots, seed=None):
-        return [self.bits], np.array([shots])
+        return ([self.bits], np.array([shots])) if shots else ([], np.zeros(0, int))
 
     def expectation(self, pauli):
         pauli = pauli.upper()

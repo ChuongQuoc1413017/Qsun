@@ -193,6 +193,8 @@ def approximate_one_qubit(U, epsilon=1e-2, qubit=0, max_depth=6):
     U = np.asarray(U, dtype=complex)
     if epsilon <= 0:
         raise ValueError("epsilon must be positive")
+    if U.shape != (2, 2) or not np.allclose(U @ U.conj().T, np.eye(2), rtol=0, atol=1e-8):
+        raise ValueError("a 2 x 2 unitary matrix is needed")
     word, error = _database_word(U, epsilon)
     depth = 0
     while error > epsilon and depth < max_depth:
@@ -307,7 +309,7 @@ def compile_unitary(U, epsilon=1e-6, pairs=None, max_cnots=20, sweeps=400, resta
     A heuristic search: the number of CNOTs is an upper bound of the minimum. For few qubits (n <= 4)"""
     U = np.asarray(U, dtype=complex)
     n = len(U).bit_length() - 1
-    if U.shape != (2**n, 2**n) or not np.allclose(U @ U.conj().T, np.eye(2**n), atol=1e-8):
+    if U.shape != (2**n, 2**n) or not np.allclose(U @ U.conj().T, np.eye(2**n), rtol=0, atol=1e-8):
         raise ValueError("a 2^n x 2^n unitary matrix is needed")
     return _variational(U, n, epsilon, pairs, max_cnots, sweeps, restarts, seed, beam)
 
@@ -317,4 +319,6 @@ def compile_state(psi, epsilon=1e-6, pairs=None, max_cnots=20, sweeps=400, resta
     n = len(psi).bit_length() - 1
     if len(psi) != 2**n:
         raise ValueError("the length of the state must be a power of two")
+    if not np.linalg.norm(psi) > 0:
+        raise ValueError("the state is zero")
     return _variational(psi/np.linalg.norm(psi), n, epsilon, pairs, max_cnots, sweeps, restarts, seed, beam)

@@ -86,7 +86,7 @@ def kak(U):
         x[i], x[j] = -x[i], -x[j]
         K1, K2 = K1 @ F, F @ K2
     for i in range(3):
-        k = int(np.ceil(x[i]/(np.pi/2) - 0.5 - 1e-9))                               # into (-pi/4, pi/4]
+        k = int(np.ceil(x[i]/(np.pi/2) - 0.5 - 1e-12))                               # into (-pi/4, pi/4]
         if k:
             shift(i, k)
     for i, j in ((0, 1), (1, 2), (0, 1)):
@@ -98,12 +98,12 @@ def kak(U):
         flip(0, 2)
     elif x[1] < 0:
         flip(1, 2)
-    if x[2] < -1e-10 and x[0] > np.pi/4 - 1e-10:   # on this face (pi/4, b, c) and (pi/4, b, -c) are the same class
+    if x[2] < -1e-12 and x[0] > np.pi/4 - 1e-12:   # on this face (pi/4, b, c) and (pi/4, b, -c) are the same class
         flip(0, 2)
         shift(0, -1)
     return K1, tuple(x), K2
 
-def two_qubit_cnots(U, tol=1e-8):
+def two_qubit_cnots(U, tol=1e-9):
     """minimal number of CNOTs (with free one-qubit gates)"""
     a, b, c = kak(U)[1]
     if abs(c) > tol:
@@ -188,7 +188,7 @@ def _cosine_sine(U):
 
 def _demultiplex(V0, V1, qubits, style):
     """gates of the block-diagonal unitary V0 + V1, selected by qubits[0]:  (I (x) A) (D + D^dagger) (I (x) B)"""
-    if abs(abs(np.vdot(V0, V1)) - len(V0)) < 1e-11 and np.allclose(V0, V1, atol=1e-11):
+    if np.allclose(V0, V1, rtol=0, atol=1e-11):
         return unitary_circuit(V0, qubits[1:], style)
     M = V0 @ V1.conj().T
     A = _simultaneous_eigenbasis((M + M.conj().T)/2, (M - M.conj().T)/2j, np.random.default_rng(0))
@@ -202,16 +202,16 @@ def unitary_circuit(U, qubits, style='zyz'):
     U = np.asarray(U, dtype=complex)
     qubits = list(qubits)
     k = len(qubits)
-    if U.shape != (2**k, 2**k) or not np.allclose(U @ U.conj().T, np.eye(2**k), atol=1e-8):
+    if U.shape != (2**k, 2**k) or not np.allclose(U @ U.conj().T, np.eye(2**k), rtol=0, atol=1e-8):
         raise ValueError("a 2^k x 2^k unitary matrix is needed")
     if k == 1:
         return one_qubit_gates(U, qubits[0], style)
-    if np.allclose(U, np.diag(np.diag(U)), atol=1e-11):
+    if np.allclose(U, np.diag(np.diag(U)), rtol=0, atol=1e-11):
         return diagonal_circuit(np.diag(U), qubits)
     if k == 2:
         return two_qubit_circuit(U, qubits, style)
     h = 2**(k - 1)
-    if np.allclose(U[:h, h:], 0, atol=1e-11):
+    if np.allclose(U[:h, h:], 0, rtol=0, atol=1e-11):
         return _demultiplex(U[:h, :h], U[h:, h:], qubits, style)
     L0, L1, theta, R0, R1 = _cosine_sine(U)
     return (_demultiplex(R0, R1, qubits, style) + multiplexed_rotation('Y', 2*theta, qubits[1:], qubits[0]) +
@@ -229,7 +229,7 @@ def decompose_entry(entry, max_qubits=8):
     """CNOTs and one-qubit gates of one log entry (known circuits for the named gates)"""
     g = Gate(entry)
     q, k = g.qubits, len(g.qubits)
-    if g.name == 'CX' or k == 1 and not isinstance(g.matrix, tuple) and g.name != 'Perm' and g.matrix is not None:
+    if g.name == 'CX' or k == 1 and g.name not in ('Perm', 'Diag', 'Oracle', 'Diffusion'):
         return [list(entry)]
     if g.name == 'SWAP':
         return [[q[0], q[1], 'CX'], [q[1], q[0], 'CX'], [q[0], q[1], 'CX']]

@@ -153,6 +153,8 @@ def circuit_equivalence(reference, implementation, qubit_num=None, method='unita
             elif isinstance(c, np.ndarray):
                 qubit_num = len(c).bit_length() - 1
     if zero_input and method in ('unitary', 'auto'):
+        if qubit_num > 24:
+            raise ValueError("the output states of more than 24 qubits are too large: use method='auto' without epsilon")
         zero = np.zeros(2**qubit_num, dtype=complex)
         zero[0] = 1
         a, b = _run(reference, qubit_num, zero), _run(implementation, qubit_num, zero)

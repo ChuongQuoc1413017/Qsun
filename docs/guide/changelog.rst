@@ -138,6 +138,7 @@ Changelog
   - Dec 22, 2026: new simulators in ``Qsun.Qsimulator``: tensor network, decision diagram, Feynman, Schrödinger–Feynman, Pauli propagation, matchgate and reversible, and for noisy circuits density matrix, low rank, Pauli frames and trajectories. ``simulate`` has the new arguments ``task``, ``noise`` and ``optimize``. New ``Circuit.inverse()`` and ``Circuit.to_wavefunction()``.
   - Dec 22, 2026: ``Qverify.circuit_equivalence`` has the new methods ``'auto'``, ``'stabilizer'``, ``'path_sum'``, ``'decision_diagram'`` and ``'rewriting'`` for larger circuits, and the arguments ``epsilon`` (approximate equivalence) and ``zero_input``. ``circuit_unitary`` applies a gate log to all the columns at once.
   - Dec 22, 2026: ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
+  - Dec 22, 2026 (fixes): ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.
 
 - **1.x (2021 – Jan 2026)**
 

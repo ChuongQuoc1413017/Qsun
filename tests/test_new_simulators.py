@@ -11,6 +11,7 @@ import pytest
 from Qsun import Qgates as G
 from Qsun.Qcircuit import Qubit
 from Qsun.Qmeas import pauli_string_expectation
+from Qsun.Qanalysis import simulation_cost
 from Qsun.Qnoise import NoiseModel, amplitude_damping, density_matrix, depolarizing
 from Qsun.Qsimulator import (METHODS, NOISY_METHODS, Circuit, DecisionDiagramSimulator, FeynmanSimulator, LowRankSimulator,
                              MatchgateSimulator, PauliFrameSimulator, PauliPropagationSimulator, ReversibleSimulator,
@@ -222,3 +223,40 @@ def test_to_wavefunction_applies_noise_once(backend):
     ref = Qubit(2)
     G.H(ref, 0), G.CNOT(ref, 0, 1), G.RY(ref, 1, 0.3)
     assert np.allclose(np.asarray(w.amplitude), np.asarray(ref.amplitude), atol=1e-6)
+
+"""
+regression tests of the bugs found on Dec 22, 2026
+"""
+def test_zero_shots_and_lists_of_bitstrings():
+    c = Circuit(2)
+    c.X(0)
+    for method in ('decision_diagram', 'reversible', 'tensor_network', 'feynman', 'schrodinger_feynman', 'matchgate',
+                   'pauli_propagation'):
+        sim = simulate(c, method)
+        states, counts = sim.sample(0, seed=0)
+        assert len(states) == len(counts) == 0 and counts.dtype.kind == 'i'
+        assert np.allclose(np.abs(sim.amplitude(['10', '00'])), [1, 0]) and sim.expectation('zi') == -1
+
+def test_cost_of_a_large_dense_circuit():
+    rng = np.random.default_rng(11)
+    c = Circuit(200)
+    for _ in range(1000):
+        a, b = (int(q) for q in rng.choice(200, 2, replace=False))
+        c.H(a).T(b).CNOT(a, b)
+    for task in ('amplitude', 'expectation'):               # OverflowError, or minutes of contraction planning
+        assert simulation_cost(c, task=task)['methods']['tensor_network']['operations'] == np.inf
+    with pytest.raises(MemoryError):
+        simulate(c, 'tensor_network').amplitude('0'*200)
+
+def test_schrodinger_feynman_with_more_paths_than_amplitudes():
+    c = Circuit(4)
+    for layer in range(11):                                 # 2^11 paths on 4 qubits
+        c.RY(1, 0.3 + layer).RX(2, 0.7*layer).CNOT(1, 2)
+    c.H(0).CNOT(0, 1).CNOT(2, 3)
+    ref = simulate(c, 'state_vector')
+    sim = SchrodingerFeynmanSimulator(4, cut=2).run(c.visual)
+    A, B = sim._factors()
+    assert sim.paths == 2**11 and A.shape[1] == B.shape[1] == 4               # was 2048 x 2048 Gram matrices
+    for P in ('ZZII', 'IXXI', 'YIZX'):
+        assert abs(sim.expectation(P) - ref.expectation(P)) < 1e-10
+    assert _total_variation(*sim.sample(4000, seed=0), np.abs(ref.statevector())**2) < 0.08

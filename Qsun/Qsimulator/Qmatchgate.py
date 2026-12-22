@@ -45,7 +45,7 @@ def majorana_rotation(M, tol=1e-9):
         g = np.array([1j**p*pauli_matrix(a, b) for a, b, p in zip(*_majorana_rows(k))])
         images = M @ g @ M.conj().T
         R = np.einsum('bij,aji->ba', g, images)/2**k
-        linear = np.allclose(np.einsum('ba,bij->aij', R, g), images, atol=tol) and np.allclose(R.imag, 0, atol=tol)
+        linear = np.allclose(np.einsum('ba,bij->aij', R, g), images, rtol=0, atol=tol) and np.allclose(R.imag, 0, rtol=0, atol=tol)
         string = np.diag(pauli_matrix([0]*k, [1]*k)).real
         parity = np.real(np.vdot(np.diag(string), M @ np.diag(string) @ M.conj().T))/2**k
         if linear and abs(abs(parity) - 1) < tol:
@@ -166,4 +166,5 @@ class MatchgateSimulator(Simulator):
     def sample(self, shots, seed=None):
         """exact samples of all qubits, O(n^3) per shot (vectorized over batches of shots)"""
         rng = np.random.default_rng(seed)
-        return count_rows(np.concatenate([self._measure(m, rng)[0] for _, m in self._batches(shots)]))
+        rows = [np.zeros((0, self.n), bool)] + [self._measure(m, rng)[0] for _, m in self._batches(shots)]
+        return count_rows(np.concatenate(rows))
