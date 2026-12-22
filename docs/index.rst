@@ -7,7 +7,8 @@ wavefunction (state vector) and provides native tools for:
 - variational algorithms and quantum machine learning;
 - textbook quantum algorithms;
 - noise and error mitigation;
-- simulators beyond the state vector (stabilizer, Clifford+T, MPS, sparse);
+- simulators beyond the state vector (stabilizer, Clifford+T, MPS, sparse, tensor network, decision diagram, ...);
+- circuit compilation and equivalence checking;
 - data complexity;
 - quantum networks;
 - verification of quantum states, circuits, channels and algorithms.
@@ -49,7 +50,9 @@ Its only required dependency is NumPy. Numba (compiled, multithreaded kernels) a
 +------------------------------+-------------------------------------------------------------------------------+
 | :doc:`guide/data`            | Data complexity of classical datasets and quantum states                      |
 +------------------------------+-------------------------------------------------------------------------------+
-| :doc:`guide/simulators`      | Lazy circuits; stabilizer, Clifford+T, MPS, sparse simulators; auto choice    |
+| :doc:`guide/simulators`      | Lazy circuits; 12 simulators (stabilizer, MPS, tensor network, ...); noise    |
++------------------------------+-------------------------------------------------------------------------------+
+| :doc:`guide/compiler`        | Circuit optimization, synthesis, Clifford+T, mapping to a device              |
 +------------------------------+-------------------------------------------------------------------------------+
 | :doc:`guide/network`         | Quantum networks, repeaters, network QEC, network sampling                    |
 +------------------------------+-------------------------------------------------------------------------------+
@@ -78,6 +81,7 @@ Its only required dependency is NumPy. Numba (compiled, multithreaded kernels) a
    guide/finance
    guide/data
    guide/simulators
+   guide/compiler
    guide/network
    guide/verify
 

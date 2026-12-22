@@ -8,6 +8,8 @@ Qsun.Qverify: verification and benchmarking of quantum states, circuits, channel
                         GHZ entanglement witness, local marginals (local-to-global verification)
     Qcircuit_verify   : circuit unitaries, equivalence checking (unitary / basis / random inputs), process and
                         average gate fidelity, Hoare triples, runtime assertions
+    Qequivalence      : equivalence of larger circuits: Clifford tableaux, path sums, decision diagrams, rewriting of the
+                        miter, automatic choice; operator and diamond norm distance of two unitaries
     Qstatistics       : finite-shot Pauli measurements, Hoeffding / Wilson bounds, direct fidelity estimation,
                         stabilizer testing, classical shadows, fidelity hypothesis tests, distribution tests,
                         sample complexity
@@ -25,6 +27,8 @@ from Qsun.Qverify.Qstate_verify import (as_density, as_vector, fidelity, trace_d
 from Qsun.Qverify.Qcircuit_verify import (circuit_unitary, replay, unitary_distance, process_fidelity,
                                           average_gate_fidelity, random_state, circuit_equivalence, hoare_triple,
                                           assert_state)
+from Qsun.Qverify.Qequivalence import (PathSum, equivalence_auto, equivalence_decision_diagram, equivalence_path_sum,
+                                       equivalence_rewriting, equivalence_stabilizer, unitary_error)
 from Qsun.Qverify.Qstatistics import (measure_pauli, rotated_probabilities, hoeffding_samples, hoeffding_interval,
                                       wilson_interval, samples_to_distinguish, pauli_product, stabilizer_group_element,
                                       direct_fidelity_estimation, stabilizer_test, stabilizer_test_samples,

@@ -134,6 +134,11 @@ Changelog
     - ``Qiterative_estimation``: iterative amplitude estimation (Grinko et al. 2021). It is available as ``method='iae'`` in ``quantum_expectation``, ``EuropeanOption``, ``BasketOption`` and ``RiskAnalysis.expected_loss_quantum``, and through ``estimate_objective``.
     - ``Qstate_preparation``: state-preparation circuits (Grover–Rudolph loading with uniformly controlled RY, exact and linear payoff rotations, comparator, and a gate-level European call with ``EuropeanOption.quantum_price_circuit``).
 
+  - Dec 22, 2026: new sub-package ``Qsun.Qcompiler`` (``compile_circuit``): commutation-aware cancellation, phase folding, KAK resynthesis of two-qubit blocks, Clifford resynthesis, quantum Shannon decomposition, Clifford+T approximation, variational compilation, and SABRE mapping to a coupling graph.
+  - Dec 22, 2026: new simulators in ``Qsun.Qsimulator``: tensor network, decision diagram, Feynman, Schrödinger–Feynman, Pauli propagation, matchgate and reversible, and for noisy circuits density matrix, low rank, Pauli frames and trajectories. ``simulate`` has the new arguments ``task``, ``noise`` and ``optimize``. New ``Circuit.inverse()`` and ``Circuit.to_wavefunction()``.
+  - Dec 22, 2026: ``Qverify.circuit_equivalence`` has the new methods ``'auto'``, ``'stabilizer'``, ``'path_sum'``, ``'decision_diagram'`` and ``'rewriting'`` for larger circuits, and the arguments ``epsilon`` (approximate equivalence) and ``zero_input``. ``circuit_unitary`` applies a gate log to all the columns at once.
+  - Dec 22, 2026: ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
+
 - **1.x (2021 – Jan 2026)**
 
   - Jan 2026: new data encodings (``YZ_CX``, ``HighDim``, ``HZY_CZ``, ``Chebyshev``, ``ZFeatureMap``, ``ZZFeatureMap``, ...).

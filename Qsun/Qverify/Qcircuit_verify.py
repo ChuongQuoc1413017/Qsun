@@ -7,10 +7,12 @@ Verification of quantum circuits
                            or as a Qsun Wavefunction whose gate log is replayed
     unitary_distance     : min_phi ||U - e^{i phi} V||_F = sqrt(2d - 2|tr(U^dagger V)|) (global phase ignored)
     process_fidelity     : |tr(U^dagger V)|^2 / d^2,   average_gate_fidelity = (d F_pro + 1)/(d + 1)
-    circuit_equivalence  : three levels
+    circuit_equivalence  : several methods
         'unitary' : exact comparison of the unitaries (small n)
         'basis'   : outputs on the 2^n computational-basis inputs (blind to relative phases: NOT a proof)
         'random'  : outputs on Haar-random input states (detects any difference with high probability)
+        'stabilizer', 'rewriting', 'path_sum', 'decision_diagram', 'auto' : larger circuits with a gate log
+                    (Qsun.Qverify.Qequivalence, Updated on Tuesday Dec 22, 2026)
     hoare_triple         : {P} C {Q}: every pre-state in P is mapped into the subspace Q (tr(Q C(rho)) >= 1 - tol)
     assert_state         : runtime assertions on qubits: 'classical', 'superposition', 'entangled', 'product'
 
@@ -57,7 +59,6 @@ def circuit_unitary(circuit, qubit_num=None):
     from Qsun.Qcircuit import Qubit
     if hasattr(circuit, 'visual'):
         qubit_num = circuit.qubit_num
-        apply = lambda w: replay(circuit.visual, w)
     else:
         if qubit_num is None:
             raise ValueError("qubit_num is needed when the circuit is a function")
@@ -65,6 +66,16 @@ def circuit_unitary(circuit, qubit_num=None):
     if qubit_num > 12:
         raise ValueError("the unitary of more than 12 qubits is too large: use method='random'")
     d = 2**qubit_num
+    if hasattr(circuit, 'visual'):                 # Updated on Tuesday Dec 22, 2026: all the columns at once
+        from Qsun.Qnoise.Qdensity import gate_matrix
+        from Qsun.Qsimulator.Qbase import apply_dense
+        U = np.eye(d, dtype=complex)
+        for entry in circuit.visual:
+            qubits, M = gate_matrix(entry)
+            if isinstance(M, tuple) and M[0] == 'diffusion':
+                M = np.full((2**len(qubits),)*2, 2/2**len(qubits)) - np.eye(2**len(qubits))
+            U = apply_dense(U, qubit_num, qubits, M)
+        return U
     U = np.zeros((d, d), dtype=complex)
     for j in range(d):
         w = Qubit(qubit_num)
@@ -111,16 +122,56 @@ def _run(circuit, qubit_num, psi):
         circuit(w)
     return np.asarray(w.amplitude)
 
-def circuit_equivalence(reference, implementation, qubit_num=None, method='unitary', n_tests=20, tolerance=1e-8, seed=None):
+def circuit_equivalence(reference, implementation, qubit_num=None, method='unitary', n_tests=20, tolerance=1e-8, seed=None,
+                        epsilon=None, zero_input=False, **options):
     """are two circuits equal up to a global phase?
     reference, implementation: functions f(wavefunction), Qsun Wavefunctions with a gate log, or unitary matrices
-    method: 'unitary' (exact), 'basis' (computational-basis inputs only, can miss phase errors) or 'random'"""
+    method: 'unitary' (exact), 'basis' (computational-basis inputs only, can miss phase errors) or 'random'
+    Updated on Tuesday Dec 22, 2026: for circuits with a gate log also 'stabilizer' (Clifford, any size), 'path_sum',
+        'decision_diagram', 'rewriting' and 'auto' (the cheapest method that decides). ValueError when a method cannot decide
+        epsilon    : approximate equivalence, accept min_phi ||U - e^{i phi} V|| <= epsilon ('unitary' or 'auto', n <= 10)
+        zero_input : compare the output states for the input |0...0> only"""
+    if method in ('auto', 'stabilizer', 'path_sum', 'decision_diagram', 'rewriting') and epsilon is None:
+        from Qsun.Qverify import Qequivalence as eq
+        if method == 'auto':
+            return eq.equivalence_auto(reference, implementation, tolerance, seed, zero_input, **options)
+        if method == 'stabilizer':
+            return eq.equivalence_stabilizer(reference, implementation, zero_input)
+        if method == 'path_sum':
+            return eq.equivalence_path_sum(reference, implementation, zero_input, **options)
+        if method == 'rewriting':
+            return eq.equivalence_rewriting(reference, implementation, **options)
+        return eq.equivalence_decision_diagram(reference, implementation, tolerance, zero_input=zero_input, **options)
+    if options:
+        raise TypeError(f"unknown options {sorted(options)}")
+    if epsilon is not None and method not in ('unitary', 'auto'):
+        raise ValueError("epsilon needs method='unitary' or 'auto'")
     if qubit_num is None:
         for c in (reference, implementation):
             if hasattr(c, 'qubit_num'):
                 qubit_num = c.qubit_num
             elif isinstance(c, np.ndarray):
                 qubit_num = len(c).bit_length() - 1
+    if zero_input and method in ('unitary', 'auto'):
+        zero = np.zeros(2**qubit_num, dtype=complex)
+        zero[0] = 1
+        a, b = _run(reference, qubit_num, zero), _run(implementation, qubit_num, zero)
+        distance = float(np.linalg.norm(a - np.exp(1j*np.angle(np.vdot(b, a)))*b))
+        threshold = tolerance if epsilon is None else epsilon
+        return VerificationResult(distance <= threshold, 'zero_input', distance, threshold=threshold,
+                                  fidelity=float(abs(np.vdot(a, b))**2))
+    if zero_input:
+        raise ValueError(f"method '{method}' does not support zero_input")
+    if epsilon is not None:
+        from Qsun.Qverify.Qequivalence import unitary_error
+        if qubit_num > 10:
+            raise ValueError("the approximate equivalence needs at most 10 qubits")
+        U, V = _unitary(reference, qubit_num), _unitary(implementation, qubit_num)
+        if U.shape != V.shape:
+            raise ValueError("the two circuits act on different numbers of qubits")
+        error = unitary_error(U, V)
+        return VerificationResult(error['operator_norm'] <= epsilon, 'approximate_equivalence', error['operator_norm'],
+                                  threshold=epsilon, **error)
     if method == 'unitary':
         U, V = _unitary(reference, qubit_num), _unitary(implementation, qubit_num)
         if U.shape != V.shape:
@@ -135,7 +186,8 @@ def circuit_equivalence(reference, implementation, qubit_num=None, method='unita
     elif method == 'random':
         inputs = [random_state(qubit_num, rng) for _ in range(n_tests)]
     else:
-        raise ValueError("method must be 'unitary', 'basis' or 'random'")
+        raise ValueError("method must be 'unitary', 'basis', 'random', 'stabilizer', 'path_sum', 'decision_diagram', "
+                         "'rewriting' or 'auto'")
     outputs = [(_run(reference, qubit_num, psi), _run(implementation, qubit_num, psi)) for psi in inputs]
     fidelities = np.array([abs(np.vdot(a, b))**2 for a, b in outputs])
     # Updated on Wednesday Dec 09, 2026: a non-unitary implementation (2I, [[1, 0], [1, 1]]) also reaches

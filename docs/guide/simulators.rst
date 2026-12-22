@@ -3,7 +3,7 @@
 Simulators (``Qsun.Qsimulator``)
 ================================
 
-A state vector needs 16·2ⁿ bytes, so it stops at about 30 qubits. Many circuits have structure that a different simulator can exploit. ``Qsimulator`` provides five simulators behind the same interface, and ``simulate`` picks the cheapest one for each circuit.
+A state vector needs 16·2ⁿ bytes, so it stops at about 30 qubits. Many circuits have structure that a different simulator can exploit. ``Qsimulator`` provides twelve simulators behind the same interface, and ``simulate`` picks the cheapest one for each circuit.
 
 +------------------+-----------------------------------------------+-----------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------+
 | Method           | Class                                         | Best for                                                                                      | Cost                                                                                                                                                |
@@ -18,6 +18,26 @@ A state vector needs 16·2ⁿ bytes, so it stops at about 30 qubits. Many circui
 +------------------+-----------------------------------------------+-----------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------+
 | ``sparse``       | ``SparseSimulator``                           | nearly classical circuits (reversible arithmetic, oracles, few Hadamards), up to 62 qubits    | O(number of non-zero amplitudes) per gate                                                                                                           |
 +------------------+-----------------------------------------------+-----------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------+
+
+Added on Dec 22, 2026:
+
++-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
+| Method                  | Class                           | Best for                                                                        | Limits                                                          |
++=========================+=================================+=================================================================================+=================================================================+
+| ``tensor_network``      | ``TensorNetworkSimulator``      | a few amplitudes, or local expectation values, of shallow circuits on any graph | exponential in the contraction width; slicing with ``max_size`` |
++-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
+| ``decision_diagram``    | ``DecisionDiagramSimulator``    | states with repeated structure (GHZ, W, arithmetic), any n                      | the number of nodes is not known in advance                     |
++-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
+| ``feynman``             | ``FeynmanSimulator``            | amplitudes of circuits with few branching gates, little memory                  | 2^(number of branching gates) paths                             |
++-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
+| ``schrodinger_feynman`` | ``SchrodingerFeynmanSimulator`` | two halves joined by few gates                                                  | exponential in the gates across the cut; only on request        |
++-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
+| ``pauli_propagation``   | ``PauliPropagationSimulator``   | expectation values, also with noise; truncation with a rigorous error bound     | expectation values only                                         |
++-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
+| ``matchgate``           | ``MatchgateSimulator``          | free fermions: RZ, iSWAP, exp(iθXX) … on neighbouring qubits, any n             | nearest-neighbour matchgates and X gates only                   |
++-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
+| ``reversible``          | ``ReversibleSimulator``         | classical reversible circuits (X, CNOT, Toffoli, phases), any n                 | no superposition                                                |
++-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
 
 .. code:: python
 
@@ -39,6 +59,37 @@ A state vector needs 16·2ⁿ bytes, so it stops at about 30 qubits. Many circui
    mps = simulate(c, 'mps', max_bond=64) # force a method; every result has amplitude, probability, sample,
    print(mps.bond_dimensions()[:5])      # expectation, statevector (small n) and its own diagnostics
 
+Tasks, noise and compilation
+----------------------------
+
+.. code:: python
+
+   simulate(c, task='amplitude')        # only what is needed: 'amplitude', 'probability', 'sample', 'expectation'
+   simulate(c, optimize=True)           # compile first (Qsun.Qcompiler); same state up to a global phase
+
+   from Qsun.Qnoise import NoiseModel, depolarizing
+   model = NoiseModel().add_all_qubit_error(depolarizing(0.01), ['all'])
+   noisy = simulate(c, noise=model)     # every gate is followed by its errors
+   print(noisy.chosen_method, noisy.expectation('Z'*300))
+
+With ``task=None`` only the methods that give every output are compared. With a noise model these simulators are used:
+
++-----------------------+-------------------------------+--------------------------------------------------------------------------+
+| Method                | Class                         | Description                                                              |
++=======================+===============================+==========================================================================+
+| ``density_matrix``    | ``DensityMatrixSimulator``    | exact, 4ⁿ numbers                                                        |
++-----------------------+-------------------------------+--------------------------------------------------------------------------+
+| ``low_rank``          | ``LowRankSimulator``          | ρ = LL†, exact or truncated (``max_rank``) with a trace-norm error bound |
++-----------------------+-------------------------------+--------------------------------------------------------------------------+
+| ``pauli_frame``       | ``PauliFrameSimulator``       | Clifford circuits with Pauli noise, thousands of shots at once, any n    |
++-----------------------+-------------------------------+--------------------------------------------------------------------------+
+| ``trajectories``      | ``TrajectorySimulator``       | average over random pure states, with its standard error                 |
++-----------------------+-------------------------------+--------------------------------------------------------------------------+
+| ``pauli_propagation`` | ``PauliPropagationSimulator`` | expectation values in the Heisenberg picture                             |
++-----------------------+-------------------------------+--------------------------------------------------------------------------+
+
+An output that a simulator does not support natively is computed from the state vector for at most 20 qubits, and raises ``NotImplementedError`` above.
+
 Notes:
 
 - **Choosing a method.** ``Qanalysis.simulation_cost(circuit)`` now estimates the memory and number of operations of every simulator from the gate log alone, before anything is simulated. It works on a lazy ``Circuit`` or on a circuit already run. It uses:
@@ -53,5 +104,7 @@ Notes:
 - **Lazy circuits.** A gate called on a ``Circuit`` is written to its log in the same format as on a real circuit, so drawings, ``circuit_resources`` and ``Qnoise`` work on it. ``Circuit.from_wavefunction(circuit)`` copies the log of a circuit that was already built. Functions that read amplitudes directly (for example Grover's ``phase_oracle``) need a real state vector.
 
 - **Global phase.** The stabilizer and Clifford+T simulators are exact up to a global phase. Clifford+T sampling enumerates the support of the state, so it is limited when the support is huge; amplitudes and Pauli expectations work for any n.
+
+- **References of the new simulators.** Xu et al., Sci. Bull. 70, 4104 (2025) and Young, Scese, Ebnenasir, arXiv:2311.16505 (2023) review these methods. Neural-network states and quasi-probability methods are not implemented.
 
 - **Cost of the recording hook.** Gates on ordinary circuits are about 0.25 µs slower per call (about 6% on 4 qubits), because each one checks whether its circuit is lazy.

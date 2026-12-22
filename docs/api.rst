@@ -334,6 +334,59 @@ Qsun.Qfinance.Qstate_preparation
 
 .. automodule:: Qsun.Qfinance.Qstate_preparation
 
+Qsun.Qcompiler
+--------------
+
+Qsun.Qcompiler
+~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler
+
+Qsun.Qcompiler.Qapproximate
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qapproximate
+
+Qsun.Qcompiler.Qblocks
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qblocks
+
+Qsun.Qcompiler.Qclifford
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qclifford
+
+Qsun.Qcompiler.Qcompile
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qcompile
+
+Qsun.Qcompiler.Qdecompose
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qdecompose
+
+Qsun.Qcompiler.Qgate_tools
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qgate_tools
+
+Qsun.Qcompiler.Qmapping
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qmapping
+
+Qsun.Qcompiler.Qpeephole
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qpeephole
+
+Qsun.Qcompiler.Qphase_folding
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qcompiler.Qphase_folding
+
 Qsun.Qdata
 ----------
 
@@ -415,6 +468,11 @@ Qsun.Qsimulator.Qauto
 
 .. automodule:: Qsun.Qsimulator.Qauto
 
+Qsun.Qsimulator.Qbase
+~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qsimulator.Qbase
+
 Qsun.Qsimulator.Qcircuit
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -425,20 +483,50 @@ Qsun.Qsimulator.Qcost
 
 .. automodule:: Qsun.Qsimulator.Qcost
 
+Qsun.Qsimulator.Qdecision
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qsimulator.Qdecision
+
+Qsun.Qsimulator.Qfeynman
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qsimulator.Qfeynman
+
 Qsun.Qsimulator.Qgates_log
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: Qsun.Qsimulator.Qgates_log
+
+Qsun.Qsimulator.Qmatchgate
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qsimulator.Qmatchgate
 
 Qsun.Qsimulator.Qmps
 ~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: Qsun.Qsimulator.Qmps
 
+Qsun.Qsimulator.Qnoisy
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qsimulator.Qnoisy
+
 Qsun.Qsimulator.Qpauli
 ~~~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: Qsun.Qsimulator.Qpauli
+
+Qsun.Qsimulator.Qpropagation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qsimulator.Qpropagation
+
+Qsun.Qsimulator.Qreversible
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qsimulator.Qreversible
 
 Qsun.Qsimulator.Qsparse
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -454,6 +542,11 @@ Qsun.Qsimulator.Qstatevector
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: Qsun.Qsimulator.Qstatevector
+
+Qsun.Qsimulator.Qtensor
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qsimulator.Qtensor
 
 Qsun.Qnetwork
 -------------
@@ -535,6 +628,11 @@ Qsun.Qverify.Qcircuit_verify
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: Qsun.Qverify.Qcircuit_verify
+
+Qsun.Qverify.Qequivalence
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: Qsun.Qverify.Qequivalence
 
 Qsun.Qverify.Qresult
 ~~~~~~~~~~~~~~~~~~~~

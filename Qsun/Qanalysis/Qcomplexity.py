@@ -4,7 +4,8 @@ Created on Thursday Dec 03, 2026
 
 Complexity-theoretic analysis of quantum algorithms and circuits
     - simulation_cost  : cost of simulating the circuit classically with different methods (the simulators of
-                         Qsun.Qsimulator: state vector, stabilizer, Clifford+T, MPS, sparse), from the gate log
+                         Qsun.Qsimulator: state vector, stabilizer, Clifford+T, MPS, sparse, tensor network,
+                         decision diagram, Feynman, matchgate, ...), from the gate log
           state vector            : memory 16 * 2^n bytes, ~ gates * 2^n operations
           stabilizer (Gottesman-Knill) : polynomial, only for Clifford circuits
           stabilizer rank (Clifford+T) : exact ~ 2^{0.468 t} (Bravyi-Smith-Smolin), approximate ~ 2^{0.228 t}
@@ -44,7 +45,7 @@ def _pow2(x):
     """2**x as a float, inf when it does not fit (very large T-counts)"""
     return 2.0**x if x < 1000 else float('inf')
 
-def simulation_cost(wavefunction, epsilon=1e-3, max_memory=8*2**30, max_bond=256, max_terms=2**20):
+def simulation_cost(wavefunction, epsilon=1e-3, max_memory=8*2**30, max_bond=256, max_terms=2**20, task=None):
     """estimated cost of classical simulation methods for a circuit (dict)
     wavefunction: a Qsun circuit already run (its gate log, and its final state for the exact MPS bond dimensions),
                   or a lazy Qsun.Qsimulator.Circuit (only the gate log: estimates before any simulation)
@@ -55,12 +56,15 @@ def simulation_cost(wavefunction, epsilon=1e-3, max_memory=8*2**30, max_bond=256
         cheapest_method: the cheapest applicable method of Qsun.Qsimulator within max_memory, that is exact
                  (an MPS that would need more than max_bond is not exact)
     Updated on Saturday Dec 05, 2026: estimates from the gate log for every Qsun.Qsimulator method (also for lazy
-    circuits), memory limit, and the sparse and Clifford+T simulators"""
+    circuits), memory limit, and the sparse and Clifford+T simulators
+    Updated on Tuesday Dec 22, 2026: tensor_network, decision_diagram, feynman, schrodinger_feynman, matchgate,
+    pauli_propagation and reversible simulators; task = 'amplitude', 'probability', 'sample' or 'expectation' also
+    considers the methods that compute only this output (task=None: only methods with every output)"""
     from Qsun.Qsimulator.Qcost import estimate_costs, choose
     r = circuit_resources(wavefunction, epsilon)
     n, gates = r['qubits'], r['gates']
     t = r['t_count_estimate']
-    estimates = estimate_costs(wavefunction.visual, n, max_bond, max_terms)
+    estimates = estimate_costs(wavefunction.visual, n, max_bond, max_terms, task)
     methods = {}
     for name, m in estimates.items():
         if isinstance(m, dict):

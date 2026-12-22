@@ -65,6 +65,26 @@ class Circuit:
         from Qsun.Qqasm import to_qasm
         return to_qasm(self, version, measure)
 
+    def to_wavefunction(self, noise=None):
+        """run the gates on a real Qsun circuit in |0...0> (Wavefunction, with its gate log)
+        Updated on Tuesday Dec 22, 2026"""
+        from Qsun.Qcircuit import Qubit
+        from Qsun.Qverify.Qcircuit_verify import replay
+        wavefunction = Qubit(self._n)
+        for entry in self.visual:
+            replay([entry], wavefunction)
+            Qgates._record(wavefunction, entry)
+            if noise is not None:
+                noise.after_gate(wavefunction, entry)
+        wavefunction.noise = noise
+        return wavefunction
+
+    def inverse(self):
+        """the circuit of the inverse unitary (up to a global phase), with named gates when possible
+        Updated on Tuesday Dec 22, 2026"""
+        from Qsun.Qcompiler.Qgate_tools import inverse_entry
+        return Circuit.from_log(self._n, [inverse_entry(e) for e in reversed(self.visual)])
+
     def __repr__(self):
         return f"Circuit({self._n} qubits, {len(self.visual)} gates)"
 

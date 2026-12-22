@@ -20,8 +20,9 @@
   - Optional JAX backend: `jax.grad`, `jax.jit` and `jax.vmap` over circuits written with the usual gates.
 - **Light.** NumPy is the only requirement.
 - **Compatible.** All 1.x code runs unchanged. Circuits import and export as **OpenQASM 2 and 3**.
-- **Beyond 30 qubits.** Lazy circuits run on stabilizer, Clifford+T, MPS or sparse simulators. Qsun picks the cheapest one.
-- **Batteries included.** Ten sub-packages, from textbook algorithms to quantum networks and verification, with example notebooks.
+- **Beyond 30 qubits.** Lazy circuits run on twelve simulators (stabilizer, MPS, tensor network, decision diagram, ...). Qsun picks the cheapest one.
+- **Circuit compiler.** `compile_circuit` returns a cheaper circuit that is equivalent, or equal within a chosen error, and checks it.
+- **Batteries included.** Eleven sub-packages, from textbook algorithms to quantum networks and verification, with example notebooks.
 
 | Sub-package | What it does |
 |---|---|
@@ -34,9 +35,10 @@
 | `Qanalysis` | Entanglement, coherence, magic, T-count, simulation cost, query complexity, barren plateaus, dynamical Lie algebras |
 | `Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation |
 | `Qdata` | Data complexity (arXiv:2509.16410): `Classical` (entropy, intrinsic dimension, mutual information, compressibility, topology) and `Quantum` (entanglement, magic, QFI, kernel rank, embedded data) |
-| `Qsimulator` | Lazy circuits (hundreds of qubits); stabilizer, Clifford+T, MPS, sparse and state-vector simulators; `simulate()` picks the cheapest |
+| `Qsimulator` | Lazy circuits (hundreds of qubits); state vector, stabilizer, Clifford+T, MPS, sparse, tensor network, decision diagram, Feynman, Pauli propagation, matchgate and reversible simulators; noisy circuits (density matrix, low rank, Pauli frames, trajectories); `simulate()` picks the cheapest |
+| `Qcompiler` | **New.** Circuit optimization (cancellation, phase folding, KAK and Clifford resynthesis), unitary synthesis, Clifford+T and variational approximation, mapping to a device |
 | `Qnetwork` | **New.** Quantum networks: protocols (teleportation, swapping, purification), routing and repeater chains, QEC across nodes (erasures, noisy syndromes, distributed qubits), network sampling, graph states |
-| `Qverify` | **New.** Verification: exact state / circuit / channel checks, direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests, diamond distance, algorithm specifications, cross-check with Qiskit |
+| `Qverify` | **New.** Verification: exact state / circuit / channel checks, equivalence of large circuits (tableaux, path sums, decision diagrams), direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests, diamond distance, algorithm specifications, cross-check with Qiskit |
 
 ## Installation
 ```bash
@@ -85,6 +87,7 @@ A taste of the sub-packages:
 ```python
 from Qsun.Qalgorithms import shor, grover_search, hhl
 from Qsun.Qsimulator import Circuit, simulate
+from Qsun.Qcompiler import compile_circuit
 from Qsun.Qnetwork import waxman_network, route, steane_code
 from Qsun.Qverify import circuit_equivalence, direct_fidelity_estimation, depolarized_state
 
@@ -95,6 +98,9 @@ print(hhl([[1.5, 0.5], [0.5, 1.5]], [1, 0], n_clock=4)['x'].real)  # [ 0.75 -0.2
 big = Circuit(300); H(big, 0)                                   # lazy: no 2^300 amplitudes
 for q in range(299): CNOT(big, q, q + 1)
 print(simulate(big).chosen_method)                              # a cheap exact simulator (MPS here)
+
+c = Circuit(4).CCNOT(0, 1, 2).CCNOT(0, 1, 3)
+print(compile_circuit(c).summary())                             # 14 -> 8 T gates, checked against c
 
 net = waxman_network(25, seed=7)
 print(route(net, 0, 13, metric='fidelity'))                     # best path, end-to-end fidelity, time

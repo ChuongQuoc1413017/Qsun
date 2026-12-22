@@ -17,7 +17,12 @@ def num_qubits(hamiltonian):
     return len(hamiltonian[0][1])
 
 def expectation(wavefunction, hamiltonian):
-    """<psi|H|psi>"""
+    """<psi|H|psi> of a Qsun circuit, or of a result of Qsun.Qsimulator.simulate (any method, many qubits)
+    Updated on Tuesday Dec 22, 2026: simulator results"""
+    if hasattr(wavefunction, 'chosen_method') or hasattr(wavefunction, 'native'):
+        if getattr(wavefunction, 'method', '') == 'pauli_propagation':
+            return wavefunction.expectation(hamiltonian)            # all the terms in one propagation
+        return float(sum(c*wavefunction.expectation(p) for c, p in hamiltonian))
     return float(sum(c*pauli_string_expectation(wavefunction, p) for c, p in hamiltonian))
 
 def hamiltonian_matrix(hamiltonian):

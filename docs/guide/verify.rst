@@ -18,6 +18,8 @@ A simulator says which state a circuit produces. Verification asks whether a sta
 +-----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------+
 | ``Qcircuit_verify``   | ``circuit_unitary``, ``circuit_equivalence`` (``'unitary'``, ``'basis'``, ``'random'``), ``process_fidelity``, ``hoare_triple``, ``assert_state``                                                                 | Exact, or probabilistic with random inputs           |
 +-----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------+
+| ``Qequivalence``      | ``circuit_equivalence`` with ``'auto'``, ``'stabilizer'``, ``'path_sum'``, ``'decision_diagram'``, ``'rewriting'``; ``unitary_error``                                                                             | Exact verdict, or ``ValueError`` when undecided      |
++-----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------+
 | ``Qstatistics``       | ``measure_pauli``, ``direct_fidelity_estimation``, ``stabilizer_test``, ``classical_shadow``, ``shadow_expectation``, ``fidelity_test``, ``distribution_test``, ``hoeffding_samples``, ``samples_to_distinguish`` | Confidence :math:`1-\delta` from finite shots        |
 +-----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------+
 | ``Qchannel_verify``   | ``choi_matrix``, ``chi_matrix``, ``process_fidelity``, ``average_gate_fidelity``, ``diamond_distance``, ``circuit_choi``, ``verify_channel``                                                                      | Exact, or rigorous bounds                            |
@@ -52,6 +54,33 @@ A simulator says which state a circuit produces. Verification asks whether a sta
    print(diamond_distance(coherent_rotation('Z', 0.1), np.eye(2))['value'])   # 0.0999: coherent errors add up
    print(diamond_distance(depolarizing(0.0025), np.eye(2))['value'])          # 0.0037 for the same average fidelity
    print(verify_grover(6, [5, 40], shots=4000, seed=0))
+
+Equivalence of larger circuits
+------------------------------
+
+For two circuits with a gate log, ``circuit_equivalence(a, b, method='auto')`` uses the cheapest method that decides. The default is still ``method='unitary'`` (at most 12 qubits).
+
++------------------------+--------------------------------------------------------------------------+------------------------------------+
+| Method                 | Idea                                                                     | Can decide                         |
++========================+==========================================================================+====================================+
+| ``'stabilizer'``       | same images of every X and Z                                             | Clifford circuits, any size        |
++------------------------+--------------------------------------------------------------------------+------------------------------------+
+| ``'rewriting'``        | V†U is simplified until nothing is left                                  | only 'equivalent'                  |
++------------------------+--------------------------------------------------------------------------+------------------------------------+
+| ``'path_sum'``         | the path variables of V†U are eliminated symbolically (Amy 2018)         | many Clifford+T, Toffoli circuits  |
++------------------------+--------------------------------------------------------------------------+------------------------------------+
+| ``'decision_diagram'`` | V†U is multiplied from the middle, where it stays close to the identity  | any circuit, up to ``max_nodes``   |
++------------------------+--------------------------------------------------------------------------+------------------------------------+
+
+.. code:: python
+
+   from Qsun.Qsimulator import Circuit
+   a, b = Circuit(50), Circuit(50)
+   a.CCNOT(0, 1, 49).T(3); b.T(3).H(49).CCNOT(0, 1, 49).H(49)
+   print(circuit_equivalence(a, a.inverse().inverse(), method='auto'))    # ACCEPTED
+   print(circuit_equivalence(a, b, method='auto'))                        # REJECTED
+
+``epsilon=0.01`` accepts circuits whose operator-norm distance (without the global phase) is at most 0.01 (10 qubits at most); the result also gives the diamond norm. ``zero_input=True`` compares only the output for \|0…0⟩.
 
 Notes:
 

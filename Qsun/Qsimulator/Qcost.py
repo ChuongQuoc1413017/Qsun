@@ -16,12 +16,35 @@ Cost estimates of every simulator in Qsun.Qsimulator, from the gate log alone (b
                    column of the gate matrix (1 for permutations and diagonal gates), at most 2^n; ~ nnz * 2^k * (8 + log2 nnz) per gate
                    (indices are gathered, sorted and merged: slower per amplitude than the in-place state vector)
 All of them are upper bounds: interference can make the real cost smaller (e.g. H H = I).
+
+Updated on Tuesday Dec 22, 2026: the new simulators
+    decision_diagram    : nodes <= sum over the levels of min(2^level, non-zero amplitudes): a pessimistic bound, the real
+                          size depends on repeated sub-vectors and is only known by running it
+    reversible          : one basis state, when no gate branches
+    feynman             : paths = product of the column non-zeros (before pruning), time per amplitude ~ gates * paths
+    schrodinger_feynman : best cut c, paths = product of the Schmidt ranks across c, ~ gates * paths * 2^max(c, n - c)
+    matchgate           : nearest-neighbour matchgates only, ~ n per gate and n^3 per output
+    pauli_propagation   : strings <= product of the row non-zeros of the Pauli transfer matrices, for an observable that
+                          every gate touches (the light cone of a local observable is smaller)
+    tensor_network      : the operations of an actual contraction plan (only computed when the task is 'amplitude',
+                          'probability' or 'expectation'; expectation: the worst case, an observable on every qubit)
+TASKS says which outputs a method computes without a 2^n state vector: a method is applicable to `task` only then
 """
 import numpy as np
 from Qsun.Qsimulator.Qgates_log import entry_matrix, entry_name_qubits
 from Qsun.Qsimulator.Qpauli import clifford_table, pauli_decomposition, diagonal_decomposition
 
 _CACHE = {}
+_ALL = ('amplitude', 'probability', 'sample', 'expectation')
+TASKS = {'state_vector': _ALL, 'stabilizer': _ALL, 'clifford_t': _ALL, 'mps': _ALL, 'sparse': _ALL,
+         'decision_diagram': _ALL, 'reversible': _ALL, 'tensor_network': ('amplitude', 'probability', 'expectation'),
+         'feynman': ('amplitude', 'probability'), 'schrodinger_feynman': _ALL,
+         'matchgate': ('probability', 'sample', 'expectation'), 'pauli_propagation': ('expectation',)}
+_ON_REQUEST = ('schrodinger_feynman',)           # every output is computed again from the circuit: only for a given task
+_PYTHON = 100                                    # cost of one interpreted node operation in vectorized operations
+
+def _pow2(x):
+    return 2.0**x if x < 1000 else float('inf')
 
 def _analyse(entry):
     """dict(qubits, clifford, pauli_terms, column_nonzeros, schmidt) of one gate (cached by matrix)"""
@@ -56,7 +79,7 @@ def _subsets(k, size):
     from itertools import combinations
     return list(combinations(range(k), size))
 
-def estimate_costs(log, n, max_bond=256, max_terms=2**20):
+def estimate_costs(log, n, max_bond=256, max_terms=2**20, task=None):
     """per-method estimates (dict) for a gate log on n qubits; a method that cannot run has applicable = False"""
     gates = len(log)
     try:
@@ -99,7 +122,7 @@ def estimate_costs(log, n, max_bond=256, max_terms=2**20):
     log_nnz, sparse_ops = 0.0, 0.0
     for qubits, g in info:
         log_nnz = min(log_nnz + np.log2(g['column_nonzeros']), n)
-        sparse_ops += 2**log_nnz*2**g['k']*(8 + log_nnz)     # gather, sort and merge of the indices
+        sparse_ops += _pow2(log_nnz)*2**g['k']*(8 + log_nnz)     # gather, sort and merge of the indices
     methods = {
         'state_vector': _sv(n, gates),
         'stabilizer': {'applicable': non_clifford == 0,
@@ -114,13 +137,83 @@ def estimate_costs(log, n, max_bond=256, max_terms=2**20):
                 'max_bond_bound': max(chi_bound, default=1), 'exact': max(chi_bound, default=1) <= max_bond,
                 'operations': mps_ops, 'memory': 16*n*2*min(max(chi_bound, default=1), max_bond)**2,
                 'reason': None if max_block <= 6 else f'gates on {max_block} > 6 qubits'},
-        'sparse': {'applicable': n <= 62, 'nonzeros_bound': 2**log_nnz, 'operations': sparse_ops,
-                   'memory': 24*2**log_nnz, 'reason': None if n <= 62 else 'more than 62 qubits'},
+        'sparse': {'applicable': n <= 62, 'nonzeros_bound': _pow2(log_nnz), 'operations': sparse_ops,
+                   'memory': 24*_pow2(log_nnz), 'reason': None if n <= 62 else 'more than 62 qubits'},
     }
+    methods.update(_new_methods(log, n, info, _pow2(log_nnz), task))
+    for name, m in methods.items():                 # a method must compute what is asked for
+        if m['applicable'] and not (task in TASKS[name] if task else TASKS[name] == _ALL and name not in _ON_REQUEST):
+            m['applicable'] = False
+            m['reason'] = f"only for task = {' / '.join(TASKS[name])}"
     return methods
 
+def _new_methods(log, n, info, nnz, task):
+    """estimates of the simulators added on Dec 22, 2026"""
+    from Qsun.Qsimulator.Qmatchgate import matchgate_rotation
+    gates = len(log)
+    nodes = sum(min(_pow2(l), nnz) for l in range(n))
+    branching = [g['column_nonzeros'] for _, g in info]
+    log_paths = float(sum(np.log2(b) for b in branching))
+    out = {
+        'decision_diagram': {'applicable': True, 'nodes_bound': nodes, 'operations': _PYTHON*gates*nodes,
+                             'memory': 200.0*nodes, 'reason': None},
+        'reversible': {'applicable': all(b == 1 for b in branching), 'operations': float(sum(g['k'] for _, g in info)),
+                       'memory': float(n), 'reason': None if all(b == 1 for b in branching) else
+                       'some gates create superpositions'},
+        'feynman': {'applicable': True, 'paths_bound': _pow2(log_paths), 'operations': _pow2(log_paths)*max(gates, 1),
+                    'memory': 2.0**14*(n + 16) + 100.0*gates, 'reason': None}}
+    # Schroedinger-Feynman: Schmidt ranks across every cut
+    log_rank, crossing = np.zeros(max(n - 1, 0)), np.zeros(max(n - 1, 0))
+    for qubits, g in info:
+        for c in range(min(qubits), max(qubits)):
+            left = tuple(i for i, q in enumerate(qubits) if q <= c)
+            size = min(len(left), g['k'] - len(left))
+            rank = 2**size if g['diagonal'] else (g['schmidt'] or {}).get(left, 4**size)
+            log_rank[c] += np.log2(max(rank, 1))
+            crossing[c] += rank > 1
+    if n >= 2:
+        sides = np.maximum(np.arange(1, n), n - np.arange(1, n)).astype(float)
+        c = int(np.argmin(log_rank + sides))
+        out['schrodinger_feynman'] = {'applicable': bool(sides[c] <= 30), 'cut': c + 1, 'paths': _pow2(log_rank[c]),
+                                      'operations': 4*gates*_pow2(log_rank[c] + sides[c]),
+                                      'memory': 32*_pow2(sides[c])*(crossing[c] + 1),
+                                      'reason': None if sides[c] <= 30 else 'one side of the cut has more than 30 qubits'}
+        if task in ('sample', 'expectation', 'probability'):       # the factors of all the paths are stored
+            out['schrodinger_feynman']['memory'] = 32*_pow2(log_rank[c] + sides[c])
+    else:
+        out['schrodinger_feynman'] = {'applicable': False, 'operations': np.inf, 'memory': 0.0, 'reason': 'one qubit'}
+    free = all(g['k'] <= 4 and matchgate_rotation(*entry_matrix(e)) is not None for e, (_, g) in zip(log, info))
+    out['matchgate'] = {'applicable': free, 'operations': 8.0*n*gates + (2.0*n)**3, 'memory': 32.0*n*n,
+                        'reason': None if free else 'some gates are not nearest-neighbour matchgates'}
+    small = all(g['k'] <= 4 for _, g in info)
+    pauli = {'applicable': small, 'operations': np.inf, 'memory': 0.0,
+             'reason': None if small else 'gates on more than 4 qubits'}
+    if small and task == 'expectation':
+        from Qsun.Qsimulator.Qpropagation import heisenberg_transfer
+        from Qsun.Qsimulator.Qbase import dense_matrix
+        log_terms = np.array([0.0])
+        total = 0.0
+        for e, (_, g) in zip(log, info):
+            if 'pauli_growth' not in g:
+                g['pauli_growth'] = int(np.max(np.count_nonzero(heisenberg_transfer([dense_matrix(e)[1]]), axis=1)))
+            log_terms += np.log2(g['pauli_growth'])
+            total += _pow2(min(log_terms[0], 2.0*n))
+        terms = _pow2(min(log_terms[0], 2.0*n))
+        pauli.update({'terms_bound': terms, 'operations': total*max(n, 1)/4, 'memory': terms*(2*n + 8)})
+    out['pauli_propagation'] = pauli
+    network = {'applicable': all(g['k'] <= 6 for _, g in info), 'operations': np.inf, 'memory': 0.0, 'reason': None}
+    if not network['applicable']:
+        network['reason'] = 'gates on more than 6 qubits'
+    elif task in ('amplitude', 'probability', 'expectation'):
+        from Qsun.Qsimulator.Qtensor import TensorNetworkSimulator
+        plan = TensorNetworkSimulator(n, trials=2).run(log).plan('Z'*n if task == 'expectation' else None)
+        network.update({'width': plan['width'], 'slices': plan['slices'], 'operations': plan['operations'],
+                        'memory': 32*_pow2(plan['width'])})
+    out['tensor_network'] = network
+    return out
+
 def _sv(n, gates):
-    return {'applicable': True, 'memory': 16.0*2**n, 'operations': 4.0*gates*2**n}
+    return {'applicable': True, 'memory': 16.0*_pow2(n), 'operations': 4.0*gates*_pow2(n)}
 
 def choose(methods, max_memory=8*2**30, exact=True):
     """cheapest applicable method (exact ones only when exact=True) with memory <= max_memory"""
@@ -134,6 +227,6 @@ def choose(methods, max_memory=8*2**30, exact=True):
             continue
         if m['operations'] < best_cost:
             best, best_cost = name, m['operations']
-    if best is None:
+    if best is None:                                # nothing fits: the truncated MPS if possible
         best = 'mps' if methods.get('mps', {}).get('applicable') else 'state_vector'
     return best
