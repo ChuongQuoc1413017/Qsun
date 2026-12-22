@@ -200,7 +200,7 @@ Explore the packages
       :link: guide/finance
       :link-type: doc
 
-      Option pricing, portfolios, risk
+      Pricing, Greeks, portfolios, risk, fraud, volatility
 
       ``Qfinance``
 

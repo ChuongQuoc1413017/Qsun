@@ -36,7 +36,7 @@
 | `Qapplication.Qalgorithm` | QFT, phase estimation, Grover, Shor, Deutsch–Jozsa, Bernstein–Vazirani, Quantum Monte Carlo, HHL, QSP, QSVT |
 | `Qapplication.Qoptimization` | VQE, QAOA, QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
 | `Qapplication.Qml` | Quantum kernels, QSVC, QNN, quantum PCA, quantum reservoir computing |
-| `Qapplication.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation |
+| `Qapplication.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation. **New:** signal-processing payoffs, local volatility, path-dependent and Bermudan options, Greeks, CVaR and ETF optimization, quantum copulas, fraud detection, volatility forecasts |
 | **`Qperformance`** | **Resources, cost and correctness**, three sub-packages: |
 | `Qperformance.Qanalysis` | Entanglement, coherence, magic, T-count, simulation cost, query complexity, barren plateaus, dynamical Lie algebras |
 | `Qperformance.Qverify` | **New.** Verification: exact state / circuit / channel checks, equivalence of large circuits (tableaux, path sums, decision diagrams), direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests, diamond distance, algorithm specifications, cross-check with Qiskit |
@@ -127,6 +127,7 @@ Every notebook in [`examples/`](examples) explains each step: the problem, why i
 | [`Quantum_ML_Qsun`](examples/Quantum_ML_Qsun.ipynb) | Quantum kernels, QSVC, QNN, QPCA, reservoir computing |
 | [`Quantum_Analysis_Qsun`](examples/Quantum_Analysis_Qsun.ipynb) | Resource and complexity analysis of algorithms |
 | [`Quantum_Finance_Qsun`](examples/Quantum_Finance_Qsun.ipynb) | Option pricing, portfolios, VaR / CVaR, credit risk |
+| [`Quantum_Finance_Recent_Qsun`](examples/Quantum_Finance_Recent_Qsun.ipynb) | **New**: recent methods (2020–2026) for pricing, Greeks, risk, ETFs, copulas, fraud and volatility |
 | [`Quantum_Network_Qsun`](examples/Quantum_Network_Qsun.ipynb) | **New**: protocols, repeaters, network QEC, network sampling |
 | [`Quantum_Verification_Qsun`](examples/Quantum_Verification_Qsun.ipynb) | **New**: learn quantum verification, from exact checks to finite-shot certification |
 | [`Comparison_Qsun`](examples/Comparison_Qsun.ipynb) | Qsun 2.0 vs Qsun 1.0, Qiskit Aer, PennyLane, Cirq, Qulacs |

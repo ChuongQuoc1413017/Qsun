@@ -409,6 +409,20 @@ def finance():
                ('Market', ['weights, μ, Σ', 'normal loss L', 'indicator 1[L ≤ l]', 'amplitude estimation', 'bisection over l', 'VaR, CVaR']),
                ('Credit', ['p_k, ρ_k, LGD_k', 'Z + defaults', 'loss Σ LGD_k X_k', 'amplitude estimation', 'bisection', 'expected loss, VaR'])])
 
+def finance_recent():
+    flow('finance_recent_workflow.png', 'Workflow: recent quantum methods in Qsun.Qapplication.Qfinance',
+         [('1. Problem', icon_chart, 'option, portfolio,\ntransactions, volatility'),
+          ('2. State', icon_ket, 'prices, paths or data\nin superposition'),
+          ('3. Method', icon_circuit, 'QSP, Hamiltonian,\ngradient, kernel ...'),
+          ('4. Read out', icon_meter, 'amplitude estimation,\nsamples, <Z>'),
+          ('5. Reference', icon_balance, 'closed form, or\nclassical baseline'),
+          ('6. Answer', icon_coin, 'price, Greeks, weights,\nalerts, forecast')],
+         rows_title='How each application fills the steps:',
+         rows=[('Options', ['payoff, σ(S)', 'prices, paths', 'QSP, PDE, LSM', 'amplitude estimation', 'Black-Scholes, tree', 'price']),
+               ('Greeks', ['V(S0, σ, r)', 'grid of points', 'phases, inverse QFT', 'one measurement', 'closed form', 'delta, vega, rho']),
+               ('Portfolio', ['returns, limits', 'scenarios', 'subgradient, VQA', 'estimation, samples', 'enumeration', 'weights, selection']),
+               ('Data', ['time series', 'encoded data', 'copula, kernel, reservoir', 'samples, overlaps, <Z>', 'Gaussian, RBF, HAR', 'alerts, forecast'])])
+
 def comparison():
     fig, ax = plt.subplots(figsize=(12.5, 4.2), dpi=150)
     ax.set_xlim(0, 12.5); ax.set_ylim(0.6, 4.75); ax.axis('off'); ax.set_aspect('equal')
@@ -480,6 +494,6 @@ def verification():
 
 
 if __name__ == '__main__':
-    for make in [tutorial, vqe, algorithms, optimization, ml, analysis, finance, comparison, network, verification]:
+    for make in [tutorial, vqe, algorithms, optimization, ml, analysis, finance, finance_recent, comparison, network, verification]:
         make()
         print('written:', make.__name__)

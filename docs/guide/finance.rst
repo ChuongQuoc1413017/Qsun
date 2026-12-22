@@ -5,7 +5,7 @@ Quantum finance
 
 .. rst-class:: module-line
 
-Package ``Qsun.Qapplication.Qfinance`` · :doc:`API reference </api/finance>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Qsun.ipynb>`__
+Package ``Qsun.Qapplication.Qfinance`` · :doc:`API reference </api/finance>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Qsun.ipynb>`__ · `Recent methods <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Recent_Qsun.ipynb>`__
 
 Option pricing, portfolio selection and risk analysis with amplitude estimation and quantum optimization, next to their classical baselines.
 
@@ -21,17 +21,41 @@ Each application is its own sub-package. They share these modules:
   - ``comparator``.
   - ``european_call_circuit``: the full operator A of a call on n + 2 qubits.
 
-+------------------------------+----------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
-| Sub-package                  | Main classes                                                                           | Application                                                                          | Quantum method                                                                           |
-+==============================+========================================================================================+======================================================================================+==========================================================================================+
-| ``Qfinance.Qoption_pricing`` | ``EuropeanOption``, ``BasketOption``, ``black_scholes``                                | European call, put and digital options, and basket options on two correlated assets  | Amplitude estimation, about 1/M error vs 1/√M for Monte Carlo                            |
-+------------------------------+----------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
-| ``Qfinance.Qportfolio``      | ``PortfolioOptimizer``, ``markowitz_qubo``, ``random_market``, ``returns_from_prices`` | Markowitz mean-variance selection of exactly B assets, efficient frontier            | QAOA (penalty), QWOA (walk on the feasible portfolios), CVaR-VQE, Grover Adaptive Search |
-+------------------------------+----------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
-| ``Qfinance.Qrisk``           | ``RiskAnalysis``, ``portfolio_loss_distribution``                                      | Expected loss, CDF, Value at Risk (bisection) and CVaR of a loss distribution        | Amplitude estimation                                                                     |
-+------------------------------+----------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
-| ``Qfinance.Qcredit_risk``    | ``CreditRiskAnalysis``                                                                 | Loss of a loan portfolio under the Gaussian conditional-independence (Vasicek) model | Amplitude estimation                                                                     |
-+------------------------------+----------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
+.. list-table::
+   :header-rows: 1
+
+   * - Sub-package
+     - Main classes
+     - Application
+     - Quantum method
+   * - ``Qfinance.Qoption_pricing``
+     - ``EuropeanOption``, ``BasketOption``, ``black_scholes``, ``QSPOption``, ``SchrodingerisedOption``, ``PathOption``, ``BermudanOption``, ``quantum_greeks``
+     - European call, put and digital options, and basket options on two correlated assets; local volatility, Asian, lookback, barrier and Bermudan options, Greeks
+     - Amplitude estimation, about 1/M error vs 1/√M for Monte Carlo
+   * - ``Qfinance.Qportfolio``
+     - ``PortfolioOptimizer``, ``markowitz_qubo``, ``random_market``, ``returns_from_prices``, ``ETFOptimizer``
+     - Markowitz mean-variance selection of exactly B assets, efficient frontier; ETF construction with inequality constraints
+     - QAOA (penalty), QWOA (walk on the feasible portfolios), CVaR-VQE, Grover Adaptive Search
+   * - ``Qfinance.Qrisk``
+     - ``RiskAnalysis``, ``portfolio_loss_distribution``, ``CVaROptimizer``
+     - Expected loss, CDF, Value at Risk (bisection) and CVaR of a loss distribution; portfolio with the smallest CVaR
+     - Amplitude estimation
+   * - ``Qfinance.Qcredit_risk``
+     - ``CreditRiskAnalysis``
+     - Loss of a loan portfolio under the Gaussian conditional-independence (Vasicek) model
+     - Amplitude estimation
+   * - ``Qfinance.Qgenerative``
+     - ``QuantumCopula``
+     - Dependence between assets, synthetic scenarios
+     - Quantum circuit Born machine with uniform marginals
+   * - ``Qfinance.Qfraud_detection``
+     - ``QuantumOneClassSVM``, ``average_precision``
+     - Unsupervised detection of rare frauds
+     - Data re-uploading quantum kernel
+   * - ``Qfinance.Qforecasting``
+     - ``VolatilityReservoir``, ``HARModel``, ``qlike``
+     - Realized-volatility forecasts
+     - Quantum reservoir computing
 
 .. figure:: ../../examples/finance_workflow.png
    :class: workflow
@@ -71,6 +95,88 @@ Example
                                loss_given_default=[1, 2, 1.5, 1], n_z=3)
    print(credit.expected_loss_quantum(n_count=8), credit.var_quantum(0.95, n_count=9))
 
+Recent methods
+--------------
+
+Added in December 2026. Each one is checked against a closed form, an enumeration or a classical solution of the same discretized problem.
+
+.. figure:: ../../examples/finance_recent_workflow.png
+   :class: workflow
+   :alt: Workflow of the recent methods of Qsun.Qapplication.Qfinance
+
+   From a financial problem to an answer with the recent methods, always next to a reference.
+
+.. code:: python
+
+   import numpy as np
+   from Qsun.Qapplication.Qfinance.Qoption_pricing import (QSPOption, SchrodingerisedOption, PathOption, BermudanOption,
+                                                           quantum_greeks)
+
+   print(QSPOption(100, 105, 0.05, 0.25, 0.5, degree=12).quantum_price(epsilon=0.002, seed=0)['price'])     # about 6.0
+   local = SchrodingerisedOption(100, 105, 0.05, lambda S: 0.25*(100/S)**0.5, 0.5, n_qubits=5)               # sigma(S)
+   print(local.quantum_price()['price'], local.exact_price())
+   print(PathOption(100, 100, 0.05, 0.2, 1, 'asian').quantum_price(epsilon=0.005, seed=0)['price'])
+   print(BermudanOption(100, 100, 0.05, 0.2, 1, 'put').quantum_price(epsilon=0.005, seed=0)['price'])
+   print(quantum_greeks(100, 105, 0.05, 0.25, 0.5, n_qubits=5, seed=0))      # delta, vega, rho and the closed forms
+
+   from Qsun.Qapplication.Qfinance.Qrisk import CVaROptimizer
+   from Qsun.Qapplication.Qfinance.Qportfolio import ETFOptimizer, random_etf
+   returns = np.random.default_rng(0).normal(0.01, 0.05, (16, 3))            # 16 scenarios, 3 assets
+   print(CVaROptimizer(returns, alpha=0.8).minimize('quantum', iterations=10, n_count=5)['weights'])
+   print(ETFOptimizer(*random_etf(10, seed=0)).solve_vqa(seed=0)['selection'])
+
+   from Qsun.Qapplication.Qfinance.Qgenerative import QuantumCopula
+   from Qsun.Qapplication.Qfinance.Qfraud_detection import QuantumOneClassSVM, synthetic_transactions
+   from Qsun.Qapplication.Qfinance.Qforecasting import VolatilityReservoir, realized_volatility, simulate_volatility
+   data = np.random.default_rng(0).multivariate_normal([0, 0], [[1, 0.7], [0.7, 1]], 1000)
+   print(QuantumCopula(2, 2, iterations=40).fit(data).sample(3, seed=0))     # new scenarios with the same dependence
+   X, labels = synthetic_transactions(100, 5, 3, seed=0)
+   print(QuantumOneClassSVM(nu=0.1).fit(X).score(X, labels))                 # average precision
+   rv = realized_volatility(simulate_volatility(120, seed=0))
+   print(VolatilityReservoir().fit(rv[:90]).evaluate(rv, 90)['mse'])
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 40 36
+
+   * - Class
+     - Method
+     - Main limit
+   * - ``QSPOption``
+     - Payoff encoded by quantum signal processing, without arithmetic (Stamatopoulos and Zeng 2024)
+     - Bias of the polynomial (``polynomial_error``)
+   * - ``SchrodingerisedOption``
+     - Fokker–Planck equation as a Hamiltonian simulation (Guseynov et al. 2025; Jin, Liu, Yu 2024)
+     - Small ``success_probability``; at most about 6 price qubits here
+   * - ``PathOption``
+     - Superposition of price paths (Stamatopoulos et al. 2020)
+     - Dates × qubits per date, at most 16
+   * - ``BermudanOption``
+     - Quantum least squares Monte Carlo (Doriguello et al. 2022)
+     - The errors of the successive estimations add up
+   * - ``quantum_greeks``
+     - Quantum gradient algorithm (Stamatopoulos et al. 2022)
+     - Resolution 2⁻ⁿ with n qubits per parameter
+   * - ``CVaROptimizer``
+     - Quantum subgradient of CVaR (Skarlatos and Konofaos 2025)
+     - Many amplitude estimations per step
+   * - ``ETFOptimizer``
+     - Sampling-based CVaR-VQA with local search (Agliardi et al. 2025)
+     - Heuristic
+   * - ``QuantumCopula``
+     - Bell pairs and local unitaries (Zhu et al. 2022)
+     - Heuristic training
+   * - ``QuantumOneClassSVM``
+     - Quantum-kernel anomaly detection (Kyriienko and Magnusson 2022)
+     - Compare with ``kernel='rbf'``
+   * - ``VolatilityReservoir``
+     - Quantum reservoir computing (Li et al. 2026)
+     - Compare with ``HARModel``
+
+.. important::
+
+   These are simulations of quantum algorithms. Agreement with a reference checks the algorithm; it does not show a quantum advantage. On the synthetic data of the example notebook, the classical RBF kernel detects frauds much better than the quantum kernel (mean average precision 0.53 against 0.22), and the HAR regression forecasts volatility slightly better than the quantum reservoir (mean squared error 2.83 against 3.07, × 10⁻⁴).
+
 Notes
 -----
 
@@ -79,3 +185,11 @@ Notes
 - **Iterative AE.** ``oracle_calls`` counts every Grover application over all shots. For the same precision, IAE needs about as many calls as QPE-based estimation, but its circuits are shallower and it uses no counting qubits.
 - **Grid errors.** The quantum algorithms estimate the value on the discretized grid. That value approaches Black–Scholes as the grid gets finer and wider (``n_qubits``, ``n_std``).
 - **VaR far in the tail.** Neighbouring loss levels can have CDF values closer together than the precision of amplitude estimation, so VaR can come out one grid level away from the exact value.
+
+References
+----------
+
+- N. Stamatopoulos and W. J. Zeng, Quantum 8, 1322 (2024); N. Guseynov et al., arXiv:2511.04942 (2025); S. Jin, N. Liu, Y. Yu, Phys. Rev. Lett. 133, 230602 (2024).
+- N. Stamatopoulos et al., Quantum 4, 291 (2020); J. F. Doriguello et al., TQC 2022, LIPIcs 232, 2; N. Stamatopoulos et al., Quantum 6, 770 (2022).
+- V. Skarlatos and N. Konofaos, arXiv:2510.04736 (2025); G. Agliardi et al., arXiv:2508.13557 (2025).
+- E. Y. Zhu et al., Phys. Rev. Research 4, 043092 (2022); O. Kyriienko and E. B. Magnusson, arXiv:2208.01203 (2022); Q. Li et al., Phys. Rev. Research 8, 023028 (2026).

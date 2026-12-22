@@ -1,0 +1,129 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Tuesday Dec 22, 2026
+
+Option pricing with the Fokker-Planck equation as a Hamiltonian simulation (Schroedingerisation)
+    density p(x, t) of the log-price x = ln S with volatility sigma(S):
+        dp/dt = -d/dx[(r - sigma^2/2) p] + 1/2 d^2/dx^2[sigma^2 p]  ->  dp/dt = A p   (central differences, periodic grid)
+    A = H1 + i H2 (Hermitian parts) is not anti-Hermitian, so the evolution is not unitary. With an auxiliary variable xi,
+        v(xi, t) = psi(xi) p(t),  psi(xi) = e^{-xi} for xi >= 0   =>   dv/dt = -H1 dv/dxi + i H2 v
+    and, after a quantum Fourier transform in xi (dv/dxi -> i eta v), every mode evolves with a Hermitian Hamiltonian:
+        i dv/dt = (eta H1 - H2) v                              (unitary on n + n_xi qubits)
+    a measurement of xi in the region xi >= max(0, largest eigenvalue of H1) T gives a state proportional to p(T)
+    price = exp(-rT) sum_x p(x, T) payoff(exp x): an overlap, estimated by a swap test
+    here the unitaries are applied exactly (matrix exponentials of the 2^n x 2^n blocks): no Trotter error. `density` can be
+    compared with `density_classical` (matrix exponential of A), and with Black-Scholes when sigma is constant; time O(2^{n_xi} 8^n): use n_qubits <= 6
+    the overlap is small for a density much narrower than the payoff, so the swap test needs many runs
+
+References: N. Guseynov et al., arXiv:2511.04942 (2025) (local volatility, forward equation, swap test);
+            S. Jin, N. Liu, Y. Yu, Phys. Rev. Lett. 133, 230602 (2024) (Schroedingerisation);
+            N. Guseynov et al., arXiv:2605.26610 (2026) (several assets, Heston)
+"""
+import numpy as np
+from Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean import black_scholes, payoff
+
+def _expm(A):
+    """matrix exponential by scaling and squaring of a Taylor series"""
+    s = max(0, int(np.ceil(np.log2(max(np.linalg.norm(A, 1), 1e-300)))) + 1)
+    B = A/2**s
+    out, term = np.eye(len(A), dtype=B.dtype), np.eye(len(A), dtype=B.dtype)
+    for k in range(1, 20):
+        term = term @ B/k
+        out = out + term
+    for _ in range(s):
+        out = out @ out
+    return out
+
+def _warped_phase(xi):
+    """psi(xi): e^{-xi} for xi >= 0, a polynomial on [-1, 0] with two continuous derivatives, 0 below -1"""
+    rows, value = [], [0, 0, 0, 1, -1, 1]
+    for t in (-1.0, 0.0):
+        rows += [[t**k for k in range(6)], [k*t**(k - 1) if k else 0 for k in range(6)],
+                 [k*(k - 1)*t**(k - 2) if k > 1 else 0 for k in range(6)]]
+    c = np.linalg.solve(np.array(rows, dtype=float), np.array(value, dtype=float))
+    return np.where(xi >= 0, np.exp(-np.clip(xi, 0, 700)), np.where(xi > -1, np.polyval(c[::-1], np.clip(xi, -1, 0)), 0.0))
+
+class SchrodingerisedOption:
+    def __init__(self, S0, K, r, sigma, T, kind='call', n_qubits=6, n_std=5, xi_step=0.1):
+        """sigma: constant volatility or a function sigma(S) (local volatility); n_qubits: log-price register;
+        xi_step: grid step of the auxiliary variable (its number of qubits follows from the fastest mode)"""
+        self.S0, self.K, self.r, self.sigma, self.T, self.kind = S0, K, r, sigma, T, kind
+        self.n_qubits, self.xi_step = n_qubits, xi_step
+        N = 2**n_qubits
+        width = n_std*(float(sigma(S0)) if callable(sigma) else sigma)*np.sqrt(T)
+        self.dx = 2*width/N
+        self.log_prices = np.log(S0) + self.dx*(np.arange(N) - N//2)                         # S0 is a grid point
+        self.prices = np.exp(self.log_prices)
+        vol = np.array([float(sigma(s)) for s in self.prices]) if callable(sigma) else np.full(N, float(sigma))
+        shift = np.roll(np.eye(N), 1, axis=0)                                                 # |j> -> |j + 1>
+        first = (shift.T - shift)/(2*self.dx)
+        second = (shift + shift.T - 2*np.eye(N))/self.dx**2
+        self.generator = -first*(r - vol**2/2) + second*(vol**2/2)                           # acts on p: d/dx (drift p)
+        self.payoffs = payoff(self.prices, K, kind)
+        self.discount = float(np.exp(-r*T))
+        self._result = None
+
+    def density_classical(self):
+        """p(x, T) from the matrix exponential of the same discretized equation"""
+        return _expm(self.generator*self.T)[:, len(self.prices)//2]
+
+    def evolve(self):
+        """dict: density p(x, T), success_probability of the measurement of xi, xi_qubits"""
+        if self._result is not None:
+            return self._result
+        A, N, T = self.generator, len(self.prices), self.T
+        H1, H2 = (A + A.T)/2, (A - A.T)/2j
+        speeds = np.linalg.eigvalsh(H1)
+        start = max(speeds[-1], 0.0)*T                       # beyond the right-moving part of the wave
+        # the left-moving part must not come back on the periodic grid, and the window must fit on the right
+        length = max(max(-speeds[0], 0.0)*T + start + 24.0, 2*start + 28.0)
+        n_xi = int(np.ceil(np.log2(length/self.xi_step)))
+        M = 2**n_xi
+        xi = self.xi_step*(np.arange(M) - M//2)
+        psi = _warped_phase(xi)
+        eta = 2*np.pi*np.fft.fftfreq(M, d=self.xi_step)
+        weight = np.fft.fft(psi)                             # QFT of the auxiliary register
+        initial = np.zeros(N, dtype=complex)
+        initial[N//2] = 1.0
+        v = np.empty((M, N), dtype=complex)
+        block = max(1, 2**22//N**2)
+        for i in range(0, M, block):
+            e = eta[i:i + block]
+            w, V = np.linalg.eigh(e[:, None, None]*H1 - H2)
+            c = np.einsum('mji,j->mi', V.conj(), initial)
+            v[i:i + block] = np.einsum('mji,mi->mj', V, np.exp(-1j*w*T)*c)
+        v = np.fft.ifft(v*weight[:, None], axis=0)
+        window = (xi >= start) & (xi <= start + 6.0)
+        e = np.exp(-xi[window])
+        density = np.real(e @ v[window])/float(e @ e)        # every xi of the window holds e^{-xi} p(T)
+        success = float(np.sum(np.abs(v[window])**2)/np.sum(np.abs(psi)**2))
+        self._result = {'density': density, 'success_probability': success, 'xi_qubits': n_xi}
+        return self._result
+
+    def exact_price(self):
+        """price of the discretized equation, solved classically"""
+        return self.discount*float(self.density_classical() @ self.payoffs)
+
+    def black_scholes_price(self):
+        if callable(self.sigma):
+            raise ValueError("there is no Black-Scholes formula for a local volatility")
+        return black_scholes(self.S0, self.K, self.r, self.sigma, self.T, self.kind)
+
+    def quantum_price(self, shots=None, seed=None):
+        """price from the overlap of the states |p(T)> and |payoff>: exact, or estimated by a swap test with `shots` runs
+        (P(0) = (1 + |overlap|^2)/2; the norms of p and of the payoff are known classically here)"""
+        r = self.evolve()
+        p, g = r['density'], self.payoffs
+        norm = float(np.linalg.norm(p)*np.linalg.norm(g))
+        square = min(float((p @ g)/norm)**2, 1.0) if norm > 0 else 0.0
+        out = {'exact_discrete': self.exact_price(), 'success_probability': r['success_probability'],
+               'qubits': self.n_qubits + r['xi_qubits']}
+        if shots is not None:
+            zeros = np.random.default_rng(seed).binomial(shots, (1 + square)/2)
+            estimate = max(2*zeros/shots - 1, 0.0)
+            half = np.sqrt(estimate)
+            error = np.sqrt(max(1 - square**2, 0.0)/shots)
+            out['stderr'] = float(self.discount*norm*error/(2*max(half, np.sqrt(error))))
+            square = estimate
+        out['price'] = self.discount*norm*float(np.sqrt(square))
+        return out

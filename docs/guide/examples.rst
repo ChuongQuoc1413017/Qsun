@@ -57,6 +57,13 @@ Algorithms and applications
 
       Price distributions, option pricing, the efficient frontier, VaR, CVaR and credit risk.
 
+   .. grid-item-card:: Recent methods for finance
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Recent_Qsun.ipynb
+      :img-top: ../../examples/finance_recent_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Finance_Recent_Qsun
+
+      Signal processing, local volatility, Bermudan options, Greeks, CVaR, ETFs, copulas, fraud detection and volatility.
+
    .. grid-item-card:: Quantum networks
       :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Network_Qsun.ipynb
       :img-top: ../../examples/network_workflow.png

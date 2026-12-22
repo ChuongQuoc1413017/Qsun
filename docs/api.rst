@@ -28,7 +28,7 @@ Every function and class, generated from the docstrings of the source code. Each
    * - :doc:`Qsun.Qapplication.Qml <api/ml>`
      - Quantum kernels, support vector classifier, neural network, PCA, reservoir computing
    * - :doc:`Qsun.Qapplication.Qfinance <api/finance>`
-     - Option pricing, portfolio optimization, market and credit risk
+     - Option pricing, Greeks, portfolios, market and credit risk, copulas, fraud detection, volatility
    * - :doc:`Qsun.Qperformance <api/performance>`
      - Resources, cost and correctness:
    * - :doc:`Qsun.Qperformance.Qanalysis <api/analysis>`

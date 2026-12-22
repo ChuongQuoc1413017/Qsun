@@ -12,6 +12,13 @@ Qsun 2.0.0 (December 2026)
 - ``Qverify.circuit_equivalence`` has the new methods ``'auto'``, ``'stabilizer'``, ``'path_sum'``, ``'decision_diagram'`` and ``'rewriting'`` for larger circuits, and the arguments ``epsilon`` (approximate equivalence) and ``zero_input``. ``circuit_unitary`` applies a gate log to all the columns at once.
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.
+- New methods in ``Qfinance``, checked against classical references:
+
+  - Options: payoffs by quantum signal processing, local volatility by Schrödingerisation, Asian, lookback, barrier and Bermudan options, Greeks by quantum gradients.
+  - ``CVaROptimizer`` (quantum subgradients) and ``ETFOptimizer`` (sampling-based CVaR-VQA with local search).
+  - New sub-packages ``Qgenerative`` (quantum copulas), ``Qfraud_detection`` (quantum one-class SVM) and ``Qforecasting`` (volatility with a quantum reservoir).
+  - New example notebook ``Quantum_Finance_Recent_Qsun``.
+
 - New structure: ``Qalgorithm`` (before: ``Qalgorithms``), ``Qoptimization``, ``Qml`` and ``Qfinance`` are now in ``Qsun.Qapplication``; ``Qanalysis``, ``Qverify`` and ``Qdata`` are now in ``Qsun.Qperformance``. The old import paths still work, with a ``DeprecationWarning``. The entries below use the old names.
 - New documentation website: quickstart, grouped navigation, example gallery, one API page per sub-package, dark mode figures.
 
