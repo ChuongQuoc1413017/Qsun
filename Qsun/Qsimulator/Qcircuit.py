@@ -18,6 +18,10 @@ from Qsun.Qvisual import text_circuit
 _GATES = ('H', 'X', 'Y', 'Z', 'S', 'T', 'Xsquare', 'RX', 'RY', 'RZ', 'Phase', 'CRX', 'CRY', 'CRZ', 'CPhase', 'CNOT',
           'CCNOT', 'OR', 'SWAP', 'CSWAP', 'ISWAP', 'SISWAP', 'Unitary', 'CUnitary', 'Permutation', 'Diagonal')
 
+def _copy_log(log):
+    """independent entries (the arrays inside are never modified by Qsun)"""
+    return [[dict(v) if isinstance(v, dict) else v for v in entry] for entry in log]
+
 class Circuit:
     """a lazy n-qubit circuit (only the gate log is stored)"""
     _lazy = True
@@ -41,7 +45,7 @@ class Circuit:
     def from_wavefunction(cls, wavefunction):
         """a lazy copy of the gate log of a Qsun circuit (assumed to start from |0...0>), without its noise model"""
         circuit = cls(wavefunction.qubit_num)
-        circuit.visual = list(wavefunction.visual)
+        circuit.visual = _copy_log(wavefunction.visual)
         return circuit
 
     @classmethod
@@ -52,8 +56,8 @@ class Circuit:
 
     def copy(self):
         """an independent copy (same noise model)
-        Updated on Tuesday Dec 22, 2026: the noise model was dropped"""
-        circuit = Circuit.from_log(self._n, self.visual)
+        Updated on Tuesday Dec 22, 2026: the noise model was dropped, and the entries of the log were shared"""
+        circuit = Circuit.from_log(self._n, _copy_log(self.visual))
         circuit.noise = self.noise
         return circuit
 

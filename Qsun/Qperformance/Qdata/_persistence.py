@@ -134,8 +134,16 @@ def persistence_diagrams(D, max_dim=1, threshold=np.inf, backend='auto'):
         diagrams += _higher(D, max_dim, threshold)
     return diagrams
 
+def finite_data(X):
+    """X as an array of floats without NaN or infinity (they gave wrong complexities without a warning)
+    Updated on Tuesday Dec 22, 2026"""
+    X = np.asarray(X, dtype=float)
+    if not np.all(np.isfinite(X)):
+        raise ValueError("the data must be finite (no NaN, no infinity)")
+    return X
+
 def pairwise_distances(X):
     """Euclidean distance matrix of the rows of X"""
-    X = np.asarray(X, dtype=float)
+    X = finite_data(X)
     sq = np.sum(X**2, axis=1)
     return np.sqrt(np.maximum(sq[:, None] + sq[None, :] - 2*X @ X.T, 0.0))

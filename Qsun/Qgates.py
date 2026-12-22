@@ -542,8 +542,10 @@ def _matrix_on(wavefunction, targets, matrix, controls=()):
 def Unitary(wavefunction, targets, matrix, controls=[]):
     """apply a 2**k x 2**k unitary matrix on the k target qubits (targets[0] is the most significant bit),
     only on the basis states where every control qubit is |1>"""
+    # Updated on Tuesday Dec 22, 2026: the log keeps a copy of the matrix (the same for Permutation and Diagonal). With a
+    # reference, a matrix modified later by the caller changed the gates that were already in the circuit
     targets = list(targets)
-    matrix = matrix if Qbackend.is_jax(matrix) else np.asarray(matrix)
+    matrix = matrix if Qbackend.is_jax(matrix) else np.array(matrix)
     _check_unitary(matrix, len(targets))
     _matrix_on(wavefunction, targets, matrix, controls)
     _record(wavefunction, list(controls) + targets + ['U', {'controls': len(list(controls)), 'matrix': matrix}])
@@ -556,7 +558,7 @@ def Permutation(wavefunction, targets, permutation, controls=[]):
     """|y> -> |permutation[y]> on the target register (targets[0] is the most significant bit),
     only on the basis states where every control qubit is |1>. Cheaper than Unitary for classical functions"""
     targets = list(targets)
-    permutation = np.asarray(permutation, dtype=np.int64)
+    permutation = np.array(permutation, dtype=np.int64)
     if len(permutation) != 2**len(targets) or not np.array_equal(np.sort(permutation), np.arange(2**len(targets))):
         raise TypeError("permutation must be a permutation of range(2**len(targets))")
     amplitude = _amplitude(wavefunction)
@@ -594,7 +596,7 @@ def Diagonal(wavefunction, diagonal):
         Qcompiled.kernel('multiply', amplitude.size)(amplitude, np.ascontiguousarray(diagonal, dtype=amplitude.dtype))
     else:
         amplitude *= diagonal
-    meta = {'diagonal': diagonal} if wavefunction.qubit_num <= _LOG_DATA_LIMIT else {}
+    meta = {'diagonal': diagonal.copy()} if wavefunction.qubit_num <= _LOG_DATA_LIMIT else {}
     _record(wavefunction, list(range(wavefunction.qubit_num)) + ['Diag', meta])
 
 """
@@ -617,9 +619,9 @@ _LAZY_ENTRIES = {
     'CSWAP': lambda c, a, b: [a, b, c, 'CSWAP'], 'ISWAP': lambda a, b: [a, b, 'ISWAP'],
     'SISWAP': lambda a, b: [a, b, 'SISWAP'],
     'Unitary': lambda targets, matrix, controls=[]: list(controls) + list(targets) +
-               ['U', {'controls': len(list(controls)), 'matrix': np.asarray(matrix)}],
+               ['U', {'controls': len(list(controls)), 'matrix': np.array(matrix)}],
     'Permutation': lambda targets, permutation, controls=[]: list(controls) + list(targets) +
-               ['Perm', {'controls': len(list(controls)), 'permutation': np.asarray(permutation, dtype=np.int64)}],
+               ['Perm', {'controls': len(list(controls)), 'permutation': np.array(permutation, dtype=np.int64)}],
 }
 
 def _lazy_checked(entry, qubit_num):
@@ -656,7 +658,7 @@ def _lazy_diagonal(gate):
     @_functools.wraps(gate)
     def wrapper(wavefunction, diagonal):
         if getattr(wavefunction, '_lazy', False):
-            diagonal = np.asarray(diagonal)
+            diagonal = np.array(diagonal)
             if diagonal.shape != (2**wavefunction.qubit_num,):
                 raise TypeError("The diagonal must have the same length as the amplitude vector")
             wavefunction.visual.append(list(range(wavefunction.qubit_num)) + ['Diag', {'diagonal': diagonal}])

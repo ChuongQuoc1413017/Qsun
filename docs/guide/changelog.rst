@@ -21,6 +21,10 @@ Qsun 2.0.0 (December 2026)
   - ``repetition_code(n, 'phase')`` corrects Z errors. Before, the decoder answered a Z error with Y, which is a logical error: 2.97% instead of 0.03% for 3 qubits with 1% of Z errors. **Results with this code must be computed again.** For the other codes only the choice between equally likely corrections changes, so results with a fixed seed can change slightly.
   - ``density_matrix``, ``circuit_choi``, ``Circuit.to_wavefunction`` and ``from_qasm(lazy=True, noise=model)`` also use the noise model of the circuit. ``density_matrix(circuit, NoiseModel())`` gives the ideal state.
   - ``StabilizerCode`` needs n - 1 independent stabilizers, and ``logical_error_rate`` rejects invalid probabilities.
+  - ``Unitary``, ``Diagonal`` and ``Permutation`` store a copy of the array. Before, changing the array after the gate also changed the gate in the log, so ``simulate`` and ``density_matrix`` gave wrong results when one array was used for several gates. Copies of a lazy ``Circuit`` no longer share their gates.
+  - ``simulate`` no longer stops with an error for a ``Diagonal`` gate equal to a string of Z.
+  - ``fidelity_test(method='dfe')`` uses an interval of ± ``epsilon`` (before: ± 2 ``epsilon``, which rejected more than half of the perfect states with the default options) and 4 times more shots. ``direct_fidelity_estimation`` is about 60 times faster; its results with a fixed seed change.
+  - The complexity measures of ``Qdata.Classical`` based on distances and mutual information reject NaN and infinite data.
 
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.

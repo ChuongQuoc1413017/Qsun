@@ -11,7 +11,7 @@ import pytest
 from math import comb
 from Qsun import Qnoise
 from Qsun.Qcircuit import Qubit
-from Qsun.Qgates import CNOT, H, RX, RY, X
+from Qsun.Qgates import CNOT, H, RX, RY, Unitary, X
 from Qsun.Qsimulator import Circuit, simulate
 from Qsun.Qnetwork import (QuantumNetwork, StabilizerCode, chain_network, five_qubit_code, repetition_code, ring_network,
                            shor_code, star_network, steane_code)
@@ -227,3 +227,154 @@ def test_portfolio_objective():
     assert model.solve_exact()['selection'] == ''.join(map(str, best))
     qubo = qubo_diagonal(model.Q, model.offset)
     assert np.allclose(qubo[model.feasible], model.objective[model.feasible]) and np.argmin(qubo) == model.optimum
+
+"""
+Third test campaign: the gate log owns its data, fidelity test, invalid data
+"""
+def test_gate_log_does_not_share_the_arrays_of_the_caller():
+    """one matrix reused for several gates: every gate keeps the values it was given"""
+    matrix = np.empty((2, 2), dtype=complex)
+    real, lazy = Qubit(1), Circuit(1)
+    for k in range(1, 6):
+        c, s = np.cos(0.05*k), np.sin(0.05*k)
+        matrix[:] = [[c, -1j*s], [-1j*s, c]]                     # RX(k/10)
+        for circuit in (real, lazy):
+            Unitary(circuit, [0], matrix)
+    matrix[:] = 0
+    for value in (simulate(real).expectation('Z'), simulate(lazy).expectation('Z'),
+                  Qnoise.density_matrix(real).expectation('Z')):
+        assert value == pytest.approx(np.cos(1.5))
+
+def test_diagonal_and_permutation_are_copied():
+    from Qsun.Qgates import Diagonal, Permutation
+    for circuit in (Qubit(1), Circuit(1)):
+        phases, permutation = np.array([1.0, -1.0]), np.array([1, 0])
+        H(circuit, 0)
+        Diagonal(circuit, phases)
+        H(circuit, 0)                                            # |1>
+        Permutation(circuit, [0], permutation)                   # |0>
+        phases[:], permutation[:] = 1, [0, 1]
+        assert simulate(circuit).expectation('Z') == pytest.approx(1)
+
+def test_copies_of_lazy_circuits_are_independent():
+    c = Circuit(1)
+    c.X(0)
+    c.Unitary([0], [[0, 1], [1, 0]])
+    for d in (c.copy(), Circuit.from_wavefunction(c)):
+        d.visual[0][1] = 'Z'
+        d.visual[1][2]['matrix'] = np.eye(2)
+        assert c.visual[0] == [0, 'X'] and np.array_equal(c.visual[1][2]['matrix'], [[0, 1], [1, 0]])
+
+def test_fidelity_test_accepts_a_perfect_state():
+    """interval of half-width epsilon: F = 1 is accepted at the default threshold, F = 0.8 is not"""
+    from Qsun.Qperformance.Qverify import depolarized_state, fidelity_test
+    from Qsun.Qgates import T
+    psi = Qubit(2)
+    H(psi, 0)
+    CNOT(psi, 0, 1)
+    T(psi, 1)
+    for seed in range(3):
+        good = fidelity_test(psi, psi, seed=seed)
+        assert good.accepted and np.diff(good.interval)[0] == pytest.approx(0.1)
+    assert not fidelity_test(depolarized_state(psi, 0.8/3), psi, seed=0).accepted
+
+@pytest.mark.parametrize('bad', [np.nan, np.inf])
+def test_data_complexity_rejects_invalid_data(bad):
+    from Qsun.Qperformance.Qdata import Classical
+    X_ = np.random.default_rng(0).normal(size=(30, 2))
+    X_[3, 1] = bad
+    with pytest.raises(ValueError, match='finite'):
+        Classical.mutual_information(X_[:, 0], X_[:, 1])
+    for name in ('total_correlation', 'differential_entropy', 'intrinsic_dim_twonn', 'kernel_effective_rank', 'betti_numbers'):
+        with pytest.raises(ValueError, match='finite'):
+            getattr(Classical, name)(X_)
+
+"""
+closed forms for the gaps found by mutation testing
+"""
+def test_cap_values():
+    """smallest value of the list with E[(v - cap)^+] <= tolerance E[v]"""
+    from Qsun.Qapplication.Qfinance.Qestimation import cap_values
+    rng = np.random.default_rng(0)
+    for tolerance in (1e-3, 0.05, 0.3)*5:
+        p, v = rng.dirichlet(np.ones(8)), rng.lognormal(0, 2, 8)
+        capped, error = cap_values(p, v, tolerance)
+        excess = {c: p @ np.maximum(v - c, 0) for c in v}
+        cap = min(c for c in v if excess[c] <= tolerance*(p @ v))
+        assert np.allclose(capped, np.minimum(v, cap)) and error == pytest.approx(excess[cap], abs=1e-12)
+
+def test_partial_transpose_of_each_qubit():
+    from Qsun.Qnetwork import partial_transpose
+    rng = np.random.default_rng(1)
+    A, B = (rng.normal(size=(2, 2)) + 1j*rng.normal(size=(2, 2)) for _ in range(2))
+    assert np.allclose(partial_transpose(np.kron(A, B), 0), np.kron(A.T, B))
+    assert np.allclose(partial_transpose(np.kron(A, B), 1), np.kron(A, B.T))
+
+def test_bermudan_regression():
+    """4 prices per date and a cubic regression at the first date: between the European price and the exact Bermudan price"""
+    from Qsun.Qapplication.Qfinance.Qoption_pricing import BermudanOption
+    option = BermudanOption(100, 110, 0.06, 0.25, 1.0, n_steps=2, n_qubits=2, basis_degree=3)
+    p = np.array(option.probabilities)
+    european = np.exp(-0.06)*(p @ np.maximum(110 - option.paths[:, -1], 0))
+    assert option.exact_price() > european + 0.1 and option.exact_price() >= 10                 # 10: exercise now
+    assert european <= option.classical_price() <= option.exact_price() + 1e-9
+    assert option.classical_price() == pytest.approx(option.exact_price(), rel=0.01)
+
+@pytest.mark.parametrize('beta', [0.6, 0.7, 0.8])
+def test_lchs_quadrature(beta):
+    """sum_j c_j exp(-i k_j x) = exp(-x) on [0, norm], also between the points used to choose the register"""
+    from Qsun.Qapplication.Qphysics.Qpde import lchs_nodes
+    for norm, epsilon in ((0.0, 1e-2), (3.0, 1e-2), (12.0, 1e-3)):
+        k0, h, c = lchs_nodes(norm, epsilon, beta)
+        nodes = k0 + h*np.arange(len(c))
+        x = np.linspace(0, norm, 1717)
+        assert np.log2(len(c)) % 1 == 0 and nodes[-1] == pytest.approx(-k0)
+        assert np.abs(np.exp(-1j*np.outer(x, nodes)) @ c - np.exp(-x)).max() < 1.05*epsilon
+
+def test_placement_against_enumeration():
+    """the local search finds the best placement of the five-qubit code on a small network"""
+    from Qsun.Qnetwork import (estimated_logical_error_rate, grid_network, optimize_placement, placement_exposure,
+                               qubit_pauli_noise)
+    network, code = grid_network(2, 2, fidelity=0.97), five_qubit_code()
+    def score(placement):
+        exposed = placement_exposure(network, 0, list(placement))[0]
+        return estimated_logical_error_rate(code, exposed, 0.02, qubit_pauli_noise(network, 0, list(placement)))
+    best = min(score(x) for x in itertools.product([1, 2, 3], repeat=5) if max(x.count(v) for v in x) <= 2)
+    out = optimize_placement(network, 'five', 0, q=0.02, n_restarts=5, n_steps=100, seed=0)
+    assert out['estimate'] == pytest.approx(score(out['placement'])) and out['estimate'] == pytest.approx(best)
+
+def test_samplers_and_network_copies():
+    from Qsun.Qnetwork import random_network, sample_network
+    from Qsun.Qnetwork.Qsampling import SAMPLERS
+    network = random_network(12, 0.3, seed=3)
+    for name in SAMPLERS:
+        sample = sample_network(network, name, 5, seed=0)
+        assert sample.number_of_nodes() == 5 and set(sample.node_list()) <= set(network.node_list())
+        assert all(network.has_edge(u, v) for u, v in sample.edge_list())
+    links, other = network.number_of_edges(), network.copy()
+    other.edges[other.edge_list()[0]]['fidelity'] = 0.1
+    other.remove_node(other.node_list()[0])
+    assert network.number_of_nodes() == 12 and network.number_of_edges() == links
+    assert min(data['fidelity'] for data in network.edges.values()) > 0.5
+
+def test_diagonal_gates_with_every_simulator_choice():
+    """strings of Z (one Pauli operator), CZ-like and generic phases: simulate() agrees with the state vector"""
+    from Qsun.Qgates import Diagonal
+    rng = np.random.default_rng(0)
+    z = np.array([[1, 1], [1, -1]])
+    diagonals = [np.ones(8), 1j*np.kron(np.kron(z[1], z[0]), z[1]), np.array([1]*7 + [-1]), np.exp(1j*rng.uniform(0, 6, 8))]
+    for d in diagonals:
+        circuit = Circuit(3)
+        for q in range(3):
+            H(circuit, q)
+        Diagonal(circuit, d)
+        for q in range(3):
+            H(circuit, q)
+        CNOT(circuit, 0, 2)
+        exact = circuit.to_wavefunction().probabilities()
+        bits = [format(i, '03b') for i in range(8)]
+        methods = ['auto', 'clifford_t', 'state_vector'] + (['stabilizer'] if any(d is k for k in diagonals[:2]) else [])
+        for method in methods:
+            assert np.allclose(simulate(circuit, method=method).probability(bits), exact)
+    with pytest.raises(ValueError, match='Clifford'):
+        simulate(circuit, method='stabilizer')

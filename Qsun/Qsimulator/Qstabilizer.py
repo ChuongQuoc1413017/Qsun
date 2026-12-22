@@ -204,11 +204,13 @@ class CliffordTSimulator:
             self.c = self.c*(1j**k)
             self.state.apply_clifford(qubits, table)
             return
-        if self.clifford_only:
-            raise ValueError(f"gate {entry_name_qubits(entry)[0]} is not a Clifford gate: use the Clifford+T simulator")
+        # Updated on Tuesday Dec 22, 2026: a diagonal gate equal to a string of Z is one Pauli operator, which the stabilizer
+        # simulator accepts (simulate() chose this simulator for such a gate, and it raised an error)
         if isinstance(M, tuple):
             px, pz, alpha = diagonal_decomposition(M[1], self.tol)
-        else:
+        if self.clifford_only and not (isinstance(M, tuple) and len(alpha) == 1):
+            raise ValueError(f"gate {entry_name_qubits(entry)[0]} is not a Clifford gate: use the Clifford+T simulator")
+        if not isinstance(M, tuple):
             if len(qubits) > 4:
                 raise ValueError("non-Clifford gates on more than 4 qubits are not decomposed into Paulis")
             px, pz, alpha = pauli_decomposition(M, self.tol)

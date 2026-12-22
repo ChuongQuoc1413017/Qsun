@@ -26,7 +26,7 @@ References: C. Pere, arXiv:2509.16410 (2025), Sections 3.1.1, 3.1.3 and Table 1;
 import itertools
 import math
 import numpy as np
-from Qsun.Qperformance.Qdata._persistence import pairwise_distances
+from Qsun.Qperformance.Qdata._persistence import finite_data, pairwise_distances
 
 def _digamma(x):
     """digamma function (recurrence + asymptotic series), vectorized for x > 0"""
@@ -55,7 +55,7 @@ def differential_entropy(X, k=4):
     return float(_digamma(n) - _digamma(k) + log_volume + d*np.mean(np.log(rho + 1e-12)))
 
 def _chebyshev(X):
-    X = np.asarray(X, dtype=float)
+    X = finite_data(X)
     if X.ndim == 1:
         X = X[:, None]
     return np.max(np.abs(X[:, None, :] - X[None, :, :]), axis=2)
