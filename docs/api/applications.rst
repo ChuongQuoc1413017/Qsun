@@ -10,3 +10,4 @@ Qsun.Qapplication
    optimization
    ml
    finance
+   physics

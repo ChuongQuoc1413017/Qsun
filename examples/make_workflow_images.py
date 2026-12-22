@@ -578,7 +578,22 @@ def verification():
                ('Algorithms', ['law (theory)', 'Qalgorithm', 'probabilities, shots', 'success probability', 'interval ∋ theory?', ''])])
 
 
+def physics():
+    flow('physics_workflow.png', 'Workflow: physics with Qsun.Qapplication.Qphysics',
+         [('1. Physics', icon_spec, 'equation or model,\ninitial state'),
+          ('2. Qubits', icon_grid, 'grid in binary, spins,\nfermions as strings'),
+          ('3. Generator', icon_balance, 'Hermitian H, or\ndissipative L + iH'),
+          ('4. Circuit', icon_circuit, 'product formula,\nLCHS, reset ancilla'),
+          ('5. Measure', icon_meter, 'energy, field,\ncorrelation, samples'),
+          ('6. Check', icon_check, 'exact or classical\nreference')],
+         rows_title='What each sub-package does:',
+         rows=[('Qpde', ['', 'grids: 2^n points', 'finite differences', 'Bell basis, LCHS', 'field, transmission', 'FFT, formulas']),
+               ('Qmany_body', ['', 'spin chains', 'Pauli terms', 'Trotter, echoes', 'OTOC, spectra', 'diagonalization']),
+               ('Qopen_systems', ['', 'spins + 1 bath qubit', 'Lindblad, H + bath', 'contact, reset', 'energy, distance', 'Gibbs state']),
+               ('Qhigh_energy', ['', 'sites, links', 'Gauss law', 'Trotter', 'string, charges', 'explicit gauge field'])])
+
+
 if __name__ == '__main__':
-    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, encoding, ml, ml_recent, analysis, finance, finance_recent, finance_advanced, comparison, network, verification]:
+    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, encoding, ml, ml_recent, analysis, finance, finance_recent, finance_advanced, physics, comparison, network, verification]:
         make()
         print('written:', make.__name__)

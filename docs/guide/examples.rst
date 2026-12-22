@@ -92,6 +92,13 @@ Algorithms and applications
 
       The Heston model, options on several assets, the VaR of option portfolios, and tests on real data.
 
+   .. grid-item-card:: Quantum physics
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Physics_Qsun.ipynb
+      :img-top: ../_static/cards/physics.png
+      :img-alt: Workflow of the notebook Quantum_Physics_Qsun
+
+      Maxwell's equations, tunnelling, flows, scrambling, cooling and string breaking.
+
    .. grid-item-card:: Quantum networks
       :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Network_Qsun.ipynb
       :img-top: ../_static/cards/network.png

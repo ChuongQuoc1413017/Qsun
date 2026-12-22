@@ -19,6 +19,14 @@ Qsun 2.0.0 (December 2026)
 - Encodings: ``MPSLoader`` for smooth functions and tensors on many qubits, JAX support in ``Mottonen_encode`` and ``FRQI_encode``.
 - Finance: ``HestonOption``, ``MultiAssetOption``, ``DerivativePortfolioRisk``, CSV loaders, and the notebook ``Quantum_Finance_Advanced_Qsun`` with tests on real data, including 284,807 credit-card transactions (``examples/fraud_study.py``). Iterative amplitude estimation no longer builds a dense matrix (17 GB for 15 qubits).
 - Website: lists of parameters in the API pages, larger images in the example gallery.
+- New sub-package ``Qsun.Qapplication.Qphysics``, checked against exact solutions and classical solvers:
+
+  - ``Qpde``: wave, advection, Maxwell and Schrödinger equations by Hamiltonian simulation, heat and advection–diffusion by LCHS, Poisson, Burgers (Carleman, Cole–Hopf), and a lattice Boltzmann method.
+  - ``Qmany_body``: time evolution, multi-product formulas, out-of-time-order correlators, dynamical structure factors, and Krylov and sample-based Krylov diagonalization.
+  - ``Qopen_systems``: Lindblad equation with one reset ancilla, thermal and ground states with one bath qubit.
+  - ``Qhigh_energy``: Schwinger model, Z2 gauge theory, collective neutrino oscillations.
+  - New guide page and example notebook ``Quantum_Physics_Qsun``.
+
 - ``Qsun.Qencodes`` is now a sub-package, with the same import path and the earlier functions unchanged:
 
   - Amplitude encoding with gates: ``Mottonen_encode``, ``Sparse_encode``, ``Superposition_encode``, ``MPS_encode``, ``Fourier_encode``, ``Variational_encode`` and ``ClusterEncoder``.

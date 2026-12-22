@@ -25,7 +25,7 @@ def _modules(name):
 
 def test_new_structure():
     from Qsun import Qapplication, Qperformance
-    assert set(Qapplication.__all__) == {'Qalgorithm', 'Qoptimization', 'Qml', 'Qfinance'} <= set(dir(Qapplication))
+    assert set(Qapplication.__all__) == {'Qalgorithm', 'Qoptimization', 'Qml', 'Qfinance', 'Qphysics'} <= set(dir(Qapplication))
     assert set(Qperformance.__all__) == {'Qanalysis', 'Qverify', 'Qdata'} <= set(dir(Qperformance))
     assert Qapplication.Qalgorithm.shor(15, seed=1) == (3, 5)
     for package in (Qapplication, Qperformance):

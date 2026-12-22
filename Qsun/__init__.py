@@ -24,12 +24,13 @@ Updated on Tuesday Dec 22, 2026
       and Qdata are now in Qsun.Qperformance (the old import paths still work, with a DeprecationWarning)
 
     - Qsun.Qencodes is now a sub-package (same import path): state loading with gates, quantum images, data re-uploading
+    - new sub-package Qsun.Qapplication.Qphysics (partial differential equations, many-body dynamics, open systems, gauge theories)
 
 Structure
     Qencodes : quantum data encoding
     Qcircuit, Qgates, Qmeas, Qwave, Qvisual, Qqasm, Qbackend, ... : circuits, gates, measurements, OpenQASM, backends
     Qsimulator, Qcompiler, Qnoise, Qnetwork                       : simulators, compiler, noise, quantum networks
-    Qapplication  : Qalgorithm, Qoptimization, Qml, Qfinance
+    Qapplication  : Qalgorithm, Qoptimization, Qml, Qfinance, Qphysics
     Qperformance  : Qanalysis, Qverify, Qdata
 """
 from Qsun._moved import install as _install

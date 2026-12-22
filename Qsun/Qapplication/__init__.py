@@ -7,13 +7,14 @@ Qsun.Qapplication: applications of quantum algorithms
     Qoptimization : VQE, QAOA, QUBO, Grover Adaptive Search, quantum annealing, quantum walks
     Qml           : quantum kernels, QSVC, QNN, QPCA, quantum reservoir computing
     Qfinance      : option pricing, portfolio optimization, market risk, credit risk
+    Qphysics      : partial differential equations, many-body dynamics, open systems, gauge theories   [Dec 22, 2026]
 
     from Qsun.Qapplication.Qalgorithm import shor
     from Qsun.Qapplication import Qml             # a sub-package is loaded when it is first used
 """
 from importlib import import_module
 
-__all__ = ['Qalgorithm', 'Qoptimization', 'Qml', 'Qfinance']
+__all__ = ['Qalgorithm', 'Qoptimization', 'Qml', 'Qfinance', 'Qphysics']
 
 def __getattr__(name):
     if name in __all__:

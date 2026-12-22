@@ -22,7 +22,7 @@
 - **Compatible.** All 1.x code runs unchanged. Circuits import and export as **OpenQASM 2 and 3**.
 - **Beyond 30 qubits.** Lazy circuits run on fourteen simulators (stabilizer, MPS, tensor network, decision diagram, ...). Qsun picks the cheapest one.
 - **Circuit compiler.** `compile_circuit` returns a cheaper circuit that is equivalent, or equal within a chosen error, and checks it.
-- **Batteries included.** Twelve sub-packages, from textbook algorithms to quantum networks and verification, with example notebooks.
+- **Batteries included.** Thirteen sub-packages, from textbook algorithms to quantum networks and verification, with example notebooks.
 
 | Sub-package | What it does |
 |---|---|
@@ -33,11 +33,12 @@
 | `Qcompiler` | **New.** Circuit optimization (cancellation, phase folding, KAK and Clifford resynthesis), unitary synthesis, Clifford+T (Ross–Selinger) and variational approximation, SWAP absorption, mapping to a device |
 | `Qnoise` | Kraus channels, T1/T2, readout errors, trajectories, exact density matrices, mitigation |
 | `Qnetwork` | **New.** Quantum networks: protocols (teleportation, swapping, purification), routing and repeater chains, QEC across nodes (erasures, noisy syndromes, distributed qubits), network sampling, graph states |
-| **`Qapplication`** | **Applications of quantum algorithms**, four sub-packages: |
+| **`Qapplication`** | **Applications of quantum algorithms**, five sub-packages: |
 | `Qapplication.Qalgorithm` | QFT, phase estimation, Grover, Shor, Deutsch–Jozsa, Bernstein–Vazirani, Quantum Monte Carlo, HHL, QSP, QSVT |
 | `Qapplication.Qoptimization` | VQE (6 ansätze, ADAPT-VQE), QAOA (8 mixers, variants), QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
 | `Qapplication.Qml` | Quantum kernels (projected, trainable), QSVC, QNN, QCNN, graph network, IQP generative model, quantum PCA, quantum reservoir computing |
 | `Qapplication.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation. **New:** signal-processing payoffs, local volatility, path-dependent and Bermudan options, Greeks, CVaR and ETF optimization, quantum copulas, fraud detection, volatility forecasts, Heston model, options on several assets, VaR of derivative portfolios, CSV data |
+| `Qapplication.Qphysics` | **New.** Partial differential equations (waves, Maxwell, Schrödinger, heat, Poisson, Burgers, lattice Boltzmann), many-body dynamics (OTOC, spectra, Krylov methods), open systems and thermal states, gauge theories and neutrinos |
 | **`Qperformance`** | **Resources, cost and correctness**, three sub-packages: |
 | `Qperformance.Qanalysis` | Entanglement, coherence, magic, T-count, simulation cost, query complexity, barren plateaus, dynamical Lie algebras |
 | `Qperformance.Qverify` | **New.** Verification: exact state / circuit / channel checks, equivalence of large circuits (tableaux, path sums, decision diagrams), direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests, diamond distance, algorithm specifications, cross-check with Qiskit |
@@ -133,6 +134,7 @@ Every notebook in [`examples/`](examples) explains each step: the problem, why i
 | [`Quantum_Finance_Qsun`](examples/Quantum_Finance_Qsun.ipynb) | Option pricing, portfolios, VaR / CVaR, credit risk |
 | [`Quantum_Finance_Recent_Qsun`](examples/Quantum_Finance_Recent_Qsun.ipynb) | **New**: recent methods (2020–2026) for pricing, Greeks, risk, ETFs, copulas, fraud and volatility |
 | [`Quantum_Finance_Advanced_Qsun`](examples/Quantum_Finance_Advanced_Qsun.ipynb) | **New**: Heston model, several assets, risk of option portfolios, tests on real data |
+| [`Quantum_Physics_Qsun`](examples/Quantum_Physics_Qsun.ipynb) | **New**: Maxwell's equations, tunnelling, flows, scrambling, cooling, string breaking |
 | [`Quantum_Network_Qsun`](examples/Quantum_Network_Qsun.ipynb) | **New**: protocols, repeaters, network QEC, network sampling |
 | [`Quantum_Verification_Qsun`](examples/Quantum_Verification_Qsun.ipynb) | **New**: learn quantum verification, from exact checks to finite-shot certification |
 | [`Comparison_Qsun`](examples/Comparison_Qsun.ipynb) | Qsun 2.0 vs Qsun 1.0, Qiskit Aer, PennyLane, Cirq, Qulacs |

@@ -212,6 +212,14 @@ Explore the packages
 
       ``Qfinance``
 
+   .. grid-item-card:: Physics
+      :link: guide/physics
+      :link-type: doc
+
+      Differential equations, many-body dynamics, thermal states, gauge theories
+
+      ``Qphysics``
+
 .. rubric:: Performance: ``Qsun.Qperformance``
 
 .. grid:: 1 2 3 3
@@ -276,6 +284,7 @@ If Qsun helps your research, please cite Q. C. Nguyen, L. B. Ho, L. Nguyen Tran 
    Optimization <guide/optimization>
    Machine learning <guide/ml>
    Finance <guide/finance>
+   Physics <guide/physics>
 
 .. toctree::
    :hidden:
