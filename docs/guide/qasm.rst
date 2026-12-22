@@ -63,6 +63,6 @@ Import
 - **Parameters:** expressions with ``pi`` and ``sin``/``cos``/``tan``/``exp``/``ln``/``sqrt``, evaluated safely without ``eval``.
 - **Not supported:** classical control (``if``, ``while``, ...) and ``opaque`` gates.
 
-**Qubit order:** ``q[0]`` is Qsun's qubit 0, the most significant bit. Qiskit's state vectors use the opposite order, so call ``Statevector(...).reverse_qargs()`` to compare them. ``Qsun.Qverify.cross_check(circuit)`` does this for you.
+**Qubit order:** ``q[0]`` is Qsun's qubit 0, the most significant bit. Qiskit's state vectors use the opposite order, so call ``Statevector(...).reverse_qargs()`` to compare them. ``Qsun.Qperformance.Qverify.cross_check(circuit)`` does this for you.
 
 The test suite imports random Qiskit circuits through both QASM versions and checks the state vectors against Qiskit.

@@ -2,13 +2,13 @@
 """
 Created on Tuesday Dec 08, 2026
 
-Qsun.Qverify: exact and statistical verification of states, circuits, channels and algorithms
+Qsun.Qperformance.Qverify: exact and statistical verification of states, circuits, channels and algorithms
 """
 import numpy as np
 import pytest
 from Qsun.Qcircuit import Qubit
 from Qsun import Qgates as G
-from Qsun.Qverify import *
+from Qsun.Qperformance.Qverify import *
 from Qsun.Qnoise import depolarizing, amplitude_damping, coherent_rotation, NoiseModel, density_matrix
 
 GHZ = np.zeros(8); GHZ[[0, 7]] = 2**-0.5
@@ -55,7 +55,7 @@ def test_circuit_equivalence_levels():
     assert process_fidelity(U, U) == pytest.approx(1) and average_gate_fidelity(U, U) == pytest.approx(1)
 
 def test_replay_of_black_box_gates():
-    from Qsun.Qalgorithms import grover
+    from Qsun.Qapplications.Qalgorithms import grover
     c = grover(3, [5], 2)
     w = Qubit(3)
     replay(c.visual, w)

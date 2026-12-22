@@ -28,17 +28,21 @@
 |---|---|
 | core (`Qcircuit`, `Qgates`, `Qmeas`, `Qvisual`, `Qbackend`) | 26 gates incl. `Unitary`, `Permutation`, `Diagonal`; measurements and Pauli expectations; text and matplotlib drawings; NumPy / Numba / CuPy / JAX backends |
 | `Qqasm` | OpenQASM 2.0 / 3 import and export, checked against Qiskit |
-| `Qalgorithms` | QFT, phase estimation, Grover, Shor, Deutsch–Jozsa, Bernstein–Vazirani, Quantum Monte Carlo, HHL, QSP, QSVT |
-| `Qoptimization` | VQE, QAOA, QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
-| `Qml` | Quantum kernels, QSVC, QNN, quantum PCA, quantum reservoir computing |
-| `Qnoise` | Kraus channels, T1/T2, readout errors, trajectories, exact density matrices, mitigation |
-| `Qanalysis` | Entanglement, coherence, magic, T-count, simulation cost, query complexity, barren plateaus, dynamical Lie algebras |
-| `Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation |
-| `Qdata` | Data complexity (arXiv:2509.16410): `Classical` (entropy, intrinsic dimension, mutual information, compressibility, topology) and `Quantum` (entanglement, magic, QFI, kernel rank, embedded data) |
 | `Qsimulator` | Lazy circuits (hundreds of qubits); state vector, stabilizer, Clifford+T, MPS, sparse, tensor network, decision diagram, Feynman, Pauli propagation, matchgate and reversible simulators; noisy circuits (density matrix, low rank, Pauli frames, trajectories); `simulate()` picks the cheapest |
 | `Qcompiler` | **New.** Circuit optimization (cancellation, phase folding, KAK and Clifford resynthesis), unitary synthesis, Clifford+T and variational approximation, mapping to a device |
+| `Qnoise` | Kraus channels, T1/T2, readout errors, trajectories, exact density matrices, mitigation |
 | `Qnetwork` | **New.** Quantum networks: protocols (teleportation, swapping, purification), routing and repeater chains, QEC across nodes (erasures, noisy syndromes, distributed qubits), network sampling, graph states |
-| `Qverify` | **New.** Verification: exact state / circuit / channel checks, equivalence of large circuits (tableaux, path sums, decision diagrams), direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests, diamond distance, algorithm specifications, cross-check with Qiskit |
+| **`Qapplications`** | **Applications of quantum algorithms**, four sub-packages: |
+| `Qapplications.Qalgorithms` | QFT, phase estimation, Grover, Shor, Deutsch–Jozsa, Bernstein–Vazirani, Quantum Monte Carlo, HHL, QSP, QSVT |
+| `Qapplications.Qoptimization` | VQE, QAOA, QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
+| `Qapplications.Qml` | Quantum kernels, QSVC, QNN, quantum PCA, quantum reservoir computing |
+| `Qapplications.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation |
+| **`Qperformance`** | **Resources, cost and correctness**, three sub-packages: |
+| `Qperformance.Qanalysis` | Entanglement, coherence, magic, T-count, simulation cost, query complexity, barren plateaus, dynamical Lie algebras |
+| `Qperformance.Qverify` | **New.** Verification: exact state / circuit / channel checks, equivalence of large circuits (tableaux, path sums, decision diagrams), direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests, diamond distance, algorithm specifications, cross-check with Qiskit |
+| `Qperformance.Qdata` | Data complexity (arXiv:2509.16410): `Classical` (entropy, intrinsic dimension, mutual information, compressibility, topology) and `Quantum` (entanglement, magic, QFI, kernel rank, embedded data) |
+
+The old import paths (`Qsun.Qalgorithms`, `Qsun.Qdata`, ...) still work and give a `DeprecationWarning` with the new path.
 
 ## Installation
 ```bash
@@ -85,11 +89,11 @@ print(circuit.to_qasm())                 # OpenQASM 2.0
 ```
 A taste of the sub-packages:
 ```python
-from Qsun.Qalgorithms import shor, grover_search, hhl
+from Qsun.Qapplications.Qalgorithms import shor, grover_search, hhl
 from Qsun.Qsimulator import Circuit, simulate
 from Qsun.Qcompiler import compile_circuit
 from Qsun.Qnetwork import waxman_network, route, steane_code
-from Qsun.Qverify import circuit_equivalence, direct_fidelity_estimation, depolarized_state
+from Qsun.Qperformance.Qverify import circuit_equivalence, direct_fidelity_estimation, depolarized_state
 
 print(shor(21, seed=1))                                         # (3, 7)
 print(grover_search(8, ['10110011'])[2])                        # success probability 0.9999...

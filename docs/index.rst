@@ -112,7 +112,7 @@ Why Qsun
 Explore the packages
 --------------------
 
-.. rubric:: Build and run circuits
+.. rubric:: Circuits and networks
 
 .. grid:: 1 2 3 3
    :gutter: 2
@@ -158,9 +158,17 @@ Explore the packages
 
       ``Qsun.Qqasm``
 
-.. rubric:: Algorithms and applications
+   .. grid-item-card:: Quantum networks
+      :link: guide/network
+      :link-type: doc
 
-.. grid:: 1 2 3 3
+      Repeaters, routing, error correction
+
+      ``Qsun.Qnetwork``
+
+.. rubric:: Applications: ``Qsun.Qapplications``
+
+.. grid:: 1 2 2 2
    :gutter: 2
    :class-container: package-card
 
@@ -170,7 +178,7 @@ Explore the packages
 
       QFT, Grover, Shor, HHL, QSVT
 
-      ``Qsun.Qalgorithms``
+      ``Qalgorithms``
 
    .. grid-item-card:: Optimization
       :link: guide/optimization
@@ -178,7 +186,7 @@ Explore the packages
 
       VQE, QAOA, QUBO, quantum walks
 
-      ``Qsun.Qoptimization``
+      ``Qoptimization``
 
    .. grid-item-card:: Machine learning
       :link: guide/ml
@@ -186,7 +194,7 @@ Explore the packages
 
       Kernels, neural networks, PCA, reservoirs
 
-      ``Qsun.Qml``
+      ``Qml``
 
    .. grid-item-card:: Finance
       :link: guide/finance
@@ -194,17 +202,9 @@ Explore the packages
 
       Option pricing, portfolios, risk
 
-      ``Qsun.Qfinance``
+      ``Qfinance``
 
-   .. grid-item-card:: Quantum networks
-      :link: guide/network
-      :link-type: doc
-
-      Repeaters, routing, error correction
-
-      ``Qsun.Qnetwork``
-
-.. rubric:: Analyze and verify
+.. rubric:: Performance: ``Qsun.Qperformance``
 
 .. grid:: 1 2 3 3
    :gutter: 2
@@ -216,7 +216,7 @@ Explore the packages
 
       Entanglement, magic, cost, barren plateaus
 
-      ``Qsun.Qanalysis``
+      ``Qanalysis``
 
    .. grid-item-card:: Verification
       :link: guide/verify
@@ -224,7 +224,7 @@ Explore the packages
 
       States, circuits, channels, algorithms
 
-      ``Qsun.Qverify``
+      ``Qverify``
 
    .. grid-item-card:: Data complexity
       :link: guide/data
@@ -232,7 +232,7 @@ Explore the packages
 
       Metrics of classical and quantum data
 
-      ``Qsun.Qdata``
+      ``Qdata``
 
 Citing Qsun
 -----------
@@ -250,27 +250,27 @@ If Qsun helps your research, please cite Q. C. Nguyen, L. B. Ho, L. Nguyen Tran 
 
 .. toctree::
    :hidden:
-   :caption: Build and run circuits
+   :caption: Circuits and networks
 
    Circuits and gates <guide/circuits>
    Simulators <guide/simulators>
    Compiler <guide/compiler>
    Noise <guide/noise>
    OpenQASM <guide/qasm>
+   Quantum networks <guide/network>
 
 .. toctree::
    :hidden:
-   :caption: Algorithms and applications
+   :caption: Applications
 
    Quantum algorithms <guide/algorithms>
    Optimization <guide/optimization>
    Machine learning <guide/ml>
    Finance <guide/finance>
-   Quantum networks <guide/network>
 
 .. toctree::
    :hidden:
-   :caption: Analyze and verify
+   :caption: Performance
 
    Algorithm analysis <guide/analysis>
    Verification <guide/verify>

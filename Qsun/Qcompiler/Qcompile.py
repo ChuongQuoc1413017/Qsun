@@ -13,7 +13,7 @@ compile_circuit: a cheaper circuit with the same unitary (up to a global phase),
     coupling_map: edges of the device: SWAPs are inserted (Qmapping) and `layout` tells where the qubits start and end
     epsilon     : total operator-norm error allowed; the result carries the rigorous bound `error_bound`
     zero_input  : the circuit always starts in |0...0>, which allows more simplifications
-    verify      : the result is compared with the input by Qsun.Qverify (independent of the passes)
+    verify      : the result is compared with the input by Qsun.Qperformance.Qverify (independent of the passes)
 
 References: X. Xu et al., Science Bulletin 70, 4104 (2025) (compilation with the simulation of small circuits);
             Y. Nam et al., npj Quantum Inf. 4, 23 (2018) (order of the passes)
@@ -54,8 +54,8 @@ class CompilationResult:
                 Circuit.from_log(n, list(self.circuit.visual) + undo_layout(self.initial_layout, self.final_layout)))
 
     def verify(self, method='auto', **options):
-        """compare the compiled circuit with the original one (Qsun.Qverify.circuit_equivalence)"""
-        from Qsun.Qverify import circuit_equivalence
+        """compare the compiled circuit with the original one (Qsun.Qperformance.Qverify.circuit_equivalence)"""
+        from Qsun.Qperformance.Qverify import circuit_equivalence
         a, b = self.restored()
         if self.error_bound > 0:
             options.setdefault('epsilon', self.error_bound + 1e-7)
@@ -136,7 +136,7 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
             candidates = []
         log = min(candidates if fixed else candidates + [log], key=cost)
     if level == 3 and 2 <= n <= 3:
-        from Qsun.Qverify import circuit_unitary
+        from Qsun.Qperformance.Qverify import circuit_unitary
         U = circuit_unitary(Circuit.from_log(n, log))
         new = _optimize(unitary_circuit(U, range(n)), n, objective, level, history, 'unitary: ', zero_input=zero_input)
         log = min((log, new), key=cost)

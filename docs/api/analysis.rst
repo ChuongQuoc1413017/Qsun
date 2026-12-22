@@ -1,34 +1,34 @@
-Qsun.Qanalysis
-==============
+Qsun.Qperformance.Qanalysis
+===========================
 
-.. automodule:: Qsun.Qanalysis
+.. automodule:: Qsun.Qperformance.Qanalysis
 
-Qsun.Qanalysis.Qcircuit_cost
-----------------------------
+Qsun.Qperformance.Qanalysis.Qcircuit_cost
+-----------------------------------------
 
-.. automodule:: Qsun.Qanalysis.Qcircuit_cost
+.. automodule:: Qsun.Qperformance.Qanalysis.Qcircuit_cost
 
-Qsun.Qanalysis.Qcomplexity
---------------------------
+Qsun.Qperformance.Qanalysis.Qcomplexity
+---------------------------------------
 
-.. automodule:: Qsun.Qanalysis.Qcomplexity
+.. automodule:: Qsun.Qperformance.Qanalysis.Qcomplexity
 
-Qsun.Qanalysis.Qentanglement
-----------------------------
+Qsun.Qperformance.Qanalysis.Qentanglement
+-----------------------------------------
 
-.. automodule:: Qsun.Qanalysis.Qentanglement
+.. automodule:: Qsun.Qperformance.Qanalysis.Qentanglement
 
-Qsun.Qanalysis.Qexpressibility
-------------------------------
+Qsun.Qperformance.Qanalysis.Qexpressibility
+-------------------------------------------
 
-.. automodule:: Qsun.Qanalysis.Qexpressibility
+.. automodule:: Qsun.Qperformance.Qanalysis.Qexpressibility
 
-Qsun.Qanalysis.Qlie_algebra
----------------------------
+Qsun.Qperformance.Qanalysis.Qlie_algebra
+----------------------------------------
 
-.. automodule:: Qsun.Qanalysis.Qlie_algebra
+.. automodule:: Qsun.Qperformance.Qanalysis.Qlie_algebra
 
-Qsun.Qanalysis.Qresources
--------------------------
+Qsun.Qperformance.Qanalysis.Qresources
+--------------------------------------
 
-.. automodule:: Qsun.Qanalysis.Qresources
+.. automodule:: Qsun.Qperformance.Qanalysis.Qresources

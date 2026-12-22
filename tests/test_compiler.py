@@ -2,7 +2,7 @@
 """
 Created on Tuesday Dec 22, 2026
 
-Tests of Qsun.Qcompiler and of the equivalence checks of Qsun.Qverify.Qequivalence: every pass is compared with the dense
+Tests of Qsun.Qcompiler and of the equivalence checks of Qsun.Qperformance.Qverify.Qequivalence: every pass is compared with the dense
 unitary of the original circuit, every equivalence method with the dense answer (equal and different circuits)
 """
 import numpy as np
@@ -11,7 +11,8 @@ from reference import random_circuit, random_unitary, run
 from Qsun import Qcompiler as Q
 from Qsun.Qcompiler.Qgate_tools import Gate
 from Qsun.Qsimulator import Circuit
-from Qsun.Qverify import (circuit_equivalence, circuit_unitary, process_fidelity, replay, unitary_distance, unitary_error)
+from Qsun.Qperformance.Qverify import (circuit_equivalence, circuit_unitary, process_fidelity, replay, unitary_distance,
+                                       unitary_error)
 from Qsun.Qcircuit import Qubit
 
 def _native(rng, n, gates):

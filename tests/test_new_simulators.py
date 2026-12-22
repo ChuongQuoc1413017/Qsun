@@ -11,7 +11,7 @@ import pytest
 from Qsun import Qgates as G
 from Qsun.Qcircuit import Qubit
 from Qsun.Qmeas import pauli_string_expectation
-from Qsun.Qanalysis import simulation_cost
+from Qsun.Qperformance.Qanalysis import simulation_cost
 from Qsun.Qnoise import NoiseModel, amplitude_damping, density_matrix, depolarizing
 from Qsun.Qsimulator import (METHODS, NOISY_METHODS, Circuit, DecisionDiagramSimulator, FeynmanSimulator, LowRankSimulator,
                              MatchgateSimulator, PauliFrameSimulator, PauliPropagationSimulator, ReversibleSimulator,

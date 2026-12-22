@@ -2,14 +2,15 @@
 """
 Created on Thursday Dec 10, 2026
 
-Tests of Qsun.Qanalysis.Qlie_algebra (dynamical Lie algebras) against dense matrices, known classifications
+Tests of Qsun.Qperformance.Qanalysis.Qlie_algebra (dynamical Lie algebras) against dense matrices, known classifications
 (free fermions so(2n) and u(n), su(2^n), SU(2) symmetry) and sampled variances of deep circuits
 """
 import numpy as np
 import pytest
-from Qsun.Qanalysis import (lie_bracket, lie_closure, dla_dimension, DynamicalLieAlgebra, lie_algebraic_variance,
-                            simple_lie_algebra_names, ansatz_generators, dla_circuit, dla_scan)
-from Qsun.Qoptimization.Qhamiltonian import hamiltonian_matrix, ising_hamiltonian
+from Qsun.Qperformance.Qanalysis import (lie_bracket, lie_closure, dla_dimension, DynamicalLieAlgebra,
+                                         lie_algebraic_variance, simple_lie_algebra_names, ansatz_generators,
+                                         dla_circuit, dla_scan)
+from Qsun.Qapplications.Qoptimization.Qhamiltonian import hamiltonian_matrix, ising_hamiltonian
 from Qsun.Qmeas import pauli_string_expectation
 
 def _matrix_closure(generators):

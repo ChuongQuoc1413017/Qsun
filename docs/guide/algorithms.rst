@@ -5,7 +5,7 @@ Quantum algorithms
 
 .. rst-class:: module-line
 
-Package ``Qsun.Qalgorithms`` · :doc:`API reference </api/algorithms>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Algorithms_Qsun.ipynb>`__
+Package ``Qsun.Qapplications.Qalgorithms`` · :doc:`API reference </api/algorithms>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Algorithms_Qsun.ipynb>`__
 
 Textbook and advanced quantum algorithms, each as a function that returns the result and as a circuit that you can draw, compile or add noise to.
 
@@ -33,9 +33,9 @@ Textbook and advanced quantum algorithms, each as a function that returns the re
 
 .. figure:: ../../examples/algorithms_workflow.png
    :class: workflow
-   :alt: Workflow of Qsun.Qalgorithms
+   :alt: Workflow of Qsun.Qapplications.Qalgorithms
 
-   From the problem to the result with ``Qsun.Qalgorithms``.
+   From the problem to the result with ``Qsun.Qapplications.Qalgorithms``.
 
 Example
 -------
@@ -44,7 +44,8 @@ Example
 
    import numpy as np
    from Qsun.Qcircuit import Qubit
-   from Qsun.Qalgorithms import QFT, estimate_phase, grover_search, deutsch_jozsa, bernstein_vazirani, shor
+   from Qsun.Qapplications.Qalgorithms import (QFT, estimate_phase, grover_search, deutsch_jozsa, bernstein_vazirani,
+                                               shor)
 
    # QFT on qubits 0..3 of a 5-qubit circuit
    circuit = Qubit(5)
@@ -66,13 +67,13 @@ Example
    print(shor(21, seed=1))                          # (3, 7)
 
    # Quantum Monte Carlo: E[f(x)] for x ~ discretized Gaussian on 16 points, f in [0, 1]
-   from Qsun.Qalgorithms import monte_carlo_expectation
+   from Qsun.Qapplications.Qalgorithms import monte_carlo_expectation
    x = np.linspace(-3, 3, 16)
    estimate, probs, _ = monte_carlo_expectation(np.exp(-x**2/2), (x + 3)/6, n_count=8)
    print(estimate)                                  # ~0.5 (exact 0.5)
 
    # HHL: A x = b with eigenvalues 1 and 2 (exact on a 4-qubit clock), 6 qubits in total
-   from Qsun.Qalgorithms import hhl, qsp_phases, qsp_polynomial, qsvt_transform, qsvt_linear_solver
+   from Qsun.Qapplications.Qalgorithms import hhl, qsp_phases, qsp_polynomial, qsvt_transform, qsvt_linear_solver
    result = hhl([[1.5, 0.5], [0.5, 1.5]], [1, 0], n_clock=4)
    print(result['x'].real, result['fidelity'])     # [ 0.75 -0.25] 1.0
 

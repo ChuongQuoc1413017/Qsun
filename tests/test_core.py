@@ -12,7 +12,7 @@ from Qsun.Qwave import Wavefunction, basis_states
 from Qsun import Qgates as G
 from Qsun.Qmeas import (measure_all, measure_one, collapse_one, pauli_expectation, register_probabilities,
                         measure_register, pauli_string_expectation)
-from Qsun.Qverify import circuit_unitary, unitary_distance
+from Qsun.Qperformance.Qverify import circuit_unitary, unitary_distance
 
 I2 = np.eye(2)
 X = np.array([[0, 1], [1, 0]], dtype=complex)
@@ -87,9 +87,9 @@ def test_unitary_permutation_diagonal():
 
 def test_every_gate_is_logged_and_replayable():
     """drawings, density matrices, OpenQASM and Qverify all read the gate log: it must describe the circuit"""
-    from Qsun.Qverify import replay
+    from Qsun.Qperformance.Qverify import replay
     from Qsun.Qnoise import density_matrix
-    from Qsun.Qalgorithms import phase_oracle, diffusion
+    from Qsun.Qapplications.Qalgorithms import phase_oracle, diffusion
     c = Qubit(4)
     G.H(c, 0); G.X(c, 1); G.Y(c, 2); G.Z(c, 3); G.S(c, 0); G.T(c, 1); G.Xsquare(c, 2); G.RX(c, 0, .3); G.RY(c, 1, .2)
     G.RZ(c, 2, .1); G.Phase(c, 3, .5); G.CNOT(c, 0, 1); G.CCNOT(c, 0, 1, 2); G.OR(c, 0, 1, 3); G.CRX(c, 0, 1, .2)

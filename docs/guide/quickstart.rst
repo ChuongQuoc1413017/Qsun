@@ -94,7 +94,7 @@ The sub-packages contain ready-made algorithms. This one finds the ground-state 
 
 .. code-block:: python
 
-   from Qsun.Qoptimization import VQE, transverse_field_ising, ground_state
+   from Qsun.Qapplications.Qoptimization import VQE, transverse_field_ising, ground_state
 
    hamiltonian = transverse_field_ising(4, J=1.0, h=1.0)
    vqe = VQE(hamiltonian, n_layers=3, iterations=150, seed=0).run()

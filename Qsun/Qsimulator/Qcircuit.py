@@ -69,7 +69,7 @@ class Circuit:
         """run the gates on a real Qsun circuit in |0...0> (Wavefunction, with its gate log)
         Updated on Tuesday Dec 22, 2026"""
         from Qsun.Qcircuit import Qubit
-        from Qsun.Qverify.Qcircuit_verify import replay
+        from Qsun.Qperformance.Qverify.Qcircuit_verify import replay
         wavefunction = Qubit(self._n)
         for entry in self.visual:
             replay([entry], wavefunction)

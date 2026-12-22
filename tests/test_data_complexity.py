@@ -2,13 +2,13 @@
 """
 Created on Saturday Dec 05, 2026
 
-Tests of Qsun.Qdata (Classical and Quantum data complexity metrics, arXiv:2509.16410)
+Tests of Qsun.Qperformance.Qdata (Classical and Quantum data complexity metrics, arXiv:2509.16410)
 """
 import numpy as np
 import pytest
-from Qsun import Qdata
-from Qsun.Qdata import Classical as C, Quantum as Q
-from Qsun.Qdata._persistence import persistence_diagrams, pairwise_distances
+from Qsun.Qperformance import Qdata
+from Qsun.Qperformance.Qdata import Classical as C, Quantum as Q
+from Qsun.Qperformance.Qdata._persistence import persistence_diagrams, pairwise_distances
 
 def test_backward_compatible_names():
     for name in ('intrinsic_dim_from_cov', 'sepctral_complex_kernel', 'kolmogorov_complex', 'PauliZExpectation',

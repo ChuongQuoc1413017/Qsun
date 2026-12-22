@@ -12,7 +12,7 @@ Qsun.Qcompiler: from a quantum circuit to a cheaper circuit that is equivalent, 
     Qclifford      : Clifford tableaux and their resynthesis
     Qapproximate   : small gates, Clifford+T approximation of rotations, variational compilation of unitaries and states
     Qmapping       : SWAP insertion for a coupling graph (SABRE)
-the tools that decide whether two circuits are equivalent are in Qsun.Qverify (circuit_equivalence)
+the tools that decide whether two circuits are equivalent are in Qsun.Qperformance.Qverify (circuit_equivalence)
 
     from Qsun.Qcompiler import compile_circuit
     result = compile_circuit(circuit)              # a Qsun circuit or a lazy Qsun.Qsimulator.Circuit

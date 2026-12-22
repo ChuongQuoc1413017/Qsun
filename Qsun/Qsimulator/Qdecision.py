@@ -13,7 +13,7 @@ Decision-diagram simulator (QuIDD / QMDD)
     - nodes are normalized (|w0|^2 + |w1|^2 = 1, first non-zero weight real and positive), so equal sub-vectors are found
       by hashing, and sampling reads |w0|^2 at every node
     - weights closer than `tol` are identified
-    DecisionDiagram holds the node tables and is also used to check the equivalence of circuits (Qsun.Qverify)
+    DecisionDiagram holds the node tables and is also used to check the equivalence of circuits (Qsun.Qperformance.Qverify)
 
 References: G. F. Viamontes, I. L. Markov, J. P. Hayes, Quantum Inf. Process. 2, 347 (2003) (QuIDD);
             A. Zulehner and R. Wille, IEEE TCAD 38, 848 (2019) (DD-based simulation);

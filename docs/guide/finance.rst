@@ -5,7 +5,7 @@ Quantum finance
 
 .. rst-class:: module-line
 
-Package ``Qsun.Qfinance`` · :doc:`API reference </api/finance>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Qsun.ipynb>`__
+Package ``Qsun.Qapplications.Qfinance`` · :doc:`API reference </api/finance>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Qsun.ipynb>`__
 
 Option pricing, portfolio selection and risk analysis with amplitude estimation and quantum optimization, next to their classical baselines.
 
@@ -35,19 +35,19 @@ Each application is its own sub-package. They share these modules:
 
 .. figure:: ../../examples/finance_workflow.png
    :class: workflow
-   :alt: Workflow of Qsun.Qfinance
+   :alt: Workflow of Qsun.Qapplications.Qfinance
 
-   From market data to a price or a risk with ``Qsun.Qfinance``.
+   From market data to a price or a risk with ``Qsun.Qapplications.Qfinance``.
 
 Example
 -------
 
 .. code:: python
 
-   from Qsun.Qfinance.Qoption_pricing import EuropeanOption
-   from Qsun.Qfinance.Qportfolio import PortfolioOptimizer, random_market
-   from Qsun.Qfinance.Qrisk import RiskAnalysis, portfolio_loss_distribution
-   from Qsun.Qfinance.Qcredit_risk import CreditRiskAnalysis
+   from Qsun.Qapplications.Qfinance.Qoption_pricing import EuropeanOption
+   from Qsun.Qapplications.Qfinance.Qportfolio import PortfolioOptimizer, random_market
+   from Qsun.Qapplications.Qfinance.Qrisk import RiskAnalysis, portfolio_loss_distribution
+   from Qsun.Qapplications.Qfinance.Qcredit_risk import CreditRiskAnalysis
 
    option = EuropeanOption(S0=100, K=105, r=0.05, sigma=0.25, T=0.5, kind='call', n_qubits=4)
    print(option.quantum_price(n_count=9))        # price, exact price on the grid, Black-Scholes, error bound, oracle calls
@@ -55,7 +55,7 @@ Example
    print(option.quantum_price(method='iae', epsilon=0.002, alpha=0.05))   # iterative AE: n_qubits + 1 qubits, a confidence interval
    print(option.quantum_price_circuit(c=0.1, epsilon=0.0005))             # IAE on the gate-level circuit (distribution + comparator + rotation)
 
-   from Qsun.Qfinance import distribution_circuit, iterative_amplitude_estimation
+   from Qsun.Qapplications.Qfinance import distribution_circuit, iterative_amplitude_estimation
    circuit = distribution_circuit(option.probabilities)                   # RY + CNOT gates: amplitudes sqrt(p)
    print(circuit.circuit_text())
 

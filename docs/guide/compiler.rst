@@ -7,7 +7,7 @@ Circuit compiler
 
 Package ``Qsun.Qcompiler`` · :doc:`API reference </api/compiler>`
 
-``compile_circuit`` takes a circuit and returns a cheaper one with the same unitary (up to a global phase), or with a unitary within a chosen error ``epsilon``. The result is compared with the input by ``Qsun.Qverify``, which does not depend on the passes. A circuit found to be different raises an error; when no method can decide (large circuits), ``result.verification`` is ``None``.
+``compile_circuit`` takes a circuit and returns a cheaper one with the same unitary (up to a global phase), or with a unitary within a chosen error ``epsilon``. The result is compared with the input by ``Qsun.Qperformance.Qverify``, which does not depend on the passes. A circuit found to be different raises an error; when no method can decide (large circuits), ``result.verification`` is ``None``.
 
 .. code:: python
 

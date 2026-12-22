@@ -9,7 +9,7 @@ import pytest
 from Qsun import Qgates as G
 from Qsun.Qcircuit import Qubit
 from Qsun.Qmeas import pauli_string_expectation
-from Qsun.Qanalysis import simulation_cost
+from Qsun.Qperformance.Qanalysis import simulation_cost
 from Qsun.Qsimulator import (Circuit, CliffordTSimulator, MPSSimulator, SparseSimulator, StateVectorSimulator,
                              simulate, METHODS)
 

@@ -5,7 +5,7 @@ Data complexity
 
 .. rst-class:: module-line
 
-Package ``Qsun.Qdata`` · :doc:`API reference </api/data>`
+Package ``Qsun.Qperformance.Qdata`` · :doc:`API reference </api/data>`
 
 ``Qdata`` measures how complex a dataset is, both as classical data and as quantum data. The metrics follow C. Pere, *Does data complexity predict quantum advantage?*, arXiv:2509.16410. Where the paper leaves estimator details open, the defaults follow its public code. All 1.x names still work: ``Qdata.PauliZExpectation``, ``ConnectedCorrelator``, ``EntanglementEntropy``, ``intrinsic_dim_from_cov``, ``sepctral_complex_kernel`` and ``kolmogorov_complex``.
 
@@ -39,7 +39,7 @@ Example
 .. code:: python
 
    import numpy as np
-   from Qsun.Qdata import Classical, Quantum
+   from Qsun.Qperformance.Qdata import Classical, Quantum
 
    X = np.random.default_rng(0).normal(size=(300, 6))
    print(Classical.complexity_profile(X))           # H, d_pca, d_2nn, I_2, I_h, K, M, R, T, T_star

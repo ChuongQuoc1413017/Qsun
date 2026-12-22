@@ -5,7 +5,7 @@ Quantum verification
 
 .. rst-class:: module-line
 
-Package ``Qsun.Qverify`` · :doc:`API reference </api/verify>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Verification_Qsun.ipynb>`__
+Package ``Qsun.Qperformance.Qverify`` · :doc:`API reference </api/verify>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Verification_Qsun.ipynb>`__
 
 A simulator says which state a circuit produces. Verification asks whether a state, circuit, channel or algorithm **does what its specification says**. It also asks how confident we can be from a **finite number of measurements**. Every test returns a ``VerificationResult``, which holds:
 
@@ -35,9 +35,9 @@ A simulator says which state a circuit produces. Verification asks whether a sta
 
 .. figure:: ../../examples/verification_workflow.png
    :class: workflow
-   :alt: Workflow of Qsun.Qverify
+   :alt: Workflow of Qsun.Qperformance.Qverify
 
-   From a specification to a verdict with ``Qsun.Qverify``.
+   From a specification to a verdict with ``Qsun.Qperformance.Qverify``.
 
 Example
 -------
@@ -47,8 +47,9 @@ Example
    import numpy as np
    from Qsun.Qcircuit import Qubit
    from Qsun.Qgates import H, CNOT, CPhase
-   from Qsun.Qverify import (verify_state, circuit_equivalence, depolarized_state, direct_fidelity_estimation,
-                             stabilizer_test, fidelity_test, diamond_distance, verify_grover)
+   from Qsun.Qperformance.Qverify import (verify_state, circuit_equivalence, depolarized_state,
+                                          direct_fidelity_estimation, stabilizer_test, fidelity_test, diamond_distance,
+                                          verify_grover)
    from Qsun.Qnoise import coherent_rotation, depolarizing
 
    ghz = np.zeros(8); ghz[[0, 7]] = 2**-0.5

@@ -10,7 +10,7 @@ import pytest
 from Qsun.Qcircuit import Qubit
 from Qsun import Qgates as G
 from Qsun.Qqasm import (to_qasm, from_qasm, save_qasm, load_qasm, qasm_operations, evaluate, zyz_angles, u3_matrix)
-from Qsun.Qverify import circuit_unitary, unitary_distance
+from Qsun.Qperformance.Qverify import circuit_unitary, unitary_distance
 
 def all_gates_circuit():
     rng = np.random.default_rng(3)
@@ -142,7 +142,7 @@ def test_against_qiskit():
     from qiskit import QuantumCircuit, qasm2, qasm3
     from qiskit.circuit.random import random_circuit
     from qiskit.quantum_info import Statevector
-    from Qsun.Qverify import cross_check
+    from Qsun.Qperformance.Qverify import cross_check
     # Qsun -> QASM -> Qiskit
     assert cross_check(all_gates_circuit())['agree']
     # Qiskit -> QASM 2 / 3 -> Qsun (random circuits with many gate kinds)

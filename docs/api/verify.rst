@@ -1,44 +1,44 @@
-Qsun.Qverify
-============
+Qsun.Qperformance.Qverify
+=========================
 
-.. automodule:: Qsun.Qverify
+.. automodule:: Qsun.Qperformance.Qverify
 
-Qsun.Qverify.Qalgorithm_verify
-------------------------------
+Qsun.Qperformance.Qverify.Qalgorithm_verify
+-------------------------------------------
 
-.. automodule:: Qsun.Qverify.Qalgorithm_verify
+.. automodule:: Qsun.Qperformance.Qverify.Qalgorithm_verify
 
-Qsun.Qverify.Qbenchmark
------------------------
+Qsun.Qperformance.Qverify.Qbenchmark
+------------------------------------
 
-.. automodule:: Qsun.Qverify.Qbenchmark
+.. automodule:: Qsun.Qperformance.Qverify.Qbenchmark
 
-Qsun.Qverify.Qchannel_verify
-----------------------------
+Qsun.Qperformance.Qverify.Qchannel_verify
+-----------------------------------------
 
-.. automodule:: Qsun.Qverify.Qchannel_verify
+.. automodule:: Qsun.Qperformance.Qverify.Qchannel_verify
 
-Qsun.Qverify.Qcircuit_verify
-----------------------------
+Qsun.Qperformance.Qverify.Qcircuit_verify
+-----------------------------------------
 
-.. automodule:: Qsun.Qverify.Qcircuit_verify
+.. automodule:: Qsun.Qperformance.Qverify.Qcircuit_verify
 
-Qsun.Qverify.Qequivalence
--------------------------
+Qsun.Qperformance.Qverify.Qequivalence
+--------------------------------------
 
-.. automodule:: Qsun.Qverify.Qequivalence
+.. automodule:: Qsun.Qperformance.Qverify.Qequivalence
 
-Qsun.Qverify.Qresult
---------------------
+Qsun.Qperformance.Qverify.Qresult
+---------------------------------
 
-.. automodule:: Qsun.Qverify.Qresult
+.. automodule:: Qsun.Qperformance.Qverify.Qresult
 
-Qsun.Qverify.Qstate_verify
---------------------------
+Qsun.Qperformance.Qverify.Qstate_verify
+---------------------------------------
 
-.. automodule:: Qsun.Qverify.Qstate_verify
+.. automodule:: Qsun.Qperformance.Qverify.Qstate_verify
 
-Qsun.Qverify.Qstatistics
-------------------------
+Qsun.Qperformance.Qverify.Qstatistics
+-------------------------------------
 
-.. automodule:: Qsun.Qverify.Qstatistics
+.. automodule:: Qsun.Qperformance.Qverify.Qstatistics

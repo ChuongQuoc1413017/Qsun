@@ -71,7 +71,7 @@ Other optional packages
    * - ``ripser``
      - faster persistent homology in ``Qdata``
    * - ``qiskit``
-     - ``Qsun.Qverify.cross_check`` and the comparison notebook
+     - ``Qsun.Qperformance.Qverify.cross_check`` and the comparison notebook
    * - ``pytest``
      - the :doc:`test suite <testing>`
 

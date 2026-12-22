@@ -9,7 +9,7 @@ import pytest
 from Qsun.Qnetwork import *
 from Qsun.Qnetwork.Qqec import pauli_bits, bits_to_pauli
 from Qsun.Qmeas import pauli_string_expectation
-from Qsun.Qanalysis import entanglement_entropy
+from Qsun.Qperformance.Qanalysis import entanglement_entropy
 
 def test_network_construction_and_paths():
     net = QuantumNetwork('test')
@@ -519,8 +519,8 @@ def test_chain_loss_layouts():
 Qtomography: partial-access tomography of network graph states (Dec 10, 2026)
 """
 from Qsun.Qnetwork import Qtomography as Qt
-from Qsun.Qverify import reduced_state, pauli_expectation
-from Qsun.Qverify.Qstatistics import rotated_probabilities
+from Qsun.Qperformance.Qverify import reduced_state, pauli_expectation
+from Qsun.Qperformance.Qverify.Qstatistics import rotated_probabilities
 
 def _edges(net):
     return {frozenset(e) for e in net.edge_list()}

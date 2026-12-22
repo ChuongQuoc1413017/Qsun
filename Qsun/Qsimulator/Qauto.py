@@ -3,7 +3,7 @@
 Created on Saturday Dec 05, 2026
 
 simulate(circuit, method='auto'): run a circuit with the cheapest suitable simulator
-    'auto' asks Qsun.Qanalysis.simulation_cost for the cost of every simulator (from the gate log only) and runs
+    'auto' asks Qsun.Qperformance.Qanalysis.simulation_cost for the cost of every simulator (from the gate log only) and runs
     the cheapest exact one that fits in max_memory; any method can also be forced:
         any output : 'state_vector', 'stabilizer', 'clifford_t', 'mps', 'sparse', 'decision_diagram', 'reversible'
         some outputs (chosen by 'auto' only when `task` says what is needed):
@@ -45,7 +45,7 @@ _CLASSES = {'tensor_network': TensorNetworkSimulator, 'decision_diagram': Decisi
 
 def choose_method(circuit, max_memory=8*2**30, max_bond=256, max_terms=2**20, exact=True, task=None):
     """(method, cost dict) chosen by Qanalysis.simulation_cost"""
-    from Qsun.Qanalysis.Qcomplexity import simulation_cost
+    from Qsun.Qperformance.Qanalysis.Qcomplexity import simulation_cost
     cost = simulation_cost(circuit, max_memory=max_memory, max_bond=max_bond, max_terms=max_terms, task=task)
     return (cost['cheapest_method'] if exact else cost['cheapest_any_method']), cost
 

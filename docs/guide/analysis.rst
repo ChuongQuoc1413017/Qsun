@@ -5,7 +5,7 @@ Algorithm analysis
 
 .. rst-class:: module-line
 
-Package ``Qsun.Qanalysis`` · :doc:`API reference </api/analysis>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Analysis_Qsun.ipynb>`__
+Package ``Qsun.Qperformance.Qanalysis`` · :doc:`API reference </api/analysis>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Analysis_Qsun.ipynb>`__
 
 Quantum algorithms are powered by **resources** (entanglement, coherence and magic, i.e. non-stabilizerness), and their value is measured by **complexity**: how much they cost compared with the best classical method. This sub-package measures both.
 
@@ -27,17 +27,18 @@ Quantum algorithms are powered by **resources** (entanglement, coherence and mag
 
 .. figure:: ../../examples/analysis_workflow.png
    :class: workflow
-   :alt: Workflow of Qsun.Qanalysis
+   :alt: Workflow of Qsun.Qperformance.Qanalysis
 
-   From a circuit to its resources and complexity with ``Qsun.Qanalysis``.
+   From a circuit to its resources and complexity with ``Qsun.Qperformance.Qanalysis``.
 
 Example
 -------
 
 .. code:: python
 
-   from Qsun.Qanalysis import (entanglement_entropy, meyer_wallach, stabilizer_renyi_entropy, circuit_resources,
-                               simulation_cost, query_complexity, complexity_profile, barren_plateau_scan)
+   from Qsun.Qperformance.Qanalysis import (entanglement_entropy, meyer_wallach, stabilizer_renyi_entropy,
+                                            circuit_resources, simulation_cost, query_complexity, complexity_profile,
+                                            barren_plateau_scan)
    from Qsun.Qcircuit import Qubit
    from Qsun.Qgates import H, CNOT, T
 
@@ -71,8 +72,8 @@ Generators are Hamiltonians in the Qsun format ``[(coefficient, 'pauli string'),
 .. code:: python
 
    import numpy as np
-   from Qsun.Qanalysis import (DynamicalLieAlgebra, ansatz_generators, lie_algebraic_variance, dla_circuit,
-                               dla_scan)
+   from Qsun.Qperformance.Qanalysis import (DynamicalLieAlgebra, ansatz_generators, lie_algebraic_variance, dla_circuit,
+                                            dla_scan)
    from Qsun.Qmeas import pauli_string_expectation
 
    tfim = ansatz_generators('tfim', 4)                 # Z_i Z_i+1 and X_i, one parameter each

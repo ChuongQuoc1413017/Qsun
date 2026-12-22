@@ -1,34 +1,34 @@
-Qsun.Qoptimization
-==================
+Qsun.Qapplications.Qoptimization
+================================
 
-.. automodule:: Qsun.Qoptimization
+.. automodule:: Qsun.Qapplications.Qoptimization
 
-Qsun.Qoptimization.Qhamiltonian
--------------------------------
+Qsun.Qapplications.Qoptimization.Qhamiltonian
+---------------------------------------------
 
-.. automodule:: Qsun.Qoptimization.Qhamiltonian
+.. automodule:: Qsun.Qapplications.Qoptimization.Qhamiltonian
 
-Qsun.Qoptimization.Qoptimizers
-------------------------------
+Qsun.Qapplications.Qoptimization.Qoptimizers
+--------------------------------------------
 
-.. automodule:: Qsun.Qoptimization.Qoptimizers
+.. automodule:: Qsun.Qapplications.Qoptimization.Qoptimizers
 
-Qsun.Qoptimization.Qqaoa
-------------------------
+Qsun.Qapplications.Qoptimization.Qqaoa
+--------------------------------------
 
-.. automodule:: Qsun.Qoptimization.Qqaoa
+.. automodule:: Qsun.Qapplications.Qoptimization.Qqaoa
 
-Qsun.Qoptimization.Qqubo
-------------------------
+Qsun.Qapplications.Qoptimization.Qqubo
+--------------------------------------
 
-.. automodule:: Qsun.Qoptimization.Qqubo
+.. automodule:: Qsun.Qapplications.Qoptimization.Qqubo
 
-Qsun.Qoptimization.Qvqe
------------------------
-
-.. automodule:: Qsun.Qoptimization.Qvqe
-
-Qsun.Qoptimization.Qwalk_optimization
+Qsun.Qapplications.Qoptimization.Qvqe
 -------------------------------------
 
-.. automodule:: Qsun.Qoptimization.Qwalk_optimization
+.. automodule:: Qsun.Qapplications.Qoptimization.Qvqe
+
+Qsun.Qapplications.Qoptimization.Qwalk_optimization
+---------------------------------------------------
+
+.. automodule:: Qsun.Qapplications.Qoptimization.Qwalk_optimization
