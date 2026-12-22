@@ -1,7 +1,13 @@
 .. _quantum-algorithms-qsunqalgorithms:
 
-Quantum algorithms (``Qsun.Qalgorithms``)
-=========================================
+Quantum algorithms
+==================
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qalgorithms`` · :doc:`API reference </api/algorithms>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Algorithms_Qsun.ipynb>`__
+
+Textbook and advanced quantum algorithms, each as a function that returns the result and as a circuit that you can draw, compile or add noise to.
 
 +------------------------+--------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------+
 | Module                 | Functions                                                                                        | Algorithm                                                                                                            |
@@ -25,8 +31,19 @@ Quantum algorithms (``Qsun.Qalgorithms``)
 | ``Qsvt``               | ``block_encoding``, ``qsvt_transform``, ``qsvt_circuit``, ``qsvt_linear_solver``                 | Quantum Singular Value Transformation of a block-encoded matrix, and a QSVT linear solver                            |
 +------------------------+--------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------+
 
+.. figure:: ../../examples/algorithms_workflow.png
+   :class: workflow
+   :alt: Workflow of Qsun.Qalgorithms
+
+   From the problem to the result with ``Qsun.Qalgorithms``.
+
+Example
+-------
+
 .. code:: python
 
+   import numpy as np
+   from Qsun.Qcircuit import Qubit
    from Qsun.Qalgorithms import QFT, estimate_phase, grover_search, deutsch_jozsa, bernstein_vazirani, shor
 
    # QFT on qubits 0..3 of a 5-qubit circuit
@@ -68,7 +85,8 @@ Quantum algorithms (``Qsun.Qalgorithms``)
    print(qsvt_transform(H_matrix, lambda x: 0.8*np.cos(3*x), 20).real)
    print(qsvt_linear_solver([[1.5, 0.5], [0.5, 1.5]], [1, 0])['x'].real)   # ~[ 0.75 -0.25]
 
-Conventions:
+Conventions
+-----------
 
 - ``QFT|x> = 2^{-m/2} Σ_y e^{2πixy/2^m}|y>``, which equals ``sqrt(2**m) * np.fft.ifft``.
 - In ``QPE`` and Shor, the counting register is qubits ``0..n_count-1``, and the target/work register is the last qubits.

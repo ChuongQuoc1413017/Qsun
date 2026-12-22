@@ -1,26 +1,96 @@
-Examples
-========
+Example notebooks
+=================
 
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Notebook                                                                                                                                                           | Content                                                                                                                                                                                                                                                                                                               |
-+====================================================================================================================================================================+=======================================================================================================================================================================================================================================================================================================================+
-| ```examples/Tutorial_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Tutorial_Qsun.ipynb>`__                                            | **Start here:** step-by-step tutorial covering circuits, gates, drawing, measurement, noise, large circuits, custom gates, data encoding, gradients, a tour of all sub-packages, and a cheat sheet                                                                                                                    |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/VQE_Ising_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/VQE_Ising_Qsun.ipynb>`__                                          | Variational Quantum Eigensolver for the transverse-field Ising model with parameter-shift gradients                                                                                                                                                                                                                   |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/Quantum_Algorithms_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Algorithms_Qsun.ipynb>`__                        | QFT, QPE, Grover, Deutsch–Jozsa, Bernstein–Vazirani and Shor, step by step                                                                                                                                                                                                                                            |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/Quantum_Optimization_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Optimization_Qsun.ipynb>`__                    | VQE (Heisenberg chain), Max-Cut with QAOA, constrained portfolio selection with QWOA, number partitioning with Grover Adaptive Search, quantum annealing                                                                                                                                                              |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/Quantum_ML_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_ML_Qsun.ipynb>`__                                        | Quantum kernels and feature-map choice, QSVC, QNN (classification and regression), Quantum PCA, quantum reservoir computing (memory capacity, NARMA2)                                                                                                                                                                 |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/Quantum_Analysis_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Analysis_Qsun.ipynb>`__                            | Resource and complexity analysis: entanglement (area vs volume law, Shor's registers), coherence and magic, T-count, classical-simulation cost, query complexity, measured scaling of Grover Adaptive Search, expressibility and barren plateaus                                                                      |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/Quantum_Finance_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Qsun.ipynb>`__                              | Quantum finance: loading price distributions, option pricing (quantum vs classical error, basket options), portfolio optimization and the efficient frontier, VaR and CVaR, credit risk with correlated defaults                                                                                                      |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/Quantum_Network_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Network_Qsun.ipynb>`__                              | Quantum networks: building networks, teleportation, swapping and purification, routing and repeater chains with cutoffs, QEC across nodes (codes, erasures, noisy syndromes, distributed qubits), network sampling (classical vs quantum-aware), graph states and quantum walks                                       |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/Quantum_Verification_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Verification_Qsun.ipynb>`__                    | Learning quantum verification: exact state and circuit checks, the relative-phase trap, Hoare triples, direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests and their error rates, diamond distance (coherent vs stochastic errors), algorithm specifications, cross-check with Qiskit |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| ```examples/Comparison_Qsun.ipynb`` <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Comparison_Qsun.ipynb>`__                                        | Qsun 2.0 vs Qsun 1.0 (from git history) and vs Qiskit Aer, PennyLane, Cirq and Qulacs: correctness, speed, small-circuit overhead, gradients, noisy simulation, features. Needs ``pip install qiskit qiskit-aer pennylane cirq qulacs``                                                                               |
-+--------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+Every notebook states the problem, why it matters, the data and formulas, and how Qsun solves it. Each has a workflow figure and references. The notebooks are in the ``examples/`` folder of the repository; the cards open them on GitHub with their outputs.
+
+Getting started
+---------------
+
+.. grid:: 1 2 2 2
+   :gutter: 3
+
+   .. grid-item-card:: Tutorial
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Tutorial_Qsun.ipynb
+      :img-top: ../../examples/tutorial_workflow.png
+      :img-alt: Workflow of the notebook Tutorial_Qsun
+
+      Start here: circuits, gates, drawing, measurement, noise, gradients, a tour of all the sub-packages and a cheat sheet.
+
+   .. grid-item-card:: VQE for the Ising model
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/VQE_Ising_Qsun.ipynb
+      :img-top: ../../examples/vqe_workflow.png
+      :img-alt: Workflow of the notebook VQE_Ising_Qsun
+
+      Ground state of the transverse-field Ising model with parameter-shift gradients.
+
+Algorithms and applications
+---------------------------
+
+.. grid:: 1 2 2 2
+   :gutter: 3
+
+   .. grid-item-card:: Quantum algorithms
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Algorithms_Qsun.ipynb
+      :img-top: ../../examples/algorithms_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Algorithms_Qsun
+
+      QFT, phase estimation, Grover, Deutsch–Jozsa, Bernstein–Vazirani and Shor, step by step.
+
+   .. grid-item-card:: Quantum optimization
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Optimization_Qsun.ipynb
+      :img-top: ../../examples/optimization_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Optimization_Qsun
+
+      VQE, Max-Cut with QAOA, portfolio selection with QWOA, Grover Adaptive Search and quantum annealing.
+
+   .. grid-item-card:: Quantum machine learning
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_ML_Qsun.ipynb
+      :img-top: ../../examples/ml_workflow.png
+      :img-alt: Workflow of the notebook Quantum_ML_Qsun
+
+      Kernels and feature maps, QSVC, QNN, quantum PCA and reservoir computing.
+
+   .. grid-item-card:: Quantum finance
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Qsun.ipynb
+      :img-top: ../../examples/finance_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Finance_Qsun
+
+      Price distributions, option pricing, the efficient frontier, VaR, CVaR and credit risk.
+
+   .. grid-item-card:: Quantum networks
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Network_Qsun.ipynb
+      :img-top: ../../examples/network_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Network_Qsun
+
+      Teleportation, purification, repeater chains, error correction across nodes and network sampling.
+
+Analysis and verification
+-------------------------
+
+.. grid:: 1 2 2 2
+   :gutter: 3
+
+   .. grid-item-card:: Algorithm analysis
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Analysis_Qsun.ipynb
+      :img-top: ../../examples/analysis_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Analysis_Qsun
+
+      Entanglement, magic, T-count, simulation cost, query complexity, barren plateaus and Lie algebras.
+
+   .. grid-item-card:: Quantum verification
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Verification_Qsun.ipynb
+      :img-top: ../../examples/verification_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Verification_Qsun
+
+      Exact checks, fidelity estimation, classical shadows, hypothesis tests and diamond distance.
+
+   .. grid-item-card:: Comparison with other simulators
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Comparison_Qsun.ipynb
+      :img-top: ../../examples/comparison_workflow.png
+      :img-alt: Workflow of the notebook Comparison_Qsun
+
+      Qsun 2.0 against Qsun 1.0, Qiskit Aer, PennyLane, Cirq and Qulacs: correctness, speed and features.
+
+.. note::
+
+   The comparison notebook needs more packages: ``pip install qiskit qiskit-aer pennylane cirq qulacs``. The others need ``matplotlib``.

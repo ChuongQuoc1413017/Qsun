@@ -1,62 +1,82 @@
 Installation
 ============
 
-.. code:: bash
+Qsun needs Python and NumPy. The test suite runs on Python 3.10 and 3.12.
 
-   git clone https://github.com/ChuongQuoc1413017/Qsun.git
+1. Download the source code:
 
-.. code:: bash
+   .. code-block:: bash
 
-   pip install numpy
+      git clone https://github.com/ChuongQuoc1413017/Qsun.git
 
-Optional, for the faster backends and automatic differentiation (see `Backends <#backends-compiled-kernels-threads-gpu-and-jax>`__):
+2. Install NumPy:
 
-.. code:: bash
+   .. code-block:: bash
 
-   pip install numba
+      pip install numpy
 
-.. code:: bash
+3. Run your scripts from the repository folder, or add that folder to your ``PYTHONPATH``. Check that Python finds Qsun:
 
-   pip install cupy-cuda12x
+   .. code-block:: python
 
-.. code:: bash
+      import Qsun
+      print(Qsun.__version__)     # 2.0.0
 
-   pip install jax
+Then continue with the :doc:`quickstart`.
 
-The second one needs an NVIDIA GPU with CUDA 12. The third one gives the JAX backend (``jax[cuda12]`` runs it on a GPU). Then run your scripts from the repository folder, or add that folder to your ``PYTHONPATH``. To check the version:
+Faster backends
+---------------
 
-.. code:: python
+These packages are optional. The gates stay the same: see :ref:`backends`.
 
-   import Qsun
-   print(Qsun.__version__)     # 2.0.0
+.. tab-set::
 
-Tests
------
+   .. tab-item:: Numba (CPU)
 
-The test suite compares every gate with an independent dense-matrix reference on every backend (NumPy, NumPy with threads, gate fusion, Numba, JAX), and checks each sub-package against known answers. It needs ``pip install pytest`` and takes a few seconds:
+      .. code-block:: bash
 
-.. code:: bash
+         pip install numba
 
-   python -m pytest tests
+      Compiled kernels on all the CPU cores, with gate fusion.
 
-Optional packages used by some features (none is needed for the simulator itself):
+   .. tab-item:: CuPy (NVIDIA GPU)
 
-+-----------------------------+------------------------------------------------------------------------+
-| Package                     | Used by                                                                |
-+=============================+========================================================================+
-| ``numba``, ``cupy-cuda12x`` | the compiled and GPU backends                                          |
-+-----------------------------+------------------------------------------------------------------------+
-| ``jax``                     | the JAX backend (``jax.grad``, ``jax.jit``, ``jax.vmap`` over circuits)|
-+-----------------------------+------------------------------------------------------------------------+
-| ``matplotlib``              | ``draw()``, network drawings, notebooks                                |
-+-----------------------------+------------------------------------------------------------------------+
-| ``networkx``                | ``QuantumNetwork.from_networkx`` / ``to_networkx``                     |
-+-----------------------------+------------------------------------------------------------------------+
-| ``ripser``                  | faster persistent homology in ``Qdata``                                |
-+-----------------------------+------------------------------------------------------------------------+
-| ``qiskit``                  | ``Qsun.Qverify.cross_check`` and the comparison notebook               |
-+-----------------------------+------------------------------------------------------------------------+
-| ``pytest``                  | the unit tests (``python -m pytest tests``)                            |
-+-----------------------------+------------------------------------------------------------------------+
-| ``sphinx``, ``furo``        | building this website (``sphinx-build -b html docs docs/_build/html``) |
-+-----------------------------+------------------------------------------------------------------------+
+      .. code-block:: bash
+
+         pip install cupy-cuda12x
+
+      Needs an NVIDIA GPU with CUDA 12.
+
+   .. tab-item:: JAX
+
+      .. code-block:: bash
+
+         pip install jax
+
+      Automatic differentiation, compilation and batching (``jax.grad``, ``jax.jit``, ``jax.vmap``). Use ``jax[cuda12]`` for a GPU.
+
+Other optional packages
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Package
+     - Used by
+   * - ``matplotlib``
+     - ``draw()``, network drawings, notebooks
+   * - ``networkx``
+     - ``QuantumNetwork.from_networkx`` and ``to_networkx``
+   * - ``ripser``
+     - faster persistent homology in ``Qdata``
+   * - ``qiskit``
+     - ``Qsun.Qverify.cross_check`` and the comparison notebook
+   * - ``pytest``
+     - the :doc:`test suite <testing>`
+
+To build this website, install the packages of ``docs/requirements.txt`` and run this from the repository folder:
+
+.. code-block:: bash
+
+   sphinx-build -b html docs docs/_build/html

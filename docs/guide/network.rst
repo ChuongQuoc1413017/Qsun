@@ -1,7 +1,11 @@
 .. _quantum-networks-qsunqnetwork:
 
-Quantum networks (``Qsun.Qnetwork``)
-====================================
+Quantum networks
+================
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qnetwork`` · :doc:`API reference </api/network>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Network_Qsun.ipynb>`__
 
 A quantum network links quantum memories with **entangled pairs**. ``Qsun.Qnetwork`` models a network as a graph whose links generate noisy Bell pairs. It covers:
 
@@ -33,12 +37,22 @@ A quantum network links quantum memories with **entangled pairs**. ``Qsun.Qnetwo
 | ``Qtomography``| ``region_stabilizers``, ``hidden_links``, ``k_view_twin``, ``identification_bound``, ``identify_network``, ``estimate_links``                                     | Reduced states of the network graph state on a region; k-views; finite-copy learners with noisy links; link tomography                                              |
 +----------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
-**Physical model.**
+Physical model
+--------------
 
 - A link produces a Werner pair :math:`\rho_W = w|\Phi^+\rangle\langle\Phi^+| + (1-w)I/4` with fidelity :math:`F = (1+3w)/4`.
 - One attempt succeeds with probability :math:`p = p_{det}\,10^{-\alpha L/10}`.
 - Swapping multiplies Werner parameters: :math:`w_{AD} = w_{AB}\,w_{CD}`, times the gate fidelity of the swapping node.
 - A stored pair decays as :math:`w \to w\,e^{-t/T}` in each memory.
+
+.. figure:: ../../examples/network_workflow.png
+   :class: workflow
+   :alt: Workflow of Qsun.Qnetwork
+
+   From a network to its communication, error-correction and sampling results with ``Qsun.Qnetwork``.
+
+Example
+-------
 
 .. code:: python
 
@@ -65,7 +79,10 @@ A quantum network links quantum memories with **entangled pairs**. ``Qsun.Qnetwo
    nodes = route_sampling(net, 10, terminals=[0, 13, 20], seed=0)
    print(route_preservation(net, net.subnetwork(nodes), [(0, 13), (0, 20), (13, 20)])['error'])     # 0.0
 
-**Partial-access tomography** (``Qtomography``). The network shares the graph state :math:`|G\rangle` (one qubit per node). An observer holding a region :math:`R` sees
+Partial-access tomography
+-------------------------
+
+This is the module ``Qtomography``. The network shares the graph state :math:`|G\rangle` (one qubit per node). An observer holding a region :math:`R` sees
 
 .. math::
 
@@ -89,7 +106,8 @@ so everything it can learn is GF(2) linear algebra: links outside :math:`R` are 
    print(found.edge_list() == net.edge_list(), params['copies'])  # copies per observer
    print(estimate_links(net, 100000, seed=0))   # Werner parameters 0.933 (error ~0.1 at 1e5 copies, falls as 1/sqrt(copies))
 
-Notes:
+Notes
+-----
 
 - **Exact and Monte Carlo.** Protocols work on exact density matrices of 3 or 4 qubits. Repeater chains and QEC use Monte Carlo. The Pauli-frame simulator handles hundreds of thousands of shots per second for codes up to 9 qubits.
 - **Sub-networks.** ``QuantumNetwork.subnetwork(nodes, mode)`` builds a sample in one of two ways:
@@ -99,4 +117,13 @@ Notes:
 
 - **No extra dependency.** NetworkX is optional: ``QuantumNetwork.from_networkx`` and ``to_networkx`` convert graphs.
 
-Further reading: Wehner, Elkouss, Hanson, Science 362 (2018); Hein, Eisert, Briegel, PRA 69, 062311 (2004); Ouyang and Tomamichel, ISIT 2022; Briegel et al., PRL 81, 5932 (1998); Dür and Briegel, Rep. Prog. Phys. 70, 1381 (2007); Muralidharan et al., Sci. Rep. 6, 20463 (2016); Leskovec and Faloutsos, KDD (2006). Related software: `NetSquid <https://netsquid.org>`__, `SeQUeNCe <https://github.com/sequence-toolbox/SeQUeNCe>`__, `Stim <https://github.com/quantumlib/Stim>`__, `Little Ball of Fur <https://github.com/benedekrozemberczki/littleballoffur>`__, `NetworkX <https://networkx.org>`__.
+References
+----------
+
+- Wehner, Elkouss, Hanson, Science 362 (2018).
+- Hein, Eisert, Briegel, PRA 69, 062311 (2004).
+- Ouyang and Tomamichel, ISIT 2022.
+- Briegel et al., PRL 81, 5932 (1998).
+- Dür and Briegel, Rep. Prog. Phys. 70, 1381 (2007).
+- Muralidharan et al., Sci. Rep. 6, 20463 (2016).
+- Leskovec and Faloutsos, KDD (2006). Related software: `NetSquid <https://netsquid.org>`__, `SeQUeNCe <https://github.com/sequence-toolbox/SeQUeNCe>`__, `Stim <https://github.com/quantumlib/Stim>`__, `Little Ball of Fur <https://github.com/benedekrozemberczki/littleballoffur>`__, `NetworkX <https://networkx.org>`__.

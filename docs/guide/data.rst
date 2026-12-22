@@ -1,7 +1,11 @@
 .. _data-complexity-qsunqdata:
 
-Data complexity (``Qsun.Qdata``)
-================================
+Data complexity
+===============
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qdata`` · :doc:`API reference </api/data>`
 
 ``Qdata`` measures how complex a dataset is, both as classical data and as quantum data. The metrics follow C. Pere, *Does data complexity predict quantum advantage?*, arXiv:2509.16410. Where the paper leaves estimator details open, the defaults follow its public code. All 1.x names still work: ``Qdata.PauliZExpectation``, ``ConnectedCorrelator``, ``EntanglementEntropy``, ``intrinsic_dim_from_cov``, ``sepctral_complex_kernel`` and ``kolmogorov_complex``.
 
@@ -29,6 +33,9 @@ Data complexity (``Qsun.Qdata``)
 | ``Quantum.Qembedding``     | ``encode``, ``encode_dataset``, ``interaction_vector``, ``lightcone_width``, ``ENCODINGS``                                                                           | The paper's 10 encodings (angle, ZZ, amplitude, re-uploading) and the interaction vector q(D, φ) of the embedded data                                                               |
 +----------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
+Example
+-------
+
 .. code:: python
 
    import numpy as np
@@ -42,7 +49,8 @@ Data complexity (``Qsun.Qdata``)
    print(Quantum.entanglement_entropy(ghz), Quantum.collective_spin_qfi(ghz))    # ln 2, 1.0
    print(Quantum.interaction_vector(X, 'zz-r1-full', n_qubits=4, n_states=100))  # q(D, phi)
 
-Notes:
+Notes
+-----
 
 - **No new dependency.** Persistent homology uses ripser if it is installed. Otherwise it uses a NumPy column reduction, which handles about 100 points in H₁ and about 40 in H₂, so point clouds are subsampled.
 - **Some estimator details are choices.** The paper's code computes R as an entropy effective rank, and its formula Tr(K(K+λI)⁻¹) is also available, as ``spectral_complexity``. I_h uses KSG by default (deterministic, no training); MINE, the paper's estimator, is available with ``method='mine'``. The quantum interaction vector adds two components that the paper's code leaves empty: expressibility of the embedded ensemble and Fubini–Study topology. Its locality component is the backward light-cone width of the read-out qubit.

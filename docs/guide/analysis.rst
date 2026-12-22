@@ -1,7 +1,11 @@
 .. _algorithm-analysis-qsunqanalysis:
 
-Algorithm analysis (``Qsun.Qanalysis``)
-=======================================
+Algorithm analysis
+==================
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qanalysis`` · :doc:`API reference </api/analysis>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Analysis_Qsun.ipynb>`__
 
 Quantum algorithms are powered by **resources** (entanglement, coherence and magic, i.e. non-stabilizerness), and their value is measured by **complexity**: how much they cost compared with the best classical method. This sub-package measures both.
 
@@ -20,6 +24,15 @@ Quantum algorithms are powered by **resources** (entanglement, coherence and mag
 +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 | ``Qlie_algebra``    | ``DynamicalLieAlgebra``, ``lie_closure``, ``lie_algebraic_variance``, ``dla_scan``                                                                   | Dynamical Lie algebras of parameterized circuits: Lie closure, controllability, center and simple ideals, g-purity, Lie-algebraic variance (barren plateaus)                                                                                                                                   |
 +---------------------+------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+.. figure:: ../../examples/analysis_workflow.png
+   :class: workflow
+   :alt: Workflow of Qsun.Qanalysis
+
+   From a circuit to its resources and complexity with ``Qsun.Qanalysis``.
+
+Example
+-------
 
 .. code:: python
 

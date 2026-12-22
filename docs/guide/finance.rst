@@ -1,7 +1,13 @@
 .. _finance-qsunqfinance:
 
-Finance (``Qsun.Qfinance``)
-===========================
+Quantum finance
+===============
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qfinance`` · :doc:`API reference </api/finance>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Qsun.ipynb>`__
+
+Option pricing, portfolio selection and risk analysis with amplitude estimation and quantum optimization, next to their classical baselines.
 
 Each application is its own sub-package. They share these modules:
 
@@ -26,6 +32,15 @@ Each application is its own sub-package. They share these modules:
 +------------------------------+----------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
 | ``Qfinance.Qcredit_risk``    | ``CreditRiskAnalysis``                                                                 | Loss of a loan portfolio under the Gaussian conditional-independence (Vasicek) model | Amplitude estimation                                                                     |
 +------------------------------+----------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------+
+
+.. figure:: ../../examples/finance_workflow.png
+   :class: workflow
+   :alt: Workflow of Qsun.Qfinance
+
+   From market data to a price or a risk with ``Qsun.Qfinance``.
+
+Example
+-------
 
 .. code:: python
 
@@ -56,7 +71,8 @@ Each application is its own sub-package. They share these modules:
                                loss_given_default=[1, 2, 1.5, 1], n_z=3)
    print(credit.expected_loss_quantum(n_count=8), credit.var_quantum(0.95, n_count=9))
 
-Notes:
+Notes
+-----
 
 - **Distribution loading.** The pricing classes load the distribution exactly, as amplitudes. ``Qstate_preparation`` builds the same states from RY and CNOT gates. The exact loader needs O(2ⁿ) gates. Efficient loaders exist for log-concave densities, trained circuits (qGAN) and matrix-product states.
 - **Linear payoff rotation.** ``european_call_circuit`` uses O(n) rotations instead of O(2ⁿ). Its bias falls like c², but an error δ in P(1) becomes an error of span·δ/c on the price. A small c therefore needs a small ε.

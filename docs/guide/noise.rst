@@ -1,7 +1,13 @@
 .. _noise-qsunqnoise:
 
-Noise (``Qsun.Qnoise``)
-=======================
+Noise and error mitigation
+==========================
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qnoise`` · :doc:`API reference </api/noise>`
+
+Model the errors of a quantum device, simulate them exactly or by sampling, and reduce their effect on the results.
 
 +------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------+
 | Module           | Main functions / classes                                                                                                                                                                   | Content                                                                                                                      |
@@ -19,8 +25,13 @@ Noise (``Qsun.Qnoise``)
 | ``Qmitigation``  | ``zero_noise_extrapolation``, ``extrapolate``                                                                                                                                              | Zero-noise extrapolation                                                                                                     |
 +------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------+
 
+Example
+-------
+
 .. code:: python
 
+   from Qsun.Qcircuit import Qubit
+   from Qsun.Qgates import H, CNOT
    from Qsun.Qmeas import pauli_string_expectation
    from Qsun.Qnoise import (NoiseModel, depolarizing, thermal_relaxation, density_matrix, run_trajectories,
                             measure_noisy, mitigate_readout, counts_to_probabilities, zero_noise_extrapolation)

@@ -1,7 +1,11 @@
 .. _circuit-compilation-qsunqcompiler:
 
-Circuit compilation (``Qsun.Qcompiler``)
-========================================
+Circuit compiler
+================
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qcompiler`` · :doc:`API reference </api/compiler>`
 
 ``compile_circuit`` takes a circuit and returns a cheaper one with the same unitary (up to a global phase), or with a unitary within a chosen error ``epsilon``. The result is compared with the input by ``Qsun.Qverify``, which does not depend on the passes. A circuit found to be different raises an error; when no method can decide (large circuits), ``result.verification`` is ``None``.
 
@@ -78,4 +82,13 @@ Default options, dense-gate costs counted as CNOTs (a Toffoli gate counts 6 CNOT
 
 The gate count and the depth can increase, because Toffoli and controlled gates are written as CNOTs and one-qubit gates: use ``level=1`` or ``objective='gates'`` to keep the native gates.
 
-References: Nam et al., npj Quantum Inf. 4, 23 (2018); Amy, Maslov, Mosca, IEEE TCAD 33, 1476 (2014); Vidal and Dawson, PRA 69, 010301 (2004); Shende, Bullock, Markov, IEEE TCAD 25, 1000 (2006); Bravyi et al., Quantum 5, 580 (2021); Li, Ding, Xie, ASPLOS 2019; Khatri et al., Quantum 3, 140 (2019).
+References
+----------
+
+- Nam et al., npj Quantum Inf. 4, 23 (2018).
+- Amy, Maslov, Mosca, IEEE TCAD 33, 1476 (2014).
+- Vidal and Dawson, PRA 69, 010301 (2004).
+- Shende, Bullock, Markov, IEEE TCAD 25, 1000 (2006).
+- Bravyi et al., Quantum 5, 580 (2021).
+- Li, Ding, Xie, ASPLOS 2019.
+- Khatri et al., Quantum 3, 140 (2019).

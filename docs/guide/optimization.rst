@@ -1,7 +1,13 @@
 .. _quantum-optimization-qsunqoptimization:
 
-Quantum optimization (``Qsun.Qoptimization``)
-=============================================
+Quantum optimization
+====================
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qoptimization`` · :doc:`API reference </api/optimization>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Optimization_Qsun.ipynb>`__
+
+Variational algorithms, quantum walks and Grover-based search for Hamiltonians and combinatorial problems (QUBO).
 
 +------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------+
 | Module                 | Main functions / classes                                                                                                                                | Content                                                                                                        |
@@ -18,6 +24,15 @@ Quantum optimization (``Qsun.Qoptimization``)
 +------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------+
 | ``Qwalk_optimization`` | ``QWOA``, ``ctqw_complete``, ``ctqw_hypercube``, ``ctqw_cycle``                                                                                         | Quantum Walk Optimization Algorithm, also for constrained problems (walk restricted to the feasible solutions) |
 +------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------+
+
+.. figure:: ../../examples/optimization_workflow.png
+   :class: workflow
+   :alt: Workflow of Qsun.Qoptimization
+
+   From a cost function to a solution with ``Qsun.Qoptimization``.
+
+Example
+-------
 
 .. code:: python
 

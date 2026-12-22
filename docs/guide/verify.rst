@@ -1,7 +1,11 @@
 .. _quantum-verification-qsunqverify:
 
-Quantum verification (``Qsun.Qverify``)
-=======================================
+Quantum verification
+====================
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qverify`` · :doc:`API reference </api/verify>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Verification_Qsun.ipynb>`__
 
 A simulator says which state a circuit produces. Verification asks whether a state, circuit, channel or algorithm **does what its specification says**. It also asks how confident we can be from a **finite number of measurements**. Every test returns a ``VerificationResult``, which holds:
 
@@ -28,6 +32,15 @@ A simulator says which state a circuit produces. Verification asks whether a sta
 +-----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------+
 | ``Qbenchmark``        | ``benchmark_methods``, ``cross_check`` (Qiskit through OpenQASM), ``report``                                                                                                                                      | Accuracy, cost, false acceptance and false rejection |
 +-----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------+
+
+.. figure:: ../../examples/verification_workflow.png
+   :class: workflow
+   :alt: Workflow of Qsun.Qverify
+
+   From a specification to a verdict with ``Qsun.Qverify``.
+
+Example
+-------
 
 .. code:: python
 
@@ -82,10 +95,19 @@ For two circuits with a gate log, ``circuit_equivalence(a, b, method='auto')`` u
 
 ``epsilon=0.01`` accepts circuits whose operator-norm distance (without the global phase) is at most 0.01 (10 qubits at most); the result also gives the diamond norm. ``zero_input=True`` compares only the output for \|0…0⟩.
 
-Notes:
+Notes
+-----
 
 - **Exact vs statistical.** An exact verdict holds within the simulator's model. A statistical verdict holds with probability at least :math:`1-\delta` for independent, identically prepared copies. Neither proves that a real device is correct.
 - **Basis inputs prove nothing.** Agreement on computational-basis inputs does not show two circuits are equal: relative phases are invisible there. Use ``'unitary'`` or ``'random'``.
 - **Use an independent reference.** Agreement of Qsun with itself proves nothing. ``cross_check`` runs the same circuit in Qiskit through OpenQASM.
 
-Further reading: Eisert et al., Nat. Rev. Phys. 2, 382 (2020); Kliesch and Roth, PRX Quantum 2, 010201 (2021); Flammia and Liu, PRL 106, 230501 (2011); Pallister, Linden, Montanaro, PRL 120, 170502 (2018); Huang, Kueng, Preskill, Nat. Phys. 16, 1050 (2020); Watrous, *The Theory of Quantum Information* (2018).
+References
+----------
+
+- Eisert et al., Nat. Rev. Phys. 2, 382 (2020).
+- Kliesch and Roth, PRX Quantum 2, 010201 (2021).
+- Flammia and Liu, PRL 106, 230501 (2011).
+- Pallister, Linden, Montanaro, PRL 120, 170502 (2018).
+- Huang, Kueng, Preskill, Nat. Phys. 16, 1050 (2020).
+- Watrous, *The Theory of Quantum Information* (2018).

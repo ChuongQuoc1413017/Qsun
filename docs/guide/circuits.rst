@@ -1,7 +1,10 @@
 Circuits, gates and measurements
 ================================
 
-New to Qsun? Open the tutorial notebook ```examples/Tutorial_Qsun.ipynb`` <examples/Tutorial_Qsun.ipynb>`__.
+A circuit is a wavefunction: every gate acts on it in place and is recorded for drawings, noise models, compilation and export. If you are new to Qsun, start with the :doc:`quickstart`.
+
+First circuit
+-------------
 
 .. code:: python
 
@@ -41,7 +44,7 @@ Circuit visualization
    fig = circuit.draw(title='my circuit')   # matplotlib figure (needs matplotlib)
    fig.savefig('circuit.png', dpi=200)
 
-::
+.. code-block:: text
 
    |Q_0> : ─────H─────●──────────×──M
                       │          │
@@ -70,6 +73,8 @@ Large circuits
    print(pauli_expectation(circuit, 0, 'Z'))
 
    circuit = Qubit(28, dtype=np.complex64)  # single precision: half the memory
+
+.. _backends:
 
 Backends: compiled kernels, threads, GPU and JAX
 ------------------------------------------------

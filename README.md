@@ -128,7 +128,10 @@ Every notebook in [`examples/`](examples) explains each step: the problem, why i
 | [`Comparison_Qsun`](examples/Comparison_Qsun.ipynb) | Qsun 2.0 vs Qsun 1.0, Qiskit Aer, PennyLane, Cirq, Qulacs |
 
 ## Documentation and tests
-- **Website.** The [documentation website](https://chuongquoc1413017.github.io/Qsun/) has a user guide for every sub-package, the API reference, performance numbers, an upgrade guide and the changelog. Build it locally with:
+- **Website.** The [documentation website](https://chuongquoc1413017.github.io/Qsun/) has a [quickstart](https://chuongquoc1413017.github.io/Qsun/guide/quickstart.html), a user guide for every sub-package, the API reference, performance numbers, an upgrade guide and the changelog. Build it locally with:
+  ```bash
+  pip install -r docs/requirements.txt
+  ```
   ```bash
   sphinx-build -b html docs docs/_build/html
   ```

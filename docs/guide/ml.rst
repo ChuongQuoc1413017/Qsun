@@ -1,7 +1,13 @@
 .. _quantum-machine-learning-qsunqml:
 
-Quantum machine learning (``Qsun.Qml``)
-=======================================
+Quantum machine learning
+========================
+
+.. rst-class:: module-line
+
+Package ``Qsun.Qml`` · :doc:`API reference </api/ml>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_ML_Qsun.ipynb>`__
+
+Quantum models for classification, regression, dimension reduction and time series, with the interface of scikit-learn.
 
 +---------------------+--------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------+
 | Module              | Main functions / classes                                                       | Content                                                                                                                                            |
@@ -19,8 +25,18 @@ Quantum machine learning (``Qsun.Qml``)
 
 All models use a scikit-learn-like interface: ``fit``, ``predict``, ``score``, and ``transform`` where it applies. Features used as rotation angles should be scaled to about [0, π] (QNN) or [0, 1] (reservoir).
 
+.. figure:: ../../examples/ml_workflow.png
+   :class: workflow
+   :alt: Workflow of Qsun.Qml
+
+   From data to a trained model with ``Qsun.Qml``.
+
+Example
+-------
+
 .. code:: python
 
+   import numpy as np
    from Qsun.Qml import QSVC, QNN, QPCA, QuantumReservoir, quantum_kernel_matrix
    from Qsun.Qencodes import ZZFeatureMap_encode
 

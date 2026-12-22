@@ -1,7 +1,11 @@
 .. _openqasm-import-and-export-qsunqqasm:
 
-OpenQASM import and export (``Qsun.Qqasm``)
-===========================================
+OpenQASM import and export
+==========================
+
+.. rst-class:: module-line
+
+Module ``Qsun.Qqasm`` · :doc:`API reference </api/core>`
 
 Qsun reads and writes **OpenQASM 2.0** (``qelib1.inc``) and **OpenQASM 3** (``stdgates.inc``). Use it to:
 
@@ -41,14 +45,16 @@ Qsun reads and writes **OpenQASM 2.0** (``qelib1.inc``) and **OpenQASM 3** (``st
    big = from_qasm(program, lazy=True)      # a lazy Qsimulator.Circuit: no 2^n amplitudes, for large programs
    print(simulate(big).chosen_method)       # stabilizer, MPS, sparse ... whichever is cheapest
 
-**Export:**
+Export
+------
 
 - ``H X Y Z S T Xsquare RX RY RZ Phase CNOT CCNOT CRX CRY CRZ CPhase SWAP CSWAP`` become standard gates.
 - ``ISWAP`` and ``SISWAP`` become gate definitions (``qsun_iswap``, ``qsun_siswap``).
 - A one-qubit ``Unitary`` becomes ``u3``, and a singly-controlled one becomes ``cu3`` (QASM 2) or ``cu`` (QASM 3), with the exact phase.
 - Other black-box gates (``Permutation``, ``Diagonal``, multi-qubit ``Unitary``, Grover oracles) have no QASM form and raise an error.
 
-**Import:**
+Import
+------
 
 - **Gates:** the ``qelib1.inc`` gates (with Qiskit's extensions such as ``rccx``, ``c3x``, ``csx``, ``cu``) and the ``stdgates.inc`` gates.
 - **Definitions:** user ``gate`` definitions are expanded.
