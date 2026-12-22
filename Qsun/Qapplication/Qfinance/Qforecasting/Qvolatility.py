@@ -25,7 +25,8 @@ def realized_volatility(returns, period=21):
 
 def simulate_volatility(n_periods=400, period=21, persistence=0.9, vol_of_vol=0.25, leverage=0.0, mean=0.04, seed=None):
     """returns of a log stochastic-volatility model: h_t = persistence h_{t-1} + vol_of_vol e_t (e_t lowered by the last
-    return of the period when leverage > 0), daily volatility = mean/sqrt(period) exp(h_t); synthetic data"""
+    return of the period when leverage > 0), daily volatility = mean/sqrt(period) exp(h_t); synthetic data
+    mean: typical (median) volatility of a period; the average is larger, because exp(h_t) is log-normal"""
     rng = np.random.default_rng(seed)
     h, last, out = 0.0, 0.0, []
     for _ in range(n_periods):

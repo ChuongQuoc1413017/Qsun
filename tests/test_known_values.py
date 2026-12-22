@@ -449,3 +449,84 @@ def test_ascii_drawing():
     text = circuit.circuit_text(style='ascii', max_width=40)
     assert text.isascii() and text.count('\n\n') > 1             # wrapped into several blocks
     assert '»' in circuit.circuit_text(max_width=40)
+
+"""
+Fifth test campaign: cost estimate of large gates, labels and lengths of the links, formulas without a test
+"""
+@pytest.mark.parametrize('kind', ['Permutation', 'Unitary'])
+def test_cost_of_a_large_gate_is_fast(kind):
+    """the method for a circuit with one 9-qubit gate is chosen at once (before: about 10 s, minutes for 10 qubits)"""
+    import time
+    circuit, rng = Circuit(9), np.random.default_rng(0)
+    for q in range(9):
+        circuit.RY(q, 0.1*q)
+    if kind == 'Permutation':
+        circuit.Permutation(range(9), rng.permutation(512))
+    else:
+        circuit.Unitary(range(9), np.linalg.qr(rng.normal(size=(512, 512)))[0])
+    start = time.perf_counter()
+    s = simulate(circuit)
+    assert time.perf_counter() - start < 3
+    assert np.allclose(s.statevector(), circuit.to_wavefunction().amplitude)
+
+def test_links_between_labels_with_the_same_text():
+    network = QuantumNetwork()
+    network.add_edge(1, '1', fidelity=0.9).add_edge('1', 'x', fidelity=0.8)
+    assert network.has_edge(1, '1') and network.has_edge('1', 1)
+    network.add_edge('1', 1, fidelity=0.7)
+    assert network.number_of_edges() == 2 and network.edge(1, '1')['fidelity'] == 0.7
+    assert network.shortest_path(1, 'x', 'fidelity') == [1, '1', 'x']
+    network.remove_edge('1', 1)
+    assert not network.has_edge(1, '1') and network.neighbors(1) == []
+
+@pytest.mark.parametrize('options', [dict(length=-1), dict(length=np.nan), dict(attenuation=-0.2), dict(p_detect=1.5),
+                                     dict(p_detect=-0.1), dict(attempt_time=0.0), dict(attempt_time=-1.0)])
+def test_invalid_links(options):
+    network = QuantumNetwork()
+    with pytest.raises(ValueError):
+        network.add_edge(0, 1, **options)
+    assert network.number_of_nodes() == 0 and network.number_of_edges() == 0
+
+def _pauli(word):
+    from Qsun.Qnetwork.Qqec import pauli_matrix
+    return pauli_matrix(word)
+
+def _exp(H, t):
+    w, V = np.linalg.eigh(H)
+    return (V*np.exp(-1j*t*w)) @ V.conj().T
+
+def test_reservoir_unitary():
+    """exp(-i tau (h sum Z_i + sum J_ij X_i X_j)) for tau different from 1"""
+    from Qsun.Qapplication.Qml import QuantumReservoir
+    rng = np.random.default_rng(4)
+    H_ = 0.3*(_pauli('ZII') + _pauli('IZI') + _pauli('IIZ')).astype(complex)
+    for word in ('XXI', 'XIX', 'IXX'):
+        H_ = H_ + rng.uniform(-1, 1)*_pauli(word)
+    assert np.allclose(QuantumReservoir(3, tau=0.7, h=0.3, seed=4).unitary, _exp(H_, 0.7))
+
+@pytest.mark.parametrize('order', [1, 2])
+def test_product_formula_step_by_step(order):
+    """Pauli strings with Y (complex phases), against the product of the dense exponentials"""
+    from Qsun.Qapplication.Qphysics.Qmany_body import time_evolution
+    H_ = [(0.3, 'XYI'), (0.5, 'ZIX'), (1.0, 'IYY')]
+    rng = np.random.default_rng(1)
+    psi = rng.normal(size=8) + 1j*rng.normal(size=8)
+    psi = psi/np.linalg.norm(psi)
+    terms = [_exp(c*_pauli(p), 0.2/order) for c, p in H_]
+    step = np.eye(8)
+    for factor in terms if order == 1 else terms + terms[::-1]:
+        step = factor @ step
+    assert np.allclose(time_evolution(H_, psi, 0.4, n_steps=2, order=order), step @ step @ psi)
+
+def test_rank_transform():
+    from Qsun.Qapplication.Qfinance.Qgenerative import rank_transform
+    assert np.allclose(rank_transform(np.array([[3.0, 1], [1, 5], [2, 9]])), np.array([[2.5, 0.5], [0.5, 1.5], [1.5, 2.5]])/3)
+
+def test_amplitude_estimation_grover_operator():
+    """Q = (2|psi><psi| - 1)(1 - 2 P_good), with eigenphases +-2 theta, a = sin^2(theta)"""
+    from Qsun.Qapplication.Qalgorithm.Qmonte_carlo import grover_operator, state_preparation_matrix
+    psi = np.sqrt([0.3, 0.2, 0.1, 0.4])
+    Q = grover_operator(state_preparation_matrix(psi), [1, 3])
+    assert np.allclose(Q, (2*np.outer(psi, psi) - np.eye(4)) @ np.diag([1, -1, 1, -1]))
+    phases = np.abs(np.angle(np.linalg.eigvals(Q)))
+    assert np.min(np.abs(phases - 2*np.arcsin(np.sqrt(0.6)))) < 1e-9

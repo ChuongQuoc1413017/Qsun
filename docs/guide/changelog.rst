@@ -28,6 +28,8 @@ Qsun 2.0.0 (December 2026)
   - ``simulate``, ``simulation_cost`` and the decision diagrams accept Grover circuits (``diffusion``), also with noise. The compiler accepts a diffusion on one qubit.
   - Clifford+T compilation is much faster for ``epsilon`` between about 5·10⁻⁴ and 2·10⁻² per gate: 0.01 s instead of several seconds for a rotation, with about 3 % more T gates.
   - ``style='ascii'`` drawings contain only ASCII characters.
+  - ``simulate`` chooses the method at once for circuits with a gate on 7 qubits or more (before: 10 s for 9 qubits, minutes for 10).
+  - ``QuantumNetwork.add_edge`` rejects negative lengths and invalid probabilities, and different nodes with the same text, such as ``1`` and ``'1'``, are no longer confused.
 
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.

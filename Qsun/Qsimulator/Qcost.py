@@ -63,8 +63,10 @@ def _analyse(entry):
         table = clifford_table(M) if k <= 4 else None
         terms = 1 if table is not None else (len(pauli_decomposition(M)[2]) if k <= 4 else 4**k)
         nonzeros = int(np.max(np.sum(np.abs(M) > 1e-12, axis=0)))
+        # Updated on Tuesday Dec 22, 2026: only for k <= 6, larger gates use the upper bound 4^min(split, k - split) (2^k
+        # decompositions of 2^k x 2^k matrices took 10 s for 9 qubits and minutes for 10)
         schmidt = {}
-        for split in range(1, k):                     # operator Schmidt rank between the first `split` qubits and the rest
+        for split in range(1, k) if k <= 6 else ():      # operator Schmidt rank: first `split` qubits | the rest
             T = M.reshape([2]*(2*k))
             for left in _subsets(k, split):
                 right = [i for i in range(k) if i not in left]

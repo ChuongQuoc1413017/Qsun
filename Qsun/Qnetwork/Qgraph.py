@@ -57,6 +57,11 @@ class QuantumNetwork:
             raise ValueError("a quantum link needs two different nodes")
         if not 0 <= fidelity <= 1:
             raise ValueError("the link fidelity must be in [0, 1]")
+        # Updated on Tuesday Dec 22, 2026: a negative length gave a success probability larger than 1
+        if not (0 <= length < np.inf and 0 <= attenuation < np.inf and 0 <= p_detect <= 1):
+            raise ValueError("length and attenuation must be >= 0, and p_detect in [0, 1]")
+        if attempt_time is not None and not attempt_time > 0:
+            raise ValueError("attempt_time must be positive")
         for node in (u, v):
             if node not in self.nodes:
                 self.add_node(node)
@@ -85,7 +90,9 @@ class QuantumNetwork:
 
     @staticmethod
     def _key(u, v):
-        return (u, v) if str(u) <= str(v) else (v, u)
+        # Updated on Tuesday Dec 22, 2026: also the type, for different nodes with the same text such as 1 and '1'
+        order = lambda node: (str(node), type(node).__name__)
+        return (u, v) if order(u) <= order(v) else (v, u)
 
     """
     queries
