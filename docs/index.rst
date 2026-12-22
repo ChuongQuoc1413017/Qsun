@@ -112,6 +112,13 @@ Why Qsun
 Explore the packages
 --------------------
 
+.. figure:: ../examples/qsun_structure.png
+   :target: _images/qsun_structure.png
+   :class: workflow
+   :alt: Structure of Qsun as overlapping circles: Performance contains Applications, which contains Tools, which contains Core
+
+   The four layers of Qsun: each one builds on the layers inside it. Click to enlarge.
+
 .. rubric:: Circuits and networks
 
 .. grid:: 1 2 3 3

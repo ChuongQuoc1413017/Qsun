@@ -24,6 +24,9 @@
 - **Circuit compiler.** `compile_circuit` returns a cheaper circuit that is equivalent, or equal within a chosen error, and checks it.
 - **Batteries included.** Thirteen sub-packages, from textbook algorithms to quantum networks and verification, with example notebooks.
 
+## Structure
+![Structure of Qsun as overlapping circles: Performance contains Applications, which contains Tools, which contains Core](examples/qsun_structure.png)
+
 | Sub-package | What it does |
 |---|---|
 | core (`Qcircuit`, `Qgates`, `Qmeas`, `Qvisual`, `Qbackend`) | 26 gates incl. `Unitary`, `Permutation`, `Diagonal`; measurements and Pauli expectations; text and matplotlib drawings; NumPy / Numba / CuPy / JAX backends |

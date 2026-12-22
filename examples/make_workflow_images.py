@@ -593,7 +593,81 @@ def physics():
                ('Qhigh_energy', ['', 'sites, links', 'Gauss law', 'Trotter', 'string, charges', 'explicit gauge field'])])
 
 
+def structure():
+    """layers of the package (13 sub-packages) as overlapping circles, in a style of its own: every layer contains the ones it
+    builds on (main direction of the imports), and a line leads to its list of sub-packages
+    Created on Wednesday Dec 23, 2026"""
+    INK, MUTED, NAVY, ORANGE_ = '#17212E', '#5B6776', '#1F3A5F', '#E07A10'
+    layers = [                                               # outside to inside: fill, text colour, line colour, title, note, list
+        ('#FCE6CC', INK, ORANGE_, 'Performance', 'measure and verify',
+         [('Qanalysis', 'gate counts, entanglement, magic, Lie algebras'), ('Qverify', 'states, circuits, channels, equivalence'),
+          ('Qdata', 'complexity of classical and quantum data')]),
+        ('#CBD9E8', INK, '#4F759B', 'Applications', 'solve problems',
+         [('Qalgorithm', 'QFT, phase estimation, Grover, Shor, HHL, QSVT'), ('Qoptimization', 'VQE, QAOA, ADAPT, QUBO, quantum walks'),
+          ('Qml', 'kernels, SVM, neural networks, PCA, reservoirs'), ('Qfinance', 'options, portfolios, risk, credit, fraud, forecasts'),
+          ('Qphysics', 'PDEs, many-body, open systems, gauge theories')]),
+        ('#4F779F', 'white', '#3E648C', 'Tools', 'simulate and compile',
+         [('Qsimulator', 'stabilizer, tensor network and noisy simulators'), ('Qcompiler', 'fewer gates, Clifford+T, mapping to a device'),
+          ('Qnoise', 'channels, noise models, error mitigation'), ('Qencodes', 'data, images and functions as states'),
+          ('Qnetwork', 'repeaters, routing, error correction, tomography')]),
+        (NAVY, 'white', NAVY, 'Core', 'build circuits',
+         [('Qcircuit', 'qubits, state vector, gate log'), ('Qgates', 'one-, two- and multi-qubit gates'),
+          ('Qmeas', 'samples and expectation values'), ('Qbackend', 'choice of the computing engine'),
+          ('Qqasm', 'OpenQASM 2 and 3'), ('Qvisual', 'circuit drawings')])]
+    W, H, right, center, bottom = 14.0, 10.3, 13.5, 4.15, 1.45
+    with plt.rc_context({'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans']}):
+        fig = plt.figure(figsize=(W, H))
+        ax = fig.add_axes([0, 0, 1, 1])
+        ax.set_xlim(0, W)
+        ax.set_ylim(0, H)
+        ax.axis('off')
+        # logo and title
+        cx, cy = 0.84, H - 0.86
+        ax.add_patch(Circle((cx, cy), 0.17, fc='none', ec=ORANGE_, lw=4.5))
+        ax.add_patch(Circle((cx, cy), 0.05, color='#F0A020', lw=0))
+        ax.plot([cx + 0.05, cx + 0.23], [cy - 0.05, cy - 0.23], color=ORANGE_, lw=4.5, solid_capstyle='round')
+        for t in np.arange(7)*np.pi/4:
+            ax.plot([cx + 0.28*np.cos(t), cx + 0.345*np.cos(t)], [cy + 0.28*np.sin(t), cy + 0.345*np.sin(t)],
+                    color='#F0A020', lw=2.8, solid_capstyle='round')
+        ax.text(1.42, cy + 0.12, 'Qsun', ha='left', va='center', fontsize=27, weight='bold', color=INK)
+        ax.text(1.42, cy - 0.25, 'Package structure', ha='left', va='center', fontsize=12.5, color=MUTED)
+        ax.text(right, cy - 0.25, '13 sub-packages  ·  each layer builds on the layers inside it', ha='right', va='center',
+                fontsize=11, color=MUTED)
+        # circles (they overlap near the bottom), then the lines, the titles and the lists
+        y_list, pitch = 8.62, 0.272
+        for k, (fill, text, line, title, note, items) in enumerate(layers):
+            r = 3.62 - 0.8*k
+            y0 = bottom + 0.09*k + r
+            ax.add_patch(Circle((center, y0), r, fc=fill, ec='white', lw=2.5, zorder=2 + k))
+            y = y0 + 0.05 if k == len(layers) - 1 else y0 + r - 0.76
+            ax.text(center, y + 0.14, title, ha='center', va='center', fontsize=16, weight='bold', color=text, zorder=10)
+            ax.text(center, y - 0.2, note, ha='center', va='center', fontsize=10, color=text, zorder=10)
+            start, x_turn = center + (0.92 if k == len(layers) - 1 else 1.3), 7.98 + 0.12*(k % 2)
+            ax.plot([start, x_turn, x_turn, 8.42], [y, y, y_list, y_list], color=line, lw=1.3, zorder=9, solid_joinstyle='round')
+            if k == len(layers) - 1:                         # white on the dark circle
+                ax.plot([start, center + np.sqrt(r**2 - (y - y0)**2)], [y, y], color='white', lw=1.3, zorder=9)
+            ax.add_patch(Circle((start, y), 0.055, fc='white', ec=line, lw=1.5, zorder=10))
+            count = 'single modules' if title == 'Core' else f'{len(items)} sub-packages'
+            ax.text(8.55, y_list, title, ha='left', va='center', fontsize=13.5, weight='bold', color=INK)
+            ax.text(right, y_list, count, ha='right', va='center', fontsize=9.6, color=MUTED)
+            ax.plot([8.55, right], [y_list - 0.2, y_list - 0.2], color=line, lw=1.6)
+            for i, (name, description) in enumerate(items):
+                y = y_list - 0.42 - i*pitch
+                ax.text(8.55, y, name, ha='left', va='center', fontsize=10.5, weight='bold', color=INK)
+                ax.text(9.85, y, description, ha='left', va='center', fontsize=9.6, color=MUTED)
+            y_list -= 0.42 + len(items)*pitch + 0.2
+        # computing engines
+        ax.add_patch(Rectangle((0.5, 0.42), right - 0.5, 0.6, fc=NAVY, ec='none'))
+        ax.text(0.72, 0.72, 'Computing engines', ha='left', va='center', fontsize=12.5, weight='bold', color='white')
+        for x, name, text, width in [(3.6, 'NumPy', 'required', 0.7), (5.75, 'Numba', 'optional, compiled', 0.7),
+                                     (8.55, 'JAX', 'optional, gradients', 0.47), (11.15, 'CuPy', 'optional, NVIDIA GPU', 0.57)]:
+            ax.text(x, 0.72, name, ha='left', va='center', fontsize=12, weight='bold', color='white')
+            ax.text(x + width, 0.715, text, ha='left', va='center', fontsize=9.6, color='#C7D3E3')
+        fig.savefig('qsun_structure.png', dpi=200, facecolor='white')
+        plt.close(fig)
+
+
 if __name__ == '__main__':
-    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, encoding, ml, ml_recent, analysis, finance, finance_recent, finance_advanced, physics, comparison, network, verification]:
+    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, encoding, ml, ml_recent, analysis, finance, finance_recent, finance_advanced, physics, comparison, network, verification, structure]:
         make()
         print('written:', make.__name__)
