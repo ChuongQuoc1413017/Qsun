@@ -18,6 +18,9 @@ Qsun 2.0.0 (December 2026)
   - ``simulate(circuit)`` uses the noise model of a circuit made with ``Qubit(n, noise=model)``, and ``Circuit.copy`` keeps it. ``Circuit.from_wavefunction(circuit)`` gives the ideal circuit.
   - Invalid inputs raise an error instead of giving ``NaN`` or a wrong value: angles that are not finite, matrices that are not unitary in ``Unitary``, readout errors outside [0, 1], bitstrings with other characters than 0 and 1, negative market parameters, and data that ``amplitude_encode`` or ``unit_encode`` cannot encode.
   - ``returns_from_prices`` accepts one asset.
+  - ``repetition_code(n, 'phase')`` corrects Z errors. Before, the decoder answered a Z error with Y, which is a logical error: 2.97% instead of 0.03% for 3 qubits with 1% of Z errors. **Results with this code must be computed again.** For the other codes only the choice between equally likely corrections changes, so results with a fixed seed can change slightly.
+  - ``density_matrix``, ``circuit_choi``, ``Circuit.to_wavefunction`` and ``from_qasm(lazy=True, noise=model)`` also use the noise model of the circuit. ``density_matrix(circuit, NoiseModel())`` gives the ideal state.
+  - ``StabilizerCode`` needs n - 1 independent stabilizers, and ``logical_error_rate`` rejects invalid probabilities.
 
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.

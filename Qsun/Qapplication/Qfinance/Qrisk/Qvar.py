@@ -37,8 +37,9 @@ class RiskAnalysis:
         self.probabilities = np.asarray(probabilities, dtype=float).reshape(-1)
         if self.values.shape != self.probabilities.shape:
             raise ValueError("there must be one probability per loss")
-        if not np.all(self.probabilities >= 0) or not 0 < self.probabilities.sum() < np.inf:
+        if not np.all(self.probabilities >= -1e-9) or not 0 < self.probabilities.sum() < np.inf:
             raise ValueError("the probabilities must be non-negative, with a positive sum")
+        self.probabilities = np.maximum(self.probabilities, 0.0)                     # rounding errors such as -1e-18
         self.probabilities = self.probabilities/self.probabilities.sum()
         self.levels = np.unique(self.values)
 

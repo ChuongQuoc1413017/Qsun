@@ -452,7 +452,8 @@ def from_qasm(source, seed=None, noise=None, lazy=False):
     circuit.qasm['measurements']). A qubit that is measured and then used again is collapsed (sampled with seed).
     noise: a Qsun.Qnoise.NoiseModel, its errors are applied after every gate (one quantum trajectory)
     lazy=True: return a Qsun.Qsimulator.Circuit (gate log only, no 2^n amplitudes), for large programs that
-               Qsun.Qsimulator.simulate runs with the stabilizer, MPS or sparse simulators (final measurements only)"""
+               Qsun.Qsimulator.simulate runs with the stabilizer, MPS or sparse simulators (final measurements only);
+               noise becomes the noise model of this circuit (Updated on Tuesday Dec 22, 2026: it was ignored)"""
     from Qsun.Qcircuit import Qubit
     from Qsun.Qmeas import collapse_one, measure_one
     from Qsun.Qgates import X
@@ -464,6 +465,7 @@ def from_qasm(source, seed=None, noise=None, lazy=False):
     if lazy:
         from Qsun.Qsimulator import Circuit
         circuit = Circuit(n)
+        circuit.noise = noise
         measured_lazy = set()
         for op in ops:
             if op[0] == 'gate':

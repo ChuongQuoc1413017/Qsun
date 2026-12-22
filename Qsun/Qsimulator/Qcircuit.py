@@ -71,9 +71,11 @@ class Circuit:
 
     def to_wavefunction(self, noise=None):
         """run the gates on a real Qsun circuit in |0...0> (Wavefunction, with its gate log)
+        noise: default the noise model of this circuit (one quantum trajectory)
         Updated on Tuesday Dec 22, 2026"""
         from Qsun.Qcircuit import Qubit
         from Qsun.Qperformance.Qverify.Qcircuit_verify import replay
+        noise = self.noise if noise is None else noise
         wavefunction = Qubit(self._n)
         for entry in self.visual:
             replay([entry], wavefunction)

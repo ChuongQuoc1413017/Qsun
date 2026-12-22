@@ -97,6 +97,9 @@ class StabilizerCode:
             raise ValueError("the logical X and Z must anticommute")
         self._sx = np.array([pauli_bits(s)[0] for s in self.stabilizers], dtype=np.uint8)
         self._sz = np.array([pauli_bits(s)[1] for s in self.stabilizers], dtype=np.uint8)
+        # Updated on Tuesday Dec 22, 2026: repeated or missing stabilizers are rejected
+        if len(self.stabilizers) != self.n - 1 or (self.n > 1 and _gf2_rank(np.hstack([self._sx, self._sz])) != self.n - 1):
+            raise ValueError("a code with one logical qubit needs n - 1 independent stabilizers")
         self._lx = pauli_bits(logical_x)
         self._lz = pauli_bits(logical_z)
         self.distance = distance
@@ -159,7 +162,9 @@ class StabilizerCode:
         return (flips_x + flips_z) > 0
 
     def _build_table(self, free=(), max_weight=None):
-        """minimum-weight correction for every syndrome; errors on the `free` qubits (erasures) cost nothing"""
+        """minimum-weight correction for every syndrome; errors on the `free` qubits (erasures) cost nothing
+        Updated on Tuesday Dec 22, 2026: errors of the same weight are tried in the order X, Z, Y. With X, Y, Z the phase-flip
+        repetition code corrected Z errors with Y, which is a logical error"""
         n, m = self.n, len(self.stabilizers)
         free = tuple(sorted(free))
         others = [q for q in range(n) if q not in free]
@@ -169,7 +174,7 @@ class StabilizerCode:
         found = np.zeros(2**m, dtype=bool)
         for w in range(0, max_weight + 1):
             for support in itertools.combinations(others, w):
-                for paulis in itertools.product('XYZ', repeat=w):
+                for paulis in itertools.product('XZY', repeat=w):
                     for free_paulis in itertools.product('IXYZ', repeat=len(free)):
                         e = ['I']*n
                         for q, p in zip(support, paulis):
@@ -199,7 +204,7 @@ class StabilizerCode:
         found = np.zeros(2**m, dtype=bool)
         for w in range(0, max_weight + 1):
             outside = [(support, paulis) for support in itertools.combinations(others, w)
-                       for paulis in itertools.product((1, 2, 3), repeat=w)]
+                       for paulis in itertools.product((1, 3, 2), repeat=w)]       # X, Z, Y
             kind = np.zeros((len(outside)*len(on_free), n), dtype=np.uint8)
             kind[:, free] = np.tile(on_free, (len(outside), 1))
             for i, (support, paulis) in enumerate(outside):
@@ -300,6 +305,11 @@ class StabilizerCode:
         shape = (n_shots, n) if any(np.ndim(v) == 2 for v in (p_x, p_y, p_z)) else (n,)
         P = np.stack([np.broadcast_to(np.asarray(v, dtype=float), shape) for v in (p_x, p_y, p_z)])      # (3, ...)
         cumulative = np.cumsum(P, axis=0)
+        # Updated on Tuesday Dec 22, 2026: invalid probabilities are rejected
+        if not (np.all(P >= 0) and np.all(cumulative[2] <= 1 + 1e-9)):
+            raise ValueError("p_x, p_y and p_z must be non-negative, with a sum of at most 1")
+        if not (np.all(np.asarray(erasure) >= 0) and np.all(np.asarray(erasure) <= 1) and 0 <= measurement_error <= 1):
+            raise ValueError("erasure and measurement_error must be between 0 and 1")
         u = rng.random((n_shots, n))
         kind = np.where(u < cumulative[0], 1, np.where(u < cumulative[1], 2, np.where(u < cumulative[2], 3, 0)))
         # Updated on Wednesday Dec 09, 2026: erasure can be one probability per qubit (heralded losses of DistributedQEC)
