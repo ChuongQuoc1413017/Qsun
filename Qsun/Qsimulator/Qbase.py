@@ -18,12 +18,17 @@ from Qsun.Qsimulator.Qgates_log import entry_matrix
 
 def bit_rows(bits, n):
     """(rows of bits as a bool array (m, n), single) for a bitstring, a list of bitstrings or an array of bits"""
+    # Updated on Tuesday Dec 22, 2026: other characters or values than 0 and 1 are rejected (they were read as 0 or 1)
+    digits = {'0': 0, '1': 1}
     if isinstance(bits, str):
-        bits = [c == '1' for c in bits]
+        bits = [digits.get(c, -1) for c in bits]
     elif len(bits) and isinstance(bits[0], str):
-        bits = [[c == '1' for c in b] for b in bits]
+        bits = [[digits.get(c, -1) for c in b] for b in bits]
     single = np.ndim(bits) == 1
-    rows = np.atleast_2d(np.asarray(bits)).astype(bool)
+    values = np.atleast_2d(np.asarray(bits))
+    rows = values.astype(bool)
+    if values.dtype != bool and not np.array_equal(values, rows):
+        raise ValueError("a basis state contains only 0 and 1")
     if rows.shape[1] != n:
         raise ValueError(f"a basis state has {n} bits")
     return rows, single

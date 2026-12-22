@@ -25,7 +25,7 @@ from Qsun.Qapplication.Qalgorithm.Qsignal_processing import qsp_phases, qsp_poly
 from Qsun.Qapplication.Qfinance.Qdistributions import lognormal_distribution
 from Qsun.Qapplication.Qfinance.Qestimation import estimate_objective
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean import black_scholes
-from Qsun.Qapplication.Qfinance.Qrisk.Qvar import RiskAnalysis
+from Qsun.Qapplication.Qfinance.Qrisk.Qvar import RiskAnalysis, check_confidence
 from Qsun.Qapplication.Qfinance.Qstate_preparation import load_distribution
 
 class DerivativePortfolioRisk:
@@ -129,11 +129,13 @@ class DerivativePortfolioRisk:
 
     def cvar(self, alpha=0.95):
         """exact CVaR on the scenarios: VaR + E[(L - VaR)^+]/(1 - alpha)"""
+        check_confidence(alpha, 1 - 1e-12)
         v = self.var(alpha)
         return float(v + self.probabilities @ np.maximum(self.losses - v, 0)/(1 - alpha))
 
     def var_quantum(self, alpha=0.95, quantum=True, **estimation):
         """bisection on the loss levels of the scenarios: smallest l with P(L > l) <= 1 - alpha"""
+        check_confidence(alpha)
         levels = np.unique(self.losses)
         middle = np.append((levels[1:] + levels[:-1])/2, levels[-1])                     # between two scenarios
         low, high, calls, steps = 0, len(levels) - 1, 0, 0
@@ -146,6 +148,7 @@ class DerivativePortfolioRisk:
 
     def cvar_quantum(self, alpha=0.95, quantum=True, **estimation):
         """VaR by bisection, then E[(L - VaR)^+] with one more polynomial"""
+        check_confidence(alpha, 1 - 1e-12)
         v = self.var_quantum(alpha, quantum, **estimation)
         excess = float(self.probabilities @ np.maximum(self.losses - v['var'], 0))/self.span
         r = self._estimate(*self._excess_polynomial(v['var']), excess, quantum, estimation)
@@ -154,6 +157,7 @@ class DerivativePortfolioRisk:
 
     def nested_monte_carlo(self, alpha=0.95, n_scenarios=1000, n_paths=100, seed=None):
         """classical baseline: every scenario is priced with n_paths simulated final prices; dict: var, cvar, pricing_calls"""
+        check_confidence(alpha)
         rng = np.random.default_rng(seed)
         S = rng.choice(self.prices, n_scenarios, p=self.probabilities)
         total = np.zeros(n_scenarios)

@@ -20,6 +20,7 @@ References: S. L. Heston, Rev. Financ. Stud. 6, 327 (1993); D. Herman et al., ar
 """
 import numpy as np
 from math import comb, factorial
+from Qsun.Qapplication.Qfinance.Qdistributions import check_positive
 from Qsun.Qapplication.Qfinance.Qestimation import cap_values, classical_expectation, quantum_expectation
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean import black_scholes, payoff
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qpath_dependent import gauss_hermite
@@ -92,6 +93,7 @@ class HestonOption:
             raise ValueError("n_qubits must be 1 or 2, with at most 18 qubits in total")
         if min(v0, kappa, theta, xi, T) <= 0 or abs(rho) > 1:
             raise ValueError("v0, kappa, theta, xi and T must be positive, and rho in [-1, 1]")
+        check_positive(S0=S0, K=K)
         self.S0, self.K, self.r, self.T, self.kind = S0, K, r, T, kind
         self.parameters = (v0, kappa, theta, xi, rho)
         dt, v = T/n_steps, np.array([float(v0)])

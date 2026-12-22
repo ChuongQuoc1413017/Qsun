@@ -24,11 +24,21 @@ def portfolio_loss_distribution(weights, mu, sigma, value=1.0, horizon=1.0, n_qu
     std = value*float(np.sqrt(w @ np.asarray(sigma) @ w*horizon))
     return normal_distribution(n_qubits, mean, std)
 
+def check_confidence(alpha, largest=1.0):
+    """confidence level in (0, 1] (or (0, 1) with largest < 1)
+    Updated on Tuesday Dec 22, 2026: var(95) instead of var(0.95) returned the smallest loss"""
+    if not 0 < alpha <= largest:
+        raise ValueError(f"alpha must be between 0 and 1 (0.95 for 95 %), not {alpha}")
+
 class RiskAnalysis:
     def __init__(self, values, probabilities):
         """values: loss of every basis state; probabilities: their probabilities (any bounded discrete loss)"""
         self.values = np.asarray(values, dtype=float).reshape(-1)
         self.probabilities = np.asarray(probabilities, dtype=float).reshape(-1)
+        if self.values.shape != self.probabilities.shape:
+            raise ValueError("there must be one probability per loss")
+        if not np.all(self.probabilities >= 0) or not 0 < self.probabilities.sum() < np.inf:
+            raise ValueError("the probabilities must be non-negative, with a positive sum")
         self.probabilities = self.probabilities/self.probabilities.sum()
         self.levels = np.unique(self.values)
 
@@ -40,6 +50,7 @@ class RiskAnalysis:
         return float(self.probabilities[self.values <= level].sum())
 
     def var(self, alpha=0.95):
+        check_confidence(alpha)
         cumulative = np.array([self.cdf(l) for l in self.levels])
         return float(self.levels[np.argmax(cumulative >= alpha - 1e-12)])
 
@@ -62,6 +73,7 @@ class RiskAnalysis:
     def var_quantum(self, alpha=0.95, n_count=7):
         """bisection over the sorted loss levels; return dict with VaR, the number of amplitude estimations
         and of oracle calls"""
+        check_confidence(alpha)
         low, high = 0, len(self.levels) - 1
         steps = 0
         while low < high:

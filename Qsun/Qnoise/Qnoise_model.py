@@ -57,6 +57,8 @@ class NoiseModel:
     def add_readout_error(self, p01, p10=None, qubits=None):
         """measurement error: read 1 instead of 0 with probability p01, 0 instead of 1 with p10 (default p10 = p01)"""
         p10 = p01 if p10 is None else p10
+        if not (0 <= p01 <= 1 and 0 <= p10 <= 1):
+            raise ValueError("readout errors are probabilities between 0 and 1")
         for q in (qubits if qubits is not None else [None]):
             self.readout[q] = (float(p01), float(p10))
         return self

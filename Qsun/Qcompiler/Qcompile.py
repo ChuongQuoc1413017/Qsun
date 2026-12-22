@@ -10,6 +10,7 @@ compile_circuit: a cheaper circuit with the same unitary (up to a global phase),
     the device imposes more gates). The passes are repeated until nothing changes.
     objective   'two_qubit' (CNOT-equivalent count), 't_count' (arbitrary rotations, then T gates), 'depth', 'gates'
     basis       None (any Qsun gate), 'cx', 'cz', 'zyz' (CNOT, RZ, RY) or 'clifford+t' (needs epsilon > 0)
+                (Updated on Tuesday Dec 22, 2026: SWAP gates could be left in 'cx' and 'clifford+t')
     coupling_map: edges of the device: SWAPs are inserted (Qmapping) and `layout` tells where the qubits start and end
     epsilon     : total operator-norm error allowed; the result carries the rigorous bound `error_bound`
     zero_input  : the circuit always starts in |0...0>, which allows more simplifications
@@ -80,8 +81,20 @@ class CompilationResult:
         return f"CompilationResult(cx {self.before['cx']} -> {self.after['cx']}, gates {self.before['gates']} -> " \
                f"{self.after['gates']}, depth {self.before['depth']} -> {self.after['depth']})"
 
-def _optimize(log, n, objective, level, history, label='', connected=False, zero_input=False, max_rounds=10):
-    """repeat the exact passes; connected: keep only the passes that use the same pairs of qubits"""
+def _expand_swaps(log):
+    """every SWAP gate as three CNOTs"""
+    out = []
+    for entry in log:
+        if entry[2:3] == ['SWAP']:
+            a, b = entry[:2]
+            out += [[a, b, 'CX'], [b, a, 'CX'], [a, b, 'CX']]
+        else:
+            out.append(entry)
+    return out
+
+def _optimize(log, n, objective, level, history, label='', connected=False, zero_input=False, max_rounds=10, swaps=True):
+    """repeat the exact passes; connected: keep only the passes that use the same pairs of qubits;
+    swaps=False: SWAP gates are not in the gate set (the Clifford pass writes them)"""
     keys = OBJECTIVES[objective]
     cost = lambda m: tuple(m[k] for k in keys)
     best = log
@@ -90,7 +103,8 @@ def _optimize(log, n, objective, level, history, label='', connected=False, zero
     if zero_input:
         passes.insert(0, ('simplify_zero_input', lambda l: simplify_zero_input(l, n)))
     if level >= 2 and not connected:
-        passes.append(('resynthesize_clifford', lambda l: resynthesize_clifford(l, n, cost)))
+        clifford = lambda l: resynthesize_clifford(l, n, cost)
+        passes.append(('resynthesize_clifford', clifford if swaps else lambda l: _expand_swaps(clifford(l))))
     if level >= 2:
         passes.append(('resynthesize_blocks', lambda l: resynthesize_blocks(l, objective)))
     passes += [('fuse_one_qubit', fuse_one_qubit), ('cancel_gates', cancel_gates)]
@@ -149,7 +163,7 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
     fixed = basis is not None or coupling_map is not None          # the gate set is imposed
     if level >= 2 or fixed:
         try:
-            candidates = [_optimize(decompose(l), n, objective, level, history, 'cx: ', zero_input=zero_input)
+            candidates = [_optimize(decompose(l), n, objective, level, history, 'cx: ', zero_input=zero_input, swaps=not fixed)
                           for l in ((original, log) if log != original else (log,))]
         except ValueError:                         # a large black box
             if fixed:
@@ -159,7 +173,8 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
     if level == 3 and 2 <= n <= 3:
         from Qsun.Qperformance.Qverify import circuit_unitary
         U = circuit_unitary(Circuit.from_log(n, log))
-        new = _optimize(unitary_circuit(U, range(n)), n, objective, level, history, 'unitary: ', zero_input=zero_input)
+        new = _optimize(unitary_circuit(U, range(n)), n, objective, level, history, 'unitary: ', zero_input=zero_input,
+                        swaps=not fixed)
         log = min((log, new), key=cost)
     if epsilon > 0 and basis != 'clifford+t':
         new, error = drop_small_gates(log, epsilon)
@@ -171,7 +186,7 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
             if cost(new) <= cost(log):
                 log, bound = new, bound + error
                 history.append(('approximate_blocks', circuit_metrics(log)))
-        log = _optimize(log, n, objective, level, history, zero_input=zero_input)
+        log = _optimize(log, n, objective, level, history, zero_input=zero_input, swaps=not fixed)
     first = final = None
     size = n
     if coupling_map is not None:

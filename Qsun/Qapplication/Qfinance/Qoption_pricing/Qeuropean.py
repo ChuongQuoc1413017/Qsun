@@ -14,7 +14,7 @@ References: P. Rebentrost, B. Gupt, T. R. Bromley, Phys. Rev. A 98, 022321 (2018
 """
 import numpy as np
 from statistics import NormalDist
-from Qsun.Qapplication.Qfinance.Qdistributions import lognormal_distribution
+from Qsun.Qapplication.Qfinance.Qdistributions import check_positive, lognormal_distribution
 from Qsun.Qapplication.Qfinance.Qestimation import quantum_expectation, classical_expectation, estimate_objective
 from Qsun.Qapplication.Qfinance.Qstate_preparation import european_call_circuit
 
@@ -30,6 +30,7 @@ def payoff(prices, strike, kind='call'):
 
 def black_scholes(S0, K, r, sigma, T, kind='call'):
     """closed-form Black-Scholes price"""
+    check_positive(S0=S0, K=K, sigma=sigma, T=T)
     N = NormalDist().cdf
     d1 = (np.log(S0/K) + (r + sigma**2/2)*T)/(sigma*np.sqrt(T))
     d2 = d1 - sigma*np.sqrt(T)

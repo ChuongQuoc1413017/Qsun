@@ -15,6 +15,7 @@ References: N. Stamatopoulos et al., Quantum 4, 291 (2020); N. Guseynov et al., 
 """
 import numpy as np
 from statistics import NormalDist
+from Qsun.Qapplication.Qfinance.Qdistributions import check_positive
 from Qsun.Qapplication.Qfinance.Qestimation import cap_values, classical_expectation, quantum_expectation
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean import black_scholes
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qpath_dependent import gauss_hermite
@@ -26,6 +27,7 @@ class MultiAssetOption:
         """S0, sigma: one value per asset; correlation: number (same for all pairs) or matrix; weights: default 1/d;
         option: 'call' or 'put'"""
         self.S0, self.sigma = np.asarray(S0, dtype=float), np.asarray(sigma, dtype=float)
+        check_positive(S0=S0, sigma=sigma, T=T)
         d = len(self.S0)
         C = np.asarray(correlation, dtype=float)
         C = C if C.ndim == 2 else np.full((d, d), float(C)) + (1 - float(C))*np.eye(d)

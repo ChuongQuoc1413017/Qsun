@@ -22,6 +22,7 @@ The second command runs the tests that do not choose a backend themselves on the
 - every verification method of ``Qverify``;
 - every simulator of ``Qsimulator`` against the dense state vector or density matrix;
 - every pass of ``Qcompiler`` against the dense unitary, and every equivalence method on equal and on different circuits;
-- known answers of ``Qalgorithm``, ``Qoptimization``, ``Qml``, ``Qnoise``, ``Qanalysis``, ``Qfinance``, ``Qphysics``, ``Qdata`` and ``Qsimulator``, and regression tests for fixed bugs.
+- known answers of ``Qalgorithm``, ``Qoptimization``, ``Qml``, ``Qnoise``, ``Qanalysis``, ``Qfinance``, ``Qphysics``, ``Qdata`` and ``Qsimulator``, and regression tests for fixed bugs;
+- that invalid inputs raise an error (``tests/test_input_checks.py``).
 
 The GitHub workflow ``.github/workflows/tests.yml`` runs them on every push.

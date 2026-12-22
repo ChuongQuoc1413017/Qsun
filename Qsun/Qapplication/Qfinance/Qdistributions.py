@@ -16,6 +16,12 @@ from statistics import NormalDist
 
 _N = NormalDist()
 
+def check_positive(**values):
+    """market parameters that must be positive (they gave NaN prices). Updated on Tuesday Dec 22, 2026"""
+    for name, value in values.items():
+        if not np.all(np.asarray(value, dtype=float) > 0):
+            raise ValueError(f"{name} must be positive, not {value}")
+
 def _interval_masses(grid, cdf):
     """probability of the cell around every grid point (cells split at the midpoints)"""
     edges = np.concatenate([[-np.inf], (grid[1:] + grid[:-1])/2, [np.inf]])
@@ -32,6 +38,7 @@ def normal_distribution(n_qubits, mu=0.0, sigma=1.0, bounds=None):
 def lognormal_distribution(n_qubits, S0, r, sigma, T, bounds=None, n_std=3):
     """(price grid, probabilities) of S_T under the risk-neutral Black-Scholes model
     grid on mean +- n_std standard deviations of S_T (wider grid: smaller truncation error, coarser cells)"""
+    check_positive(S0=S0, sigma=sigma, T=T)
     m = np.log(S0) + (r - sigma**2/2)*T
     s = sigma*np.sqrt(T)
     mean = np.exp(m + s**2/2)

@@ -10,6 +10,15 @@ Qsun 2.0.0 (December 2026)
 - New sub-package ``Qsun.Qcompiler`` (``compile_circuit``): commutation-aware cancellation, phase folding, KAK resynthesis of two-qubit blocks, Clifford resynthesis, quantum Shannon decomposition, Clifford+T approximation, variational compilation, and SABRE mapping to a coupling graph.
 - New simulators in ``Qsun.Qsimulator``: tensor network, decision diagram, Feynman, Schrödinger–Feynman, Pauli propagation, matchgate and reversible, and for noisy circuits density matrix, low rank, Pauli frames and trajectories. ``simulate`` has the new arguments ``task``, ``noise`` and ``optimize``. New ``Circuit.inverse()`` and ``Circuit.to_wavefunction()``.
 - ``Qverify.circuit_equivalence`` has the new methods ``'auto'``, ``'stabilizer'``, ``'path_sum'``, ``'decision_diagram'`` and ``'rewriting'`` for larger circuits, and the arguments ``epsilon`` (approximate equivalence) and ``zero_input``. ``circuit_unitary`` applies a gate log to all the columns at once.
+- Fixes from a new test campaign:
+
+  - ``YZ_CX_encode``, ``HZY_CZ_encode``, ``Chebyshev_encode`` and ``ParamZFeatureMap_encode`` without ``params`` use the same parameters at every call. Before, every sample got other random parameters, so quantum kernels with these encodings were wrong. **Results obtained this way must be computed again.** Pass ``params`` to choose the angles.
+  - ``compile_circuit`` with ``basis='cx'`` or ``'clifford+t'`` no longer leaves SWAP gates.
+  - The confidence level of VaR and CVaR must be between 0 and 1. Before, ``var(95)`` returned the smallest loss.
+  - ``simulate(circuit)`` uses the noise model of a circuit made with ``Qubit(n, noise=model)``, and ``Circuit.copy`` keeps it. ``Circuit.from_wavefunction(circuit)`` gives the ideal circuit.
+  - Invalid inputs raise an error instead of giving ``NaN`` or a wrong value: angles that are not finite, matrices that are not unitary in ``Unitary``, readout errors outside [0, 1], bitstrings with other characters than 0 and 1, negative market parameters, and data that ``amplitude_encode`` or ``unit_encode`` cannot encode.
+  - ``returns_from_prices`` accepts one asset.
+
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.
 - Compiler: Clifford+T approximation with the Ross–Selinger algorithm (42 T gates instead of about 500 for a Z rotation at 10⁻⁴, in about 10 ms), ``absorb_swaps=True``, and gates with several controls without extra qubits.

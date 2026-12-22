@@ -20,6 +20,7 @@ References: N. Guseynov et al., arXiv:2511.04942 (2025) (local volatility, forwa
             N. Guseynov et al., arXiv:2605.26610 (2026) (several assets, Heston)
 """
 import numpy as np
+from Qsun.Qapplication.Qfinance.Qdistributions import check_positive
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean import black_scholes, payoff
 
 def _expm(A):
@@ -47,6 +48,7 @@ class SchrodingerisedOption:
     def __init__(self, S0, K, r, sigma, T, kind='call', n_qubits=6, n_std=5, xi_step=0.1):
         """sigma: constant volatility or a function sigma(S) (local volatility); n_qubits: log-price register;
         xi_step: grid step of the auxiliary variable (its number of qubits follows from the fastest mode)"""
+        check_positive(S0=S0, K=K, sigma=sigma(S0) if callable(sigma) else sigma, T=T)
         self.S0, self.K, self.r, self.sigma, self.T, self.kind = S0, K, r, sigma, T, kind
         self.n_qubits, self.xi_step = n_qubits, xi_step
         N = 2**n_qubits

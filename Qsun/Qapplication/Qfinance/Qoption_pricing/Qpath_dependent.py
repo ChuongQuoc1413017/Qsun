@@ -20,6 +20,7 @@ References: N. Stamatopoulos et al., Quantum 4, 291 (2020) (path-dependent optio
 """
 import numpy as np
 from statistics import NormalDist
+from Qsun.Qapplication.Qfinance.Qdistributions import check_positive
 from Qsun.Qapplication.Qfinance.Qestimation import classical_expectation, quantum_expectation
 
 def gauss_hermite(n_qubits):
@@ -29,6 +30,7 @@ def gauss_hermite(n_qubits):
 
 def price_paths(S0, r, sigma, T, n_steps, n_qubits):
     """(paths, probabilities): prices at the n_steps dates (rows = the 2^(n_steps n_qubits) paths, first date first)"""
+    check_positive(S0=S0, sigma=sigma, T=T)
     if n_steps*n_qubits > 16:
         raise ValueError("at most 16 qubits for the paths (n_steps * n_qubits)")
     z, w = gauss_hermite(n_qubits)

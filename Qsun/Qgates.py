@@ -31,28 +31,52 @@ def _check_angle(phi):
     if Qbackend._STATE['name'] != 'jax' and Qbackend.is_tracer(phi):
         raise TypeError(_TRACED_MESSAGE)
 
+def _finite(phi):
+    """a rotation angle must be finite (NaN silently destroyed the state). Updated on Tuesday Dec 22, 2026"""
+    if phi - phi != 0:
+        raise ValueError("the angle of a gate must be finite")
+    return phi
+
+@lru_cache(maxsize=32)
+def _probe(size):
+    rng = np.random.default_rng(0)
+    v = rng.normal(size=size) + 1j*rng.normal(size=size)
+    return v/np.linalg.norm(v)
+
+def _check_unitary(matrix, k):
+    """shape, and U^dagger (U v) = v for a fixed random vector v: O(4^k) operations; entries rounded to 4 digits are accepted
+    Updated on Tuesday Dec 22, 2026"""
+    if matrix.shape != (2**k, 2**k):
+        raise TypeError("The matrix must have the shape (2**len(targets), 2**len(targets))")
+    if Qbackend.is_tracer(matrix):
+        return
+    M, v = np.asarray(matrix), _probe(2**k)
+    if not np.abs((M @ v).conj() @ M - v.conj()).max() < 1e-3:
+        raise ValueError("The matrix must be unitary")
+
 def _cos_sin(phi):
     """cos(phi/2), sin(phi/2) with cmath, or with jax.numpy when phi is a JAX tracer
     Updated on Wednesday Dec 09, 2026: a concrete (not traced) JAX angle is used as a Python number: the NumPy kernels
     update the state in place, and an in-place product with a JAX scalar silently built a new array instead"""
     if Qbackend.is_jax(phi):
         if not Qbackend.is_tracer(phi):
-            phi = phi.item()
+            phi = _finite(phi.item())
             return cmath.cos(phi/2), cmath.sin(phi/2)
         _check_angle(phi)
         import jax.numpy as jnp
         return jnp.cos(phi/2), jnp.sin(phi/2)
+    _finite(phi)
     return cmath.cos(phi/2), cmath.sin(phi/2)
 
 def _exp_i(phi):
     """exp(1j*phi) with cmath, or with jax.numpy when phi is a JAX tracer (a concrete JAX angle as a Python number)"""
     if Qbackend.is_jax(phi):
         if not Qbackend.is_tracer(phi):
-            return cmath.exp(1j*phi.item())
+            return cmath.exp(1j*_finite(phi.item()))
         _check_angle(phi)
         import jax.numpy as jnp
         return jnp.exp(1j*phi)
-    return cmath.exp(1j*phi)
+    return cmath.exp(1j*_finite(phi))
 
 def _check_traced(wavefunction, values):
     """traced gate parameters (jax.grad / jax.jit / jax.vmap) need a JAX state vector: NumPy kernels would turn them
@@ -520,8 +544,7 @@ def Unitary(wavefunction, targets, matrix, controls=[]):
     only on the basis states where every control qubit is |1>"""
     targets = list(targets)
     matrix = matrix if Qbackend.is_jax(matrix) else np.asarray(matrix)
-    if matrix.shape != (2**len(targets), 2**len(targets)):
-        raise TypeError("The matrix must have the shape (2**len(targets), 2**len(targets))")
+    _check_unitary(matrix, len(targets))
     _matrix_on(wavefunction, targets, matrix, controls)
     _record(wavefunction, list(controls) + targets + ['U', {'controls': len(list(controls)), 'matrix': matrix}])
 
@@ -605,6 +628,15 @@ def _lazy_checked(entry, qubit_num):
     _check(qubit_num, *qubits)
     if len(set(qubits)) != len(qubits):
         raise TypeError("Control qubit and target qubit must be distinct")
+    data = entry[k + 1] if len(entry) > k + 1 else None
+    if isinstance(data, dict):                   # the same checks as the gates on a state vector
+        size = k - data['controls']
+        if 'matrix' in data:
+            _check_unitary(data['matrix'], size)
+        elif not np.array_equal(np.sort(data['permutation']), np.arange(2**size)):
+            raise TypeError("permutation must be a permutation of range(2**len(targets))")
+    elif data is not None and not Qbackend.is_tracer(data):
+        _finite(data)
     return entry
 
 def _lazy(gate):

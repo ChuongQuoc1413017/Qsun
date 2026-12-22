@@ -32,8 +32,9 @@ def random_market(n_assets, seed=None):
 def returns_from_prices(prices, periods_per_year=252):
     """annualized mean returns and covariance from a price history (rows = time, columns = assets)"""
     prices = np.asarray(prices, dtype=float)
+    prices = prices[:, None] if prices.ndim == 1 else prices                       # one asset
     r = prices[1:]/prices[:-1] - 1
-    return r.mean(axis=0)*periods_per_year, np.cov(r, rowvar=False)*periods_per_year
+    return r.mean(axis=0)*periods_per_year, np.atleast_2d(np.cov(r, rowvar=False))*periods_per_year
 
 def markowitz_qubo(mu, sigma, risk_factor, budget, penalty=None):
     """QUBO matrix Q and offset of  q x^T Sigma x - mu^T x + lambda (sum x - B)^2"""

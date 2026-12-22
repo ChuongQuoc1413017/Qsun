@@ -24,7 +24,7 @@ from statistics import NormalDist
 from Qsun.Qcircuit import Qubit
 from Qsun.Qgates import CNOT, CRX, H, RX, RZ, Unitary, X
 from Qsun.Qapplication.Qalgorithm.Qsignal_processing import qsp_phases, qsp_polynomial
-from Qsun.Qapplication.Qfinance.Qdistributions import _interval_masses
+from Qsun.Qapplication.Qfinance.Qdistributions import check_positive, _interval_masses
 from Qsun.Qapplication.Qfinance.Qestimation import estimate_objective
 from Qsun.Qapplication.Qfinance.Qstate_preparation import comparator, load_distribution
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean import black_scholes
@@ -53,6 +53,7 @@ class QSPOption:
     def __init__(self, S0, K, r, sigma, T, n_qubits=5, degree=12, n_std=4):
         """European call; n_qubits: log-price register (n_qubits + 4 qubits in total), degree: even QSP degree,
         n_std: the grid covers the mean of ln S_T +- n_std standard deviations"""
+        check_positive(S0=S0, K=K, sigma=sigma, T=T)
         self.S0, self.K, self.r, self.sigma, self.T = S0, K, r, sigma, T
         self.n_qubits, self.degree = n_qubits, degree
         mean, std = np.log(S0) + (r - sigma**2/2)*T, sigma*np.sqrt(T)

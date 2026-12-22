@@ -103,6 +103,8 @@ Tasks, noise and compilation
    noisy = simulate(c, noise=model)     # every gate is followed by its errors
    print(noisy.chosen_method, noisy.expectation('Z'*300))
 
+A circuit made with ``Qubit(n, noise=model)`` is simulated with its own noise model. ``simulate(Circuit.from_wavefunction(circuit))`` runs only its gates, without noise.
+
 With ``task=None`` only the methods that give every output are compared. With a noise model these simulators are used:
 
 +-----------------------+-------------------------------+--------------------------------------------------------------------------+

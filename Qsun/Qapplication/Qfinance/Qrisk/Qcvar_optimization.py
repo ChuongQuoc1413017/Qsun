@@ -18,7 +18,7 @@ References: V. Skarlatos and N. Konofaos, arXiv:2510.04736 (2025);
 """
 import numpy as np
 from Qsun.Qapplication.Qfinance.Qestimation import quantum_expectation
-from Qsun.Qapplication.Qfinance.Qrisk.Qvar import RiskAnalysis
+from Qsun.Qapplication.Qfinance.Qrisk.Qvar import RiskAnalysis, check_confidence
 
 def project_simplex(w):
     """closest point of {w >= 0, sum w = 1}"""
@@ -29,6 +29,7 @@ def project_simplex(w):
 
 def discrete_cvar(losses, probabilities, alpha=0.95):
     """min_z z + E[(L - z)^+]/(1 - alpha) of a discrete distribution (coherent also when VaR has a probability mass)"""
+    check_confidence(alpha, 1 - 1e-12)
     order = np.argsort(losses)[::-1]
     p = np.asarray(probabilities, dtype=float)[order]/np.sum(probabilities)
     before = np.cumsum(p) - p

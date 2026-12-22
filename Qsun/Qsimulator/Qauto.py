@@ -93,13 +93,16 @@ def simulate(circuit, method='auto', max_memory=8*2**30, max_bond=256, cutoff=1e
     MPS); returns the simulator, with .chosen_method and .cost
     task    : None (any output) or what is needed: 'amplitude', 'probability', 'sample', 'expectation'
               (more methods can then be chosen, e.g. tensor networks for one amplitude of a shallow circuit)
-    noise   : a Qsun.Qnoise.NoiseModel, its errors act after every gate
+    noise   : a Qsun.Qnoise.NoiseModel, its errors act after every gate (default: circuit.noise, the model of a circuit made
+              with Qubit(n, noise=model); Circuit.from_wavefunction(circuit) keeps only the gates, without the noise)
     optimize: first replace the circuit by one with fewer gates and the same output state (Qsun.Qcompiler, up to a
               global phase; the native gates are kept)
     options : arguments of the simulator class, e.g. threshold=1e-6 for 'pauli_propagation'"""
     if task is not None and task not in ('amplitude', 'probability', 'sample', 'expectation'):
         raise ValueError("task must be None, 'amplitude', 'probability', 'sample' or 'expectation'")
     n = circuit.qubit_num
+    # Updated on Tuesday Dec 22, 2026: the noise model of the circuit was ignored
+    noise = getattr(circuit, 'noise', None) if noise is None else noise
     if noise is not None:
         if optimize:
             raise ValueError("optimize=True changes the gates, so the noise would act on another circuit: compile it first")

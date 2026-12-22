@@ -39,7 +39,7 @@ class Circuit:
 
     @classmethod
     def from_wavefunction(cls, wavefunction):
-        """a lazy copy of the gate log of a Qsun circuit (assumed to start from |0...0>)"""
+        """a lazy copy of the gate log of a Qsun circuit (assumed to start from |0...0>), without its noise model"""
         circuit = cls(wavefunction.qubit_num)
         circuit.visual = list(wavefunction.visual)
         return circuit
@@ -51,7 +51,11 @@ class Circuit:
         return circuit
 
     def copy(self):
-        return Circuit.from_log(self._n, self.visual)
+        """an independent copy (same noise model)
+        Updated on Tuesday Dec 22, 2026: the noise model was dropped"""
+        circuit = Circuit.from_log(self._n, self.visual)
+        circuit.noise = self.noise
+        return circuit
 
     def __len__(self):
         return len(self.visual)

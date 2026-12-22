@@ -28,13 +28,19 @@ def _xp(sample):
         return jnp
     return np
 
+def _default_parameters(size, high):
+    """parameters used when params is None: random angles in [0, high], but the same ones at every call
+    Updated on Tuesday Dec 22, 2026: they were drawn again at every call, so each sample of a quantum kernel was encoded
+    by a different circuit (K(x, x) was not 1)"""
+    return np.random.default_rng(0).uniform(0, high, size)
+
 def amplitude_encode(sample):
     '''Encode the who datapoint into the amplitude to qubits'''
     # Updated on Friday Dec 04, 2026: lists and complex samples are accepted (the norm is sqrt(sum |x|^2))
     sample = _array(sample)
     norm = _xp(sample).linalg.norm(sample)
-    if sample.ndim != 1 or len(sample) == 0 or (not Qbackend.is_tracer(norm) and norm == 0):
-        raise ValueError("amplitude_encode needs a non-zero 1D sample")
+    if sample.ndim != 1 or len(sample) == 0 or (not Qbackend.is_tracer(norm) and not 0 < norm < np.inf):
+        raise ValueError("amplitude_encode needs a finite non-zero 1D sample")
     qubit_num = int(math.ceil(np.log2(len(sample))))
     circuit_initial = Qubit(qubit_num)
     amplitude = circuit_initial.amplitude
@@ -70,7 +76,13 @@ def dense_encode(sample):
 
 def unit_encode(sample):
     '''Encode each feature into one qubit's amplitude by using the square root function'''
+    # Updated on Tuesday Dec 22, 2026: features outside [0, 1] are rejected (they gave NaN amplitudes)
     xp = _xp(sample)
+    if not any(Qbackend.is_tracer(x) for x in [sample, *sample]):
+        sample = xp.asarray(sample)
+        if not bool(xp.all((sample > -1e-9) & (sample < 1 + 1e-9))):
+            raise ValueError("unit_encode needs features between 0 and 1")
+        sample = xp.clip(sample, 0, 1)
     circuit_initial = Qubit(len(sample))
     ampli_vec = xp.array([xp.sqrt(sample[0]), xp.sqrt(1-sample[0])])
     for i in range(1, len(sample)):
@@ -105,7 +117,7 @@ def YZ_CX_encode(sample, params=None, n_layers=2):
     n_qubit = len(sample)
     expected_params = n_qubit * 2 * n_layers    
     if params is None:
-        params = np.random.uniform(0, 2*np.pi, size=expected_params)
+        params = _default_parameters(expected_params, 2*np.pi)
     else:
         params = _array(params)
         if len(params) != expected_params:
@@ -165,7 +177,7 @@ def HZY_CZ_encode(sample, params=None, n_layers=2, closed=True):
         params_per_layer += n_qubit if closed else (n_qubit - 1)
     total_params = params_per_layer * n_layers
     if params is None:
-        params = np.random.rand(total_params)
+        params = _default_parameters(total_params, 1)
     else:
         params = _array(params, dtype=float)
         if len(params) < total_params:
@@ -195,7 +207,7 @@ def Chebyshev_encode(sample, params=None, n_layers=2):
     total_num_params = (
         n_qubit + n_layers * (n_qubit + crz_params_per_layer) + n_qubit)
     if params is None:
-        params = np.random.uniform(0, np.pi, size=total_num_params)
+        params = _default_parameters(total_num_params, np.pi)
     else: 
         params = _array(params, dtype=float)
     idx = 0
@@ -229,7 +241,7 @@ def ParamZFeatureMap_encode(sample, params=None, n_layers=2):
     circuit_initial = Qubit(n_qubit)
     num_params = n_layers * n_qubit
     if params is None:
-        params = np.random.uniform(0, np.pi, size=num_params)
+        params = _default_parameters(num_params, np.pi)
     else: 
         params = _array(params, dtype=float)
     idx = 0
