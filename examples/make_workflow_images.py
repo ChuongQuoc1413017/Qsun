@@ -365,6 +365,21 @@ def optimization():
                ('GAS', ['QUBO', 'oracle C(x) < y', 'Grover iterations', 'sample x', 'y ← C(x) if better', 'minimum']),
                ('Anneal', ['QUBO', 'C(x) + mixer ΣX', 'H(s) = (1-s)Hx + sC', 'probabilities', '(fixed schedule)', 'ground state of C'])])
 
+def optimization_recent():
+    flow('optimization_recent_workflow.png', 'Workflow: ansätze and mixers of Qsun.Qapplication.Qoptimization',
+         [('1. Problem', icon_graph, 'spins, electrons,\nQUBO, constraints'),
+          ('2. Structure', icon_matrix, 'symmetry, terms of H,\nfeasible set'),
+          ('3. Circuit', icon_circuit, 'ansatz of VQE or\nmixer of QAOA'),
+          ('4. Gradient', icon_symbol, 'exact (adjoint),\nmetric, pool'),
+          ('5. Update', icon_cycle, 'any optimizer, or\none more operator'),
+          ('6. Compare', icon_balance, 'exact value or\nclassical search')],
+         loop=(4, 2, 'repeat until converged'),
+         rows_title='How each family fills the steps:',
+         rows=[('VQE', ['spin chain', 'symmetry, terms', 'HVA, UCCSD, brickwork', 'adjoint', 'BFGS, Rotosolve ...', 'diagonalization']),
+               ('ADAPT', ['H2, Hubbard', 'excitations', 'grows step by step', 'pool derivatives', 'add, then BFGS', 'exact energy']),
+               ('Mixers', ['choose k of n', 'feasible set', 'XY, Grover, blocks', 'finite differences', 'Adam', 'enumeration']),
+               ('Encoding', ['Max-Cut', 'signs of ⟨XX⟩ ...', 'brickwork, 6 qubits', 'adjoint', 'BFGS + search', 'local search'])])
+
 def ml():
     flow('ml_workflow.png', 'Workflow: quantum machine learning with Qsun.Qapplication.Qml',
          [('1. Data', icon_scatter, 'samples x,\nlabels / targets y'),
@@ -379,6 +394,20 @@ def ml():
                ('QNN', ['circle, sin(x)', 'RY(x), re-uploading', 'trainable RY-RZ + CNOT', '⟨Z₀⟩', 'parameter shift + Adam', 'classifier / regressor']),
                ('QPCA', ['covariance ρ', 'purification of ρ', 'QPE of exp(2πiτρ)', 'eigenvalue peaks', 'eigenvector of peak', 'components']),
                ('QRC', ['time series s(t)', 'reset qubit 0 to s(t)', 'fixed random U', '⟨Zᵢ⟩, ⟨ZᵢZⱼ⟩', 'ridge readout', 'forecast'])])
+
+def ml_recent():
+    flow('ml_recent_workflow.png', 'Workflow: recent models of Qsun.Qapplication.Qml',
+         [('1. Data', icon_scatter, 'vectors, states,\ngraphs, bitstrings'),
+          ('2. Structure', icon_spec, 'locality, symmetry,\ncorrelations'),
+          ('3. Model', icon_circuit, 'kernel, QCNN,\nequivariant, IQP'),
+          ('4. Read out', icon_meter, 'reduced states, <Z>,\nsamples'),
+          ('5. Train', icon_cycle, 'alignment, exact\ngradients, MMD'),
+          ('6. Compare', icon_balance, 'simple classical\nbaseline')],
+         rows_title='How each model fills the steps:',
+         rows=[('Kernels', ['vectors', 'one-qubit states', 'projected, trainable', '<X>, <Y>, <Z>', 'alignment, SVM', 'Gaussian kernel']),
+               ('QCNN', ['ground states', 'translations', 'convolution, pooling', '<Z> of one qubit', 'BFGS', 'threshold on <X>']),
+               ('Graphs', ['graphs', 'permutations', '4 angles per layer', 'invariant means', 'BFGS', 'spectrum']),
+               ('Generative', ['bitstrings', 'pairs of bits', 'IQP circuit', 'samples', 'MMD, no quantum state', 'independent bits'])])
 
 def analysis():
     flow('analysis_workflow.png', 'Workflow: analyzing quantum algorithms with Qsun.Qperformance.Qanalysis',
@@ -494,6 +523,6 @@ def verification():
 
 
 if __name__ == '__main__':
-    for make in [tutorial, vqe, algorithms, optimization, ml, analysis, finance, finance_recent, comparison, network, verification]:
+    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, ml, ml_recent, analysis, finance, finance_recent, comparison, network, verification]:
         make()
         print('written:', make.__name__)

@@ -43,12 +43,26 @@ Algorithms and applications
 
       VQE, Max-Cut with QAOA, portfolio selection with QWOA, Grover Adaptive Search and quantum annealing.
 
+   .. grid-item-card:: Ansätze and mixers
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Optimization_Recent_Qsun.ipynb
+      :img-top: ../../examples/optimization_recent_workflow.png
+      :img-alt: Workflow of the notebook Quantum_Optimization_Recent_Qsun
+
+      Ansätze of VQE, ADAPT-VQE, optimizers, mixers for constraints, variants of QAOA and Max-Cut with few qubits.
+
    .. grid-item-card:: Quantum machine learning
       :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_ML_Qsun.ipynb
       :img-top: ../../examples/ml_workflow.png
       :img-alt: Workflow of the notebook Quantum_ML_Qsun
 
       Kernels and feature maps, QSVC, QNN, quantum PCA and reservoir computing.
+
+   .. grid-item-card:: Recent models for machine learning
+      :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_ML_Recent_Qsun.ipynb
+      :img-top: ../../examples/ml_recent_workflow.png
+      :img-alt: Workflow of the notebook Quantum_ML_Recent_Qsun
+
+      Projected and trainable kernels, a convolutional network, graphs and a generative model, with classical baselines.
 
    .. grid-item-card:: Quantum finance
       :link: https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Qsun.ipynb

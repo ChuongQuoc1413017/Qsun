@@ -34,8 +34,8 @@
 | `Qnetwork` | **New.** Quantum networks: protocols (teleportation, swapping, purification), routing and repeater chains, QEC across nodes (erasures, noisy syndromes, distributed qubits), network sampling, graph states |
 | **`Qapplication`** | **Applications of quantum algorithms**, four sub-packages: |
 | `Qapplication.Qalgorithm` | QFT, phase estimation, Grover, Shor, Deutsch–Jozsa, Bernstein–Vazirani, Quantum Monte Carlo, HHL, QSP, QSVT |
-| `Qapplication.Qoptimization` | VQE, QAOA, QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
-| `Qapplication.Qml` | Quantum kernels, QSVC, QNN, quantum PCA, quantum reservoir computing |
+| `Qapplication.Qoptimization` | VQE (6 ansätze, ADAPT-VQE), QAOA (8 mixers, variants), QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
+| `Qapplication.Qml` | Quantum kernels (projected, trainable), QSVC, QNN, QCNN, graph network, IQP generative model, quantum PCA, quantum reservoir computing |
 | `Qapplication.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation. **New:** signal-processing payoffs, local volatility, path-dependent and Bermudan options, Greeks, CVaR and ETF optimization, quantum copulas, fraud detection, volatility forecasts |
 | **`Qperformance`** | **Resources, cost and correctness**, three sub-packages: |
 | `Qperformance.Qanalysis` | Entanglement, coherence, magic, T-count, simulation cost, query complexity, barren plateaus, dynamical Lie algebras |
@@ -124,7 +124,9 @@ Every notebook in [`examples/`](examples) explains each step: the problem, why i
 | [`VQE_Ising_Qsun`](examples/VQE_Ising_Qsun.ipynb) | VQE for the transverse-field Ising model |
 | [`Quantum_Algorithms_Qsun`](examples/Quantum_Algorithms_Qsun.ipynb) | QFT, QPE, Grover, Deutsch–Jozsa, Bernstein–Vazirani, Shor |
 | [`Quantum_Optimization_Qsun`](examples/Quantum_Optimization_Qsun.ipynb) | VQE, QAOA (Max-Cut), QWOA, Grover Adaptive Search, annealing |
+| [`Quantum_Optimization_Recent_Qsun`](examples/Quantum_Optimization_Recent_Qsun.ipynb) | **New**: ansätze for VQE, ADAPT-VQE, mixers and variants of QAOA, Max-Cut with few qubits |
 | [`Quantum_ML_Qsun`](examples/Quantum_ML_Qsun.ipynb) | Quantum kernels, QSVC, QNN, QPCA, reservoir computing |
+| [`Quantum_ML_Recent_Qsun`](examples/Quantum_ML_Recent_Qsun.ipynb) | **New**: projected and trainable kernels, QCNN, graphs, generative model |
 | [`Quantum_Analysis_Qsun`](examples/Quantum_Analysis_Qsun.ipynb) | Resource and complexity analysis of algorithms |
 | [`Quantum_Finance_Qsun`](examples/Quantum_Finance_Qsun.ipynb) | Option pricing, portfolios, VaR / CVaR, credit risk |
 | [`Quantum_Finance_Recent_Qsun`](examples/Quantum_Finance_Recent_Qsun.ipynb) | **New**: recent methods (2020–2026) for pricing, Greeks, risk, ETFs, copulas, fraud and volatility |

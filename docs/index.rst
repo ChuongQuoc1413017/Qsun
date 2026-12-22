@@ -184,7 +184,7 @@ Explore the packages
       :link: guide/optimization
       :link-type: doc
 
-      VQE, QAOA, QUBO, quantum walks
+      VQE and its ansätze, QAOA and its mixers, QUBO, quantum walks
 
       ``Qoptimization``
 
@@ -192,7 +192,7 @@ Explore the packages
       :link: guide/ml
       :link-type: doc
 
-      Kernels, neural networks, PCA, reservoirs
+      Kernels, neural and graph networks, generative models, PCA, reservoirs
 
       ``Qml``
 

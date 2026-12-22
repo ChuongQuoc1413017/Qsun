@@ -24,9 +24,9 @@ Every function and class, generated from the docstrings of the source code. Each
    * - :doc:`Qsun.Qapplication.Qalgorithm <api/algorithms>`
      - QFT, phase estimation, Grover, Shor, HHL, QSP, QSVT, amplitude estimation
    * - :doc:`Qsun.Qapplication.Qoptimization <api/optimization>`
-     - Hamiltonians, optimizers, VQE, QAOA, QUBO, quantum walks
+     - Hamiltonians, ansätze, optimizers, VQE, ADAPT-VQE, QAOA and its mixers, QUBO, quantum walks
    * - :doc:`Qsun.Qapplication.Qml <api/ml>`
-     - Quantum kernels, support vector classifier, neural network, PCA, reservoir computing
+     - Quantum kernels, support vector classifier, neural, convolutional and graph networks, generative model, PCA, reservoir computing
    * - :doc:`Qsun.Qapplication.Qfinance <api/finance>`
      - Option pricing, Greeks, portfolios, market and credit risk, copulas, fraud detection, volatility
    * - :doc:`Qsun.Qperformance <api/performance>`

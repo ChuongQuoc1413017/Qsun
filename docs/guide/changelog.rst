@@ -12,6 +12,14 @@ Qsun 2.0.0 (December 2026)
 - ``Qverify.circuit_equivalence`` has the new methods ``'auto'``, ``'stabilizer'``, ``'path_sum'``, ``'decision_diagram'`` and ``'rewriting'`` for larger circuits, and the arguments ``epsilon`` (approximate equivalence) and ``zero_input``. ``circuit_unitary`` applies a gate log to all the columns at once.
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.
+- New ansätze and mixers in ``Qoptimization``, checked against exact values:
+
+  - VQE: ``ansatz='brickwork'``, ``'hamiltonian_variational'``, ``'symmetry_preserving'`` or ``'uccsd'`` with exact gradients, ``AdaptVQE`` (also TETRIS), the optimizers ``'bfgs'``, ``'natural'`` and ``'rotosolve'``, the Fermi-Hubbard chain and the hydrogen molecule.
+  - QAOA: the mixers ``'multi_angle_x'``, ``'warm_start'``, ``'xy_ring'``, ``'xy_complete'``, ``'xy_blocks'``, ``'grover'`` and ``'independent_set'``, CVaR objective, counterdiabatic term, ``linear_ramp``, ``AdaptQAOA``, ``recursive_qaoa``, ``PauliCorrelationMaxCut``.
+  - Fix: the starting angles of ``QAOA`` and ``QWOA`` led to the maximum of the cost (wrong sign for the mixer). The results with a fixed seed change.
+  - New example notebook ``Quantum_Optimization_Recent_Qsun``.
+
+- New models in ``Qml``, compared with classical baselines: projected and trainable quantum kernels with the geometric difference, ``QCNN``, ``QuantumGraphClassifier`` (permutation-equivariant) and ``IQPGenerativeModel`` (trained classically). New example notebook ``Quantum_ML_Recent_Qsun``.
 - New methods in ``Qfinance``, checked against classical references:
 
   - Options: payoffs by quantum signal processing, local volatility by Schrödingerisation, Asian, lookback, barrier and Bermudan options, Greeks by quantum gradients.

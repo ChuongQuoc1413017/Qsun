@@ -27,3 +27,23 @@ Qsun.Qapplication.Qml.Qsvm
 --------------------------
 
 .. automodule:: Qsun.Qapplication.Qml.Qsvm
+
+Qsun.Qapplication.Qml.Qconvolutional
+------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qml.Qconvolutional
+
+Qsun.Qapplication.Qml.Qgenerative
+---------------------------------
+
+.. automodule:: Qsun.Qapplication.Qml.Qgenerative
+
+Qsun.Qapplication.Qml.Qgraph_network
+------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qml.Qgraph_network
+
+Qsun.Qapplication.Qml.Qprojected_kernel
+---------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qml.Qprojected_kernel

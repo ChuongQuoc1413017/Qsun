@@ -32,3 +32,38 @@ Qsun.Qapplication.Qoptimization.Qwalk_optimization
 --------------------------------------------------
 
 .. automodule:: Qsun.Qapplication.Qoptimization.Qwalk_optimization
+
+Qsun.Qapplication.Qoptimization.Qadapt
+--------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qoptimization.Qadapt
+
+Qsun.Qapplication.Qoptimization.Qansatz
+---------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qoptimization.Qansatz
+
+Qsun.Qapplication.Qoptimization.Qmixers
+---------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qoptimization.Qmixers
+
+Qsun.Qapplication.Qoptimization.Qmodels
+---------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qoptimization.Qmodels
+
+Qsun.Qapplication.Qoptimization.Qpauli_encoding
+-----------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qoptimization.Qpauli_encoding
+
+Qsun.Qapplication.Qoptimization.Qqaoa_variants
+----------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qoptimization.Qqaoa_variants
+
+Qsun.Qapplication.Qoptimization.Qwalks
+--------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qoptimization.Qwalks
