@@ -2,19 +2,19 @@
 """
 Created on Saturday Dec 05, 2026
 
-Tests of iterative amplitude estimation and of the state-preparation circuits of Qsun.Qapplications.Qfinance
+Tests of iterative amplitude estimation and of the state-preparation circuits of Qsun.Qapplication.Qfinance
 """
 import numpy as np
 import pytest
 from Qsun.Qcircuit import Qubit
 from Qsun.Qgates import H
-from Qsun.Qapplications.Qalgorithms.Qmonte_carlo import monte_carlo_state
-from Qsun.Qapplications.Qfinance import (iterative_amplitude_estimation, quantum_expectation, estimate_objective,
-                                         lognormal_distribution, uniformly_controlled_ry, distribution_circuit,
-                                         load_distribution, payoff_rotation, comparator, european_call_circuit,
-                                         objective_probability, good_states)
-from Qsun.Qapplications.Qfinance.Qiterative_estimation import _incomplete_beta, _beta_ppf
-from Qsun.Qapplications.Qfinance.Qoption_pricing import EuropeanOption
+from Qsun.Qapplication.Qalgorithm.Qmonte_carlo import monte_carlo_state
+from Qsun.Qapplication.Qfinance import (iterative_amplitude_estimation, quantum_expectation, estimate_objective,
+                                        lognormal_distribution, uniformly_controlled_ry, distribution_circuit,
+                                        load_distribution, payoff_rotation, comparator, european_call_circuit,
+                                        objective_probability, good_states)
+from Qsun.Qapplication.Qfinance.Qiterative_estimation import _incomplete_beta, _beta_ppf
+from Qsun.Qapplication.Qfinance.Qoption_pricing import EuropeanOption
 
 def test_incomplete_beta():
     assert abs(_incomplete_beta(0.4, 2, 3) - 0.5248) < 1e-12

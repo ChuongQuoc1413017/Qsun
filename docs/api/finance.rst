@@ -1,69 +1,69 @@
-Qsun.Qapplications.Qfinance
-===========================
+Qsun.Qapplication.Qfinance
+==========================
 
-.. automodule:: Qsun.Qapplications.Qfinance
+.. automodule:: Qsun.Qapplication.Qfinance
 
-Qsun.Qapplications.Qfinance.Qcredit_risk
-----------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qfinance.Qcredit_risk
-
-Qsun.Qapplications.Qfinance.Qcredit_risk.Qcredit
-------------------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qfinance.Qcredit_risk.Qcredit
-
-Qsun.Qapplications.Qfinance.Qdistributions
-------------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qfinance.Qdistributions
-
-Qsun.Qapplications.Qfinance.Qestimation
+Qsun.Qapplication.Qfinance.Qcredit_risk
 ---------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qfinance.Qestimation
+.. automodule:: Qsun.Qapplication.Qfinance.Qcredit_risk
 
-Qsun.Qapplications.Qfinance.Qiterative_estimation
--------------------------------------------------
+Qsun.Qapplication.Qfinance.Qcredit_risk.Qcredit
+-----------------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qfinance.Qiterative_estimation
+.. automodule:: Qsun.Qapplication.Qfinance.Qcredit_risk.Qcredit
 
-Qsun.Qapplications.Qfinance.Qoption_pricing
--------------------------------------------
+Qsun.Qapplication.Qfinance.Qdistributions
+-----------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qfinance.Qoption_pricing
+.. automodule:: Qsun.Qapplication.Qfinance.Qdistributions
 
-Qsun.Qapplications.Qfinance.Qoption_pricing.Qbasket
----------------------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qfinance.Qoption_pricing.Qbasket
-
-Qsun.Qapplications.Qfinance.Qoption_pricing.Qeuropean
------------------------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qfinance.Qoption_pricing.Qeuropean
-
-Qsun.Qapplications.Qfinance.Qportfolio
+Qsun.Qapplication.Qfinance.Qestimation
 --------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qfinance.Qportfolio
+.. automodule:: Qsun.Qapplication.Qfinance.Qestimation
 
-Qsun.Qapplications.Qfinance.Qportfolio.Qmarkowitz
--------------------------------------------------
+Qsun.Qapplication.Qfinance.Qiterative_estimation
+------------------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qfinance.Qportfolio.Qmarkowitz
+.. automodule:: Qsun.Qapplication.Qfinance.Qiterative_estimation
 
-Qsun.Qapplications.Qfinance.Qrisk
----------------------------------
+Qsun.Qapplication.Qfinance.Qoption_pricing
+------------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qfinance.Qrisk
+.. automodule:: Qsun.Qapplication.Qfinance.Qoption_pricing
 
-Qsun.Qapplications.Qfinance.Qrisk.Qvar
---------------------------------------
+Qsun.Qapplication.Qfinance.Qoption_pricing.Qbasket
+--------------------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qfinance.Qrisk.Qvar
+.. automodule:: Qsun.Qapplication.Qfinance.Qoption_pricing.Qbasket
 
-Qsun.Qapplications.Qfinance.Qstate_preparation
-----------------------------------------------
+Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean
+----------------------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qfinance.Qstate_preparation
+.. automodule:: Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean
+
+Qsun.Qapplication.Qfinance.Qportfolio
+-------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qportfolio
+
+Qsun.Qapplication.Qfinance.Qportfolio.Qmarkowitz
+------------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qportfolio.Qmarkowitz
+
+Qsun.Qapplication.Qfinance.Qrisk
+--------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qrisk
+
+Qsun.Qapplication.Qfinance.Qrisk.Qvar
+-------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qrisk.Qvar
+
+Qsun.Qapplication.Qfinance.Qstate_preparation
+---------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qstate_preparation

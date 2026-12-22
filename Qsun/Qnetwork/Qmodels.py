@@ -9,7 +9,7 @@ Quantum models defined on a network (the graph is the structure of the model)
                              Gamma_AB (in bits), no state vector needed (any number of nodes)
     continuous_walk        : continuous-time quantum walk exp(-i t A)|start> on the nodes (encoded in
                              ceil(log2 N) qubits, applied with Qsun's Unitary gate)
-    network_hamiltonian    : Ising / XY / Heisenberg Hamiltonian on the links, as Pauli terms for Qsun.Qapplications.Qoptimization
+    network_hamiltonian    : Ising / XY / Heisenberg Hamiltonian on the links, as Pauli terms for Qsun.Qapplication.Qoptimization
 
 References: M. Hein, J. Eisert, H. J. Briegel, Phys. Rev. A 69, 062311 (2004) (graph states and their entanglement);
             E. Farhi and S. Gutmann, Phys. Rev. A 58, 915 (1998) (continuous-time walks); A. M. Childs,
@@ -103,7 +103,7 @@ def continuous_walk(network, time, start, nodes=None):
     return np.asarray(circuit.probabilities())[:N], circuit
 
 def network_hamiltonian(network, model='ising', J=1.0, h=0.0, nodes=None):
-    """Pauli-term Hamiltonian [(coefficient, 'pauli string'), ...] with one qubit per node (Qsun.Qapplications.Qoptimization format)
+    """Pauli-term Hamiltonian [(coefficient, 'pauli string'), ...] with one qubit per node (Qsun.Qapplication.Qoptimization format)
     'ising'      : J sum_links Z_u Z_v + h sum_v X_v   (J > 0: antiferromagnet = Max-Cut of the network)
     'xy'         : J sum_links (X_u X_v + Y_u Y_v)
     'heisenberg' : J sum_links (X_u X_v + Y_u Y_v + Z_u Z_v)

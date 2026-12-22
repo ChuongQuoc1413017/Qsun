@@ -23,8 +23,8 @@ from Qsun.Qperformance.Qverify.Qcircuit_verify import circuit_unitary, unitary_d
 from Qsun.Qperformance.Qverify.Qstatistics import wilson_interval
 
 def verify_qft(qubit_num, tolerance=1e-8):
-    """exact check of Qsun.Qapplications.Qalgorithms.QFT against the discrete Fourier transform (global phase ignored)"""
-    from Qsun.Qapplications.Qalgorithms import QFT
+    """exact check of Qsun.Qapplication.Qalgorithm.QFT against the discrete Fourier transform (global phase ignored)"""
+    from Qsun.Qapplication.Qalgorithm import QFT
     N = 2**qubit_num
     F = np.exp(2j*np.pi*np.outer(np.arange(N), np.arange(N))/N)/np.sqrt(N)
     U = circuit_unitary(lambda w: QFT(w), qubit_num)
@@ -34,8 +34,8 @@ def verify_qft(qubit_num, tolerance=1e-8):
 def verify_grover(qubit_num, marked, iterations=None, shots=2000, confidence=0.99, seed=None):
     """the exact success probability of Qsun's Grover circuit must equal the theory, and the success rate of
     `shots` simulated measurements must contain it in its Wilson interval"""
-    from Qsun.Qapplications.Qalgorithms import grover, optimal_iterations
-    from Qsun.Qapplications.Qalgorithms.Qgrover import _to_index
+    from Qsun.Qapplication.Qalgorithm import grover, optimal_iterations
+    from Qsun.Qapplication.Qalgorithm.Qgrover import _to_index
     marked = list(_to_index(marked, qubit_num))            # repeated items count once, as in grover() (Dec 09, 2026)
     k = optimal_iterations(qubit_num, len(marked)) if iterations is None else iterations
     theta = np.arcsin(np.sqrt(len(marked)/2**qubit_num))
@@ -53,7 +53,7 @@ def verify_grover(qubit_num, marked, iterations=None, shots=2000, confidence=0.9
 
 def verify_phase_estimation(phase, n_count, tolerance=1e-9):
     """QPE of U = diag(1, exp(2 pi i phase)) with eigenstate |1>: P(nearest two estimates) >= 8/pi^2"""
-    from Qsun.Qapplications.Qalgorithms import QPE
+    from Qsun.Qapplication.Qalgorithm import QPE
     from Qsun.Qmeas import register_probabilities
     U = np.diag([1, np.exp(2j*np.pi*phase)])
     circuit = QPE(U, np.array([0, 1]), n_count)
@@ -86,7 +86,7 @@ def verify_teleportation(n_states=20, seed=None, tolerance=1e-10):
 
 def verify_vqe(hamiltonian, energy, tolerance=1e-2):
     """variational principle E >= E_0 and |E - E_0| <= tolerance, E_0 from exact diagonalization (small n)"""
-    from Qsun.Qapplications.Qoptimization import ground_state
+    from Qsun.Qapplication.Qoptimization import ground_state
     E0, _ = ground_state(hamiltonian)
     gap = energy - E0
     return VerificationResult(gap >= -1e-9 and gap <= tolerance, 'vqe_energy', energy, threshold=tolerance,

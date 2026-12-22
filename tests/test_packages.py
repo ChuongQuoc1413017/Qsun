@@ -2,7 +2,7 @@
 """
 Created on Tuesday Dec 08, 2026
 
-Qalgorithms, Qoptimization, Qml, Qnoise, Qanalysis, Qfinance, kernels, encodings, data tools and visualization:
+Qalgorithm, Qoptimization, Qml, Qnoise, Qanalysis, Qfinance, kernels, encodings, data tools and visualization:
 known answers and internal consistency
 """
 import numpy as np
@@ -11,11 +11,11 @@ from Qsun.Qcircuit import Qubit, Walk_Qubit
 from Qsun import Qgates as G
 
 """
-Qalgorithms
+Qalgorithm
 """
 def test_textbook_algorithms():
-    from Qsun.Qapplications.Qalgorithms import (shor, deutsch_jozsa, bernstein_vazirani, estimate_phase, grover_search,
-                                                monte_carlo_expectation, order_finding)
+    from Qsun.Qapplication.Qalgorithm import (shor, deutsch_jozsa, bernstein_vazirani, estimate_phase, grover_search,
+                                              monte_carlo_expectation, order_finding)
     assert sorted(shor(15, seed=1)) == [3, 5] and sorted(shor(21, seed=2)) == [3, 7]
     assert deutsch_jozsa(3, lambda x: 0)[0] == 'constant' and deutsch_jozsa(3, lambda x: x & 1)[0] == 'balanced'
     assert bernstein_vazirani('1011')[0] == '1011'
@@ -25,7 +25,7 @@ def test_textbook_algorithms():
     assert estimate == pytest.approx(0.5, abs=0.02)
 
 def test_qft_inverse():
-    from Qsun.Qapplications.Qalgorithms import QFT, IQFT
+    from Qsun.Qapplication.Qalgorithm import QFT, IQFT
     w = Qubit(4); G.X(w, 1); G.H(w, 3)
     before = np.array(w.amplitude)
     QFT(w); IQFT(w)
@@ -35,8 +35,8 @@ def test_qft_inverse():
 Qoptimization
 """
 def test_hamiltonians_and_vqe():
-    from Qsun.Qapplications.Qoptimization import (transverse_field_ising, heisenberg, ground_state, hamiltonian_matrix,
-                                                  expectation, VQE)
+    from Qsun.Qapplication.Qoptimization import (transverse_field_ising, heisenberg, ground_state, hamiltonian_matrix,
+                                                 expectation, VQE)
     H = transverse_field_ising(3, 1.0, 1.0)
     E0, psi0 = ground_state(H)
     assert np.allclose(hamiltonian_matrix(H), hamiltonian_matrix(H).conj().T)
@@ -46,8 +46,8 @@ def test_hamiltonians_and_vqe():
     assert ground_state(heisenberg(2))[0] == pytest.approx(-3)
 
 def test_qubo_qaoa_qwoa_gas_annealing():
-    from Qsun.Qapplications.Qoptimization import (maxcut_qubo, qubo_diagonal, brute_force, cut_value, QAOA, QWOA,
-                                                  grover_adaptive_search, quantum_annealing, qubo_to_ising, diagonal)
+    from Qsun.Qapplication.Qoptimization import (maxcut_qubo, qubo_diagonal, brute_force, cut_value, QAOA, QWOA,
+                                                 grover_adaptive_search, quantum_annealing, qubo_to_ising, diagonal)
     edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
     Q = maxcut_qubo(4, edges)
     bitstrings, minimum = brute_force(Q)
@@ -75,7 +75,7 @@ def _circle(n=40, seed=0):
     return (X + 1)*np.pi/2, y
 
 def test_kernels_and_qsvc():
-    from Qsun.Qapplications.Qml import quantum_kernel_matrix, QSVC, QuantumKernelRidge, kernel_target_alignment
+    from Qsun.Qapplication.Qml import quantum_kernel_matrix, QSVC, QuantumKernelRidge, kernel_target_alignment
     X, y = _circle()
     K = quantum_kernel_matrix(X)
     assert np.allclose(K, K.T) and np.allclose(np.diag(K), 1) and np.min(np.linalg.eigvalsh(K)) > -1e-9
@@ -86,7 +86,7 @@ def test_kernels_and_qsvc():
     assert reg.score(X, target) > 0.999
 
 def test_qnn_qpca_reservoir():
-    from Qsun.Qapplications.Qml import QNN, QPCA, QuantumReservoir
+    from Qsun.Qapplication.Qml import QNN, QPCA, QuantumReservoir
     X, y = _circle(30)
     assert QNN(n_layers=2, epochs=15, seed=0).fit(X, y).score(X, y) > 0.6
     rng = np.random.default_rng(1)
@@ -156,10 +156,10 @@ def test_analysis_tools():
 Qfinance
 """
 def test_finance():
-    from Qsun.Qapplications.Qfinance.Qoption_pricing import EuropeanOption, BasketOption, black_scholes
-    from Qsun.Qapplications.Qfinance.Qportfolio import PortfolioOptimizer, random_market
-    from Qsun.Qapplications.Qfinance.Qrisk import RiskAnalysis, portfolio_loss_distribution
-    from Qsun.Qapplications.Qfinance.Qcredit_risk import CreditRiskAnalysis
+    from Qsun.Qapplication.Qfinance.Qoption_pricing import EuropeanOption, BasketOption, black_scholes
+    from Qsun.Qapplication.Qfinance.Qportfolio import PortfolioOptimizer, random_market
+    from Qsun.Qapplication.Qfinance.Qrisk import RiskAnalysis, portfolio_loss_distribution
+    from Qsun.Qapplication.Qfinance.Qcredit_risk import CreditRiskAnalysis
     option = EuropeanOption(100, 105, 0.05, 0.25, 0.5, 'call', n_qubits=6, n_std=4)
     assert option.exact_price() == pytest.approx(black_scholes(100, 105, 0.05, 0.25, 0.5), rel=0.05)
     q = option.quantum_price(n_count=8)

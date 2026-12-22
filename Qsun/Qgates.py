@@ -462,7 +462,7 @@ def E_all(wavefunction, p_noise, qubit_num):
             E(wavefunction, p_noise, i)
 """ 
 
-Updated on Thursday Dec 03, 2026: general gates used by Qsun.Qapplications.Qalgorithms
+Updated on Thursday Dec 03, 2026: general gates used by Qsun.Qapplication.Qalgorithm
 
 """
 def _register(wavefunction, targets, controls):

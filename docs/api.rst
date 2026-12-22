@@ -19,15 +19,15 @@ Every function and class, generated from the docstrings of the source code. Each
      - Quantum channels, noise models, trajectories, density matrices, mitigation
    * - :doc:`Qsun.Qnetwork <api/network>`
      - Quantum networks, routing, error correction, sampling, tomography
-   * - :doc:`Qsun.Qapplications <api/applications>`
+   * - :doc:`Qsun.Qapplication <api/applications>`
      - Applications of quantum algorithms:
-   * - :doc:`Qsun.Qapplications.Qalgorithms <api/algorithms>`
+   * - :doc:`Qsun.Qapplication.Qalgorithm <api/algorithms>`
      - QFT, phase estimation, Grover, Shor, HHL, QSP, QSVT, amplitude estimation
-   * - :doc:`Qsun.Qapplications.Qoptimization <api/optimization>`
+   * - :doc:`Qsun.Qapplication.Qoptimization <api/optimization>`
      - Hamiltonians, optimizers, VQE, QAOA, QUBO, quantum walks
-   * - :doc:`Qsun.Qapplications.Qml <api/ml>`
+   * - :doc:`Qsun.Qapplication.Qml <api/ml>`
      - Quantum kernels, support vector classifier, neural network, PCA, reservoir computing
-   * - :doc:`Qsun.Qapplications.Qfinance <api/finance>`
+   * - :doc:`Qsun.Qapplication.Qfinance <api/finance>`
      - Option pricing, portfolio optimization, market and credit risk
    * - :doc:`Qsun.Qperformance <api/performance>`
      - Resources, cost and correctness:

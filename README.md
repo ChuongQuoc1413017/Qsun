@@ -32,11 +32,11 @@
 | `Qcompiler` | **New.** Circuit optimization (cancellation, phase folding, KAK and Clifford resynthesis), unitary synthesis, Clifford+T and variational approximation, mapping to a device |
 | `Qnoise` | Kraus channels, T1/T2, readout errors, trajectories, exact density matrices, mitigation |
 | `Qnetwork` | **New.** Quantum networks: protocols (teleportation, swapping, purification), routing and repeater chains, QEC across nodes (erasures, noisy syndromes, distributed qubits), network sampling, graph states |
-| **`Qapplications`** | **Applications of quantum algorithms**, four sub-packages: |
-| `Qapplications.Qalgorithms` | QFT, phase estimation, Grover, Shor, Deutsch–Jozsa, Bernstein–Vazirani, Quantum Monte Carlo, HHL, QSP, QSVT |
-| `Qapplications.Qoptimization` | VQE, QAOA, QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
-| `Qapplications.Qml` | Quantum kernels, QSVC, QNN, quantum PCA, quantum reservoir computing |
-| `Qapplications.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation |
+| **`Qapplication`** | **Applications of quantum algorithms**, four sub-packages: |
+| `Qapplication.Qalgorithm` | QFT, phase estimation, Grover, Shor, Deutsch–Jozsa, Bernstein–Vazirani, Quantum Monte Carlo, HHL, QSP, QSVT |
+| `Qapplication.Qoptimization` | VQE, QAOA, QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
+| `Qapplication.Qml` | Quantum kernels, QSVC, QNN, quantum PCA, quantum reservoir computing |
+| `Qapplication.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation |
 | **`Qperformance`** | **Resources, cost and correctness**, three sub-packages: |
 | `Qperformance.Qanalysis` | Entanglement, coherence, magic, T-count, simulation cost, query complexity, barren plateaus, dynamical Lie algebras |
 | `Qperformance.Qverify` | **New.** Verification: exact state / circuit / channel checks, equivalence of large circuits (tableaux, path sums, decision diagrams), direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests, diamond distance, algorithm specifications, cross-check with Qiskit |
@@ -89,7 +89,7 @@ print(circuit.to_qasm())                 # OpenQASM 2.0
 ```
 A taste of the sub-packages:
 ```python
-from Qsun.Qapplications.Qalgorithms import shor, grover_search, hhl
+from Qsun.Qapplication.Qalgorithm import shor, grover_search, hhl
 from Qsun.Qsimulator import Circuit, simulate
 from Qsun.Qcompiler import compile_circuit
 from Qsun.Qnetwork import waxman_network, route, steane_code

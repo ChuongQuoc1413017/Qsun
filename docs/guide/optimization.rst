@@ -5,7 +5,7 @@ Quantum optimization
 
 .. rst-class:: module-line
 
-Package ``Qsun.Qapplications.Qoptimization`` · :doc:`API reference </api/optimization>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Optimization_Qsun.ipynb>`__
+Package ``Qsun.Qapplication.Qoptimization`` · :doc:`API reference </api/optimization>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Optimization_Qsun.ipynb>`__
 
 Variational algorithms, quantum walks and Grover-based search for Hamiltonians and combinatorial problems (QUBO).
 
@@ -27,17 +27,17 @@ Variational algorithms, quantum walks and Grover-based search for Hamiltonians a
 
 .. figure:: ../../examples/optimization_workflow.png
    :class: workflow
-   :alt: Workflow of Qsun.Qapplications.Qoptimization
+   :alt: Workflow of Qsun.Qapplication.Qoptimization
 
-   From a cost function to a solution with ``Qsun.Qapplications.Qoptimization``.
+   From a cost function to a solution with ``Qsun.Qapplication.Qoptimization``.
 
 Example
 -------
 
 .. code:: python
 
-   from Qsun.Qapplications.Qoptimization import (VQE, transverse_field_ising, ground_state, QAOA, QWOA, maxcut_qubo,
-                                                 qubo_diagonal, brute_force, grover_adaptive_search, quantum_annealing)
+   from Qsun.Qapplication.Qoptimization import (VQE, transverse_field_ising, ground_state, QAOA, QWOA, maxcut_qubo,
+                                                qubo_diagonal, brute_force, grover_adaptive_search, quantum_annealing)
 
    # VQE: ground state of a 4-qubit transverse-field Ising chain
    hamiltonian = transverse_field_ising(4, J=1.0, h=1.0)

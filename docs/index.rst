@@ -166,7 +166,7 @@ Explore the packages
 
       ``Qsun.Qnetwork``
 
-.. rubric:: Applications: ``Qsun.Qapplications``
+.. rubric:: Applications: ``Qsun.Qapplication``
 
 .. grid:: 1 2 2 2
    :gutter: 2
@@ -178,7 +178,7 @@ Explore the packages
 
       QFT, Grover, Shor, HHL, QSVT
 
-      ``Qalgorithms``
+      ``Qalgorithm``
 
    .. grid-item-card:: Optimization
       :link: guide/optimization

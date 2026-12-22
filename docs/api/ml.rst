@@ -1,29 +1,29 @@
-Qsun.Qapplications.Qml
-======================
+Qsun.Qapplication.Qml
+=====================
 
-.. automodule:: Qsun.Qapplications.Qml
+.. automodule:: Qsun.Qapplication.Qml
 
-Qsun.Qapplications.Qml.Qkernel_methods
---------------------------------------
+Qsun.Qapplication.Qml.Qkernel_methods
+-------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qml.Qkernel_methods
+.. automodule:: Qsun.Qapplication.Qml.Qkernel_methods
 
-Qsun.Qapplications.Qml.Qnn
+Qsun.Qapplication.Qml.Qnn
+-------------------------
+
+.. automodule:: Qsun.Qapplication.Qml.Qnn
+
+Qsun.Qapplication.Qml.Qpca
 --------------------------
 
-.. automodule:: Qsun.Qapplications.Qml.Qnn
+.. automodule:: Qsun.Qapplication.Qml.Qpca
 
-Qsun.Qapplications.Qml.Qpca
----------------------------
+Qsun.Qapplication.Qml.Qreservoir
+--------------------------------
 
-.. automodule:: Qsun.Qapplications.Qml.Qpca
+.. automodule:: Qsun.Qapplication.Qml.Qreservoir
 
-Qsun.Qapplications.Qml.Qreservoir
----------------------------------
+Qsun.Qapplication.Qml.Qsvm
+--------------------------
 
-.. automodule:: Qsun.Qapplications.Qml.Qreservoir
-
-Qsun.Qapplications.Qml.Qsvm
----------------------------
-
-.. automodule:: Qsun.Qapplications.Qml.Qsvm
+.. automodule:: Qsun.Qapplication.Qml.Qsvm

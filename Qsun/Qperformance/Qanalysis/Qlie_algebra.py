@@ -574,7 +574,7 @@ def dla_circuit(theta, generators, qubit_num=None):
     used in turn (len(theta) = layers * len(generators)); dense matrices: small numbers of qubits"""
     from Qsun.Qcircuit import Qubit
     from Qsun.Qgates import Unitary
-    from Qsun.Qapplications.Qoptimization.Qhamiltonian import hamiltonian_matrix
+    from Qsun.Qapplication.Qoptimization.Qhamiltonian import hamiltonian_matrix
     hams = [[(1.0, g)] if isinstance(g, str) else list(g) for g in generators]
     n = qubit_num or len(hams[0][0][1])
     spectra = [np.linalg.eigh(hamiltonian_matrix(h)) for h in hams]

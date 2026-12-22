@@ -5,7 +5,7 @@ Quantum machine learning
 
 .. rst-class:: module-line
 
-Package ``Qsun.Qapplications.Qml`` · :doc:`API reference </api/ml>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_ML_Qsun.ipynb>`__
+Package ``Qsun.Qapplication.Qml`` · :doc:`API reference </api/ml>` · `Example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_ML_Qsun.ipynb>`__
 
 Quantum models for classification, regression, dimension reduction and time series, with the interface of scikit-learn.
 
@@ -27,9 +27,9 @@ All models use a scikit-learn-like interface: ``fit``, ``predict``, ``score``, a
 
 .. figure:: ../../examples/ml_workflow.png
    :class: workflow
-   :alt: Workflow of Qsun.Qapplications.Qml
+   :alt: Workflow of Qsun.Qapplication.Qml
 
-   From data to a trained model with ``Qsun.Qapplications.Qml``.
+   From data to a trained model with ``Qsun.Qapplication.Qml``.
 
 Example
 -------
@@ -37,7 +37,7 @@ Example
 .. code:: python
 
    import numpy as np
-   from Qsun.Qapplications.Qml import QSVC, QNN, QPCA, QuantumReservoir, quantum_kernel_matrix
+   from Qsun.Qapplication.Qml import QSVC, QNN, QPCA, QuantumReservoir, quantum_kernel_matrix
    from Qsun.Qencodes import ZZFeatureMap_encode
 
    rng = np.random.default_rng(0)

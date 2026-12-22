@@ -15,8 +15,10 @@ Your 1.x code runs unchanged. Keep these points in mind:
 
      * - Old path
        - New path
-     * - ``Qsun.Qalgorithms``, ``Qsun.Qoptimization``, ``Qsun.Qml``, ``Qsun.Qfinance``
-       - ``Qsun.Qapplications.Qalgorithms``, ...
+     * - ``Qsun.Qalgorithms``
+       - ``Qsun.Qapplication.Qalgorithm`` (without the s)
+     * - ``Qsun.Qoptimization``, ``Qsun.Qml``, ``Qsun.Qfinance``
+       - ``Qsun.Qapplication.Qoptimization``, ...
      * - ``Qsun.Qanalysis``, ``Qsun.Qverify``, ``Qsun.Qdata``
        - ``Qsun.Qperformance.Qanalysis``, ...
 

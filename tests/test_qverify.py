@@ -55,7 +55,7 @@ def test_circuit_equivalence_levels():
     assert process_fidelity(U, U) == pytest.approx(1) and average_gate_fidelity(U, U) == pytest.approx(1)
 
 def test_replay_of_black_box_gates():
-    from Qsun.Qapplications.Qalgorithms import grover
+    from Qsun.Qapplication.Qalgorithm import grover
     c = grover(3, [5], 2)
     w = Qubit(3)
     replay(c.visual, w)

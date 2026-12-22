@@ -1,49 +1,49 @@
-Qsun.Qapplications.Qalgorithms
-==============================
+Qsun.Qapplication.Qalgorithm
+============================
 
-.. automodule:: Qsun.Qapplications.Qalgorithms
+.. automodule:: Qsun.Qapplication.Qalgorithm
 
-Qsun.Qapplications.Qalgorithms.Qfourier
----------------------------------------
+Qsun.Qapplication.Qalgorithm.Qfourier
+-------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qfourier
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qfourier
 
-Qsun.Qapplications.Qalgorithms.Qgrover
---------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qgrover
-
-Qsun.Qapplications.Qalgorithms.Qhhl
------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qhhl
-
-Qsun.Qapplications.Qalgorithms.Qmonte_carlo
--------------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qmonte_carlo
-
-Qsun.Qapplications.Qalgorithms.Qoracles
----------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qoracles
-
-Qsun.Qapplications.Qalgorithms.Qphase_estimation
-------------------------------------------------
-
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qphase_estimation
-
-Qsun.Qapplications.Qalgorithms.Qshor
+Qsun.Qapplication.Qalgorithm.Qgrover
 ------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qshor
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qgrover
 
-Qsun.Qapplications.Qalgorithms.Qsignal_processing
--------------------------------------------------
+Qsun.Qapplication.Qalgorithm.Qhhl
+---------------------------------
 
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qsignal_processing
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qhhl
 
-Qsun.Qapplications.Qalgorithms.Qsvt
------------------------------------
+Qsun.Qapplication.Qalgorithm.Qmonte_carlo
+-----------------------------------------
 
-.. automodule:: Qsun.Qapplications.Qalgorithms.Qsvt
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qmonte_carlo
+
+Qsun.Qapplication.Qalgorithm.Qoracles
+-------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qoracles
+
+Qsun.Qapplication.Qalgorithm.Qphase_estimation
+----------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qphase_estimation
+
+Qsun.Qapplication.Qalgorithm.Qshor
+----------------------------------
+
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qshor
+
+Qsun.Qapplication.Qalgorithm.Qsignal_processing
+-----------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qsignal_processing
+
+Qsun.Qapplication.Qalgorithm.Qsvt
+---------------------------------
+
+.. automodule:: Qsun.Qapplication.Qalgorithm.Qsvt

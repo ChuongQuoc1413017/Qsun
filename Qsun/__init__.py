@@ -20,13 +20,13 @@ Updated on Tuesday Dec 08, 2026
 Updated on Tuesday Dec 22, 2026
     - new sub-package Qsun.Qcompiler (equivalent or approximately equivalent circuits with fewer gates)
     - new simulators in Qsun.Qsimulator, equivalence checking of larger circuits in Qsun.Qverify
-    - Qalgorithms, Qoptimization, Qml and Qfinance are now in Qsun.Qapplications; Qanalysis, Qverify and Qdata are now in
-      Qsun.Qperformance (the old import paths still work, with a DeprecationWarning)
+    - Qalgorithm (before: Qalgorithms), Qoptimization, Qml and Qfinance are now in Qsun.Qapplication; Qanalysis, Qverify
+      and Qdata are now in Qsun.Qperformance (the old import paths still work, with a DeprecationWarning)
 
 Structure
     Qcircuit, Qgates, Qmeas, Qwave, Qvisual, Qqasm, Qbackend, ... : circuits, gates, measurements, OpenQASM, backends
     Qsimulator, Qcompiler, Qnoise, Qnetwork                       : simulators, compiler, noise, quantum networks
-    Qapplications : Qalgorithms, Qoptimization, Qml, Qfinance
+    Qapplication  : Qalgorithm, Qoptimization, Qml, Qfinance
     Qperformance  : Qanalysis, Qverify, Qdata
 """
 from Qsun._moved import install as _install

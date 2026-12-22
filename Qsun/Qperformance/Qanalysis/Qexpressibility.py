@@ -53,7 +53,7 @@ def gradient_variance(circuit_fn, cost_fn, n_params, index=0, n_samples=200, see
 def barren_plateau_scan(qubit_numbers, n_layers=None, cost='global', n_samples=200, seed=None):
     """gradient variance of the first parameter of the hardware-efficient RY-RZ ansatz vs number of qubits
     n_layers=None: as many layers as qubits (deep circuits); cost: 'local' <Z_0 Z_1> or 'global' <Z...Z>"""
-    from Qsun.Qapplications.Qoptimization.Qvqe import hardware_efficient_ansatz, ansatz_num_params
+    from Qsun.Qapplication.Qoptimization.Qvqe import hardware_efficient_ansatz, ansatz_num_params
     variances = []
     for n in qubit_numbers:
         L = n if n_layers is None else n_layers

@@ -185,7 +185,7 @@ def test_traced_data_in_encodings(name):
 
 def test_traced_walk_time():
     """ctqw_complete used np.exp on the walk time, so QWOA angles could not be differentiated"""
-    from Qsun.Qapplications.Qoptimization.Qwalk_optimization import ctqw_complete
+    from Qsun.Qapplication.Qoptimization.Qwalk_optimization import ctqw_complete
     def f(v):
         c = Qubit(3)
         for q in range(3): H(c, q)

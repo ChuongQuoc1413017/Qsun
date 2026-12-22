@@ -10,7 +10,7 @@ import pytest
 from Qsun.Qperformance.Qanalysis import (lie_bracket, lie_closure, dla_dimension, DynamicalLieAlgebra,
                                          lie_algebraic_variance, simple_lie_algebra_names, ansatz_generators,
                                          dla_circuit, dla_scan)
-from Qsun.Qapplications.Qoptimization.Qhamiltonian import hamiltonian_matrix, ising_hamiltonian
+from Qsun.Qapplication.Qoptimization.Qhamiltonian import hamiltonian_matrix, ising_hamiltonian
 from Qsun.Qmeas import pauli_string_expectation
 
 def _matrix_closure(generators):

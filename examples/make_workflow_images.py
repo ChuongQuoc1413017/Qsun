@@ -323,7 +323,7 @@ def tutorial():
           ('5. Use', icon_gear, 'algorithms, QML,\noptimization, finance'),
           ('6. Analyze', icon_magnifier, 'entanglement, magic,\ncost, complexity')],
          captions=['Qcircuit, Qwave', 'Qgates, Qencodes, Qnoise', 'Qvisual', 'Qmeas',
-                   'Qalgorithms, Qoptimization,\nQml, Qfinance', 'Qanalysis'])
+                   'Qalgorithm, Qoptimization,\nQml, Qfinance', 'Qanalysis'])
 
 def vqe():
     flow('vqe_workflow.png', 'Workflow: Variational Quantum Eigensolver with Qsun',
@@ -335,7 +335,7 @@ def vqe():
          loop=(4, 1, 'repeat until E(θ) converges  →  E(θ*) ≈ ground-state energy E₀'))
 
 def algorithms():
-    flow('algorithms_workflow.png', 'Workflow: quantum algorithms with Qsun.Qapplications.Qalgorithms',
+    flow('algorithms_workflow.png', 'Workflow: quantum algorithms with Qsun.Qapplication.Qalgorithm',
          [('1. Initialize', icon_ket, 'Qubit(n)\n|0...0⟩'),
           ('2. Superposition', icon_gate, 'H on every qubit\n(Qgates.H)'),
           ('3. Oracle', icon_box_u, 'phase_oracle,\nCUnitary, Permutation'),
@@ -350,7 +350,7 @@ def algorithms():
                ('QMC', ['+ √p(x) state', 'counting reg.', 'CUnitary Q^(2^k)', 'IQFT', 'counting reg.', 'a = sin²(πy/2^t)'])])
 
 def optimization():
-    flow('optimization_workflow.png', 'Workflow: quantum optimization with Qsun.Qapplications.Qoptimization',
+    flow('optimization_workflow.png', 'Workflow: quantum optimization with Qsun.Qapplication.Qoptimization',
          [('1. Problem', icon_graph, 'Hamiltonian H or\nQUBO matrix Q'),
           ('2. Cost operator', icon_matrix, 'Pauli terms or\ndiagonal C(x)'),
           ('3. Evolution', icon_circuit, 'ansatz, QAOA layers,\nwalk, annealing'),
@@ -366,7 +366,7 @@ def optimization():
                ('Anneal', ['QUBO', 'C(x) + mixer ΣX', 'H(s) = (1-s)Hx + sC', 'probabilities', '(fixed schedule)', 'ground state of C'])])
 
 def ml():
-    flow('ml_workflow.png', 'Workflow: quantum machine learning with Qsun.Qapplications.Qml',
+    flow('ml_workflow.png', 'Workflow: quantum machine learning with Qsun.Qapplication.Qml',
          [('1. Data', icon_scatter, 'samples x,\nlabels / targets y'),
           ('2. Encoding', icon_encode, 'feature map |φ(x)⟩\n(Qsun.Qencodes, RY)'),
           ('3. Quantum part', icon_circuit, 'overlaps, trainable\ncircuit, reservoir, QPE'),
@@ -396,7 +396,7 @@ def analysis():
                ('Lie algebras', ['ansatz_generators', '', 'DynamicalLieAlgebra', '', 'dla_scan,\nlie_algebraic_variance', 'reachable?\nbarren plateau?'])])
 
 def finance():
-    flow('finance_workflow.png', 'Workflow: quantum finance with Qsun.Qapplications.Qfinance',
+    flow('finance_workflow.png', 'Workflow: quantum finance with Qsun.Qapplication.Qfinance',
          [('1. Market data', icon_chart, 'S0, r, σ, T, μ, Σ,\ndefault probabilities'),
           ('2. Uncertainty', icon_bell, 'distribution loaded\nas √p on qubits'),
           ('3. Encode target', icon_payoff, 'payoff, loss or cost\n(rotation, QUBO)'),
@@ -476,7 +476,7 @@ def verification():
          rows=[('States', ['target |ψ⟩', 'Qsun gates', 'state / Pauli shots', 'fidelity, DFE, shadows', 'fidelity_test', 'report']),
                ('Circuits', ['reference', 'compiled', 'unitary / inputs', 'unitary_distance', 'circuit_equivalence', 'cross_check']),
                ('Channels', ['ideal U', 'NoiseModel', 'Choi matrix', 'process fidelity', 'diamond distance', '']),
-               ('Algorithms', ['law (theory)', 'Qalgorithms', 'probabilities, shots', 'success probability', 'interval ∋ theory?', ''])])
+               ('Algorithms', ['law (theory)', 'Qalgorithm', 'probabilities, shots', 'success probability', 'interval ∋ theory?', ''])])
 
 
 if __name__ == '__main__':

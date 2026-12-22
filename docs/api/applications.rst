@@ -1,7 +1,7 @@
-Qsun.Qapplications
-==================
+Qsun.Qapplication
+=================
 
-.. automodule:: Qsun.Qapplications
+.. automodule:: Qsun.Qapplication
 
 .. toctree::
    :maxdepth: 1

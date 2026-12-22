@@ -2,13 +2,13 @@
 """
 Created on Saturday Dec 05, 2026
 
-Tests of HHL, Quantum Signal Processing and Quantum Singular Value Transformation (Qsun.Qapplications.Qalgorithms)
+Tests of HHL, Quantum Signal Processing and Quantum Singular Value Transformation (Qsun.Qapplication.Qalgorithm)
 """
 import numpy as np
 import pytest
-from Qsun.Qapplications.Qalgorithms import (hhl, qsp_phases, qsp_polynomial, qsp_unitary, qsp_circuit, w_to_reflection,
-                                            block_encoding, qsvt_sequence, qsvt_circuit, qsvt_transform,
-                                            qsvt_linear_solver)
+from Qsun.Qapplication.Qalgorithm import (hhl, qsp_phases, qsp_polynomial, qsp_unitary, qsp_circuit, w_to_reflection,
+                                          block_encoding, qsvt_sequence, qsvt_circuit, qsvt_transform,
+                                          qsvt_linear_solver)
 
 def test_qsp_response_and_circuit():
     phases = np.random.default_rng(0).uniform(-1, 1, 6)

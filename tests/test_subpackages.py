@@ -19,9 +19,9 @@ def _ghz(n):
         CNOT(circuit, q, q + 1)
     return circuit
 
-# ---------------------------------------------------------------- Qalgorithms
+# ---------------------------------------------------------------- Qalgorithm
 def test_qft_is_the_discrete_fourier_transform(backend):
-    from Qsun.Qapplications.Qalgorithms import QFT, IQFT
+    from Qsun.Qapplication.Qalgorithm import QFT, IQFT
     rng = np.random.default_rng(0)
     psi = rng.normal(size=32) + 1j*rng.normal(size=32)
     psi /= np.linalg.norm(psi)
@@ -35,7 +35,7 @@ def test_qft_is_the_discrete_fourier_transform(backend):
     assert np.allclose(circuit.amplitude, psi)
 
 def test_grover_and_oracles(backend):
-    from Qsun.Qapplications.Qalgorithms import grover_search, deutsch_jozsa, bernstein_vazirani
+    from Qsun.Qapplication.Qalgorithm import grover_search, deutsch_jozsa, bernstein_vazirani
     states, counts, success = grover_search(6, ['101010'], 100)
     assert success > 0.99 and states[np.argmax(counts)] == '101010'
     assert grover_search(4, [1, 6, 11, 12], 10)[2] > 0.99      # a quarter marked: one iteration, exact
@@ -46,7 +46,7 @@ def test_grover_and_oracles(backend):
     assert bernstein_vazirani('10110')[0] == '10110'
 
 def test_phase_estimation_and_shor(backend):
-    from Qsun.Qapplications.Qalgorithms import estimate_phase, shor, order_finding
+    from Qsun.Qapplication.Qalgorithm import estimate_phase, shor, order_finding
     assert estimate_phase(np.diag([1, np.exp(1j*np.pi/4)]), [0, 1], 4)[0] == 0.125
     assert abs(estimate_phase(np.diag([1, np.exp(2j*np.pi*0.3)]), [0, 1], 7, n_samples=300)[0] - 0.3) < 0.01
     assert order_finding(7, 15, n_samples=20) == 4
@@ -56,7 +56,7 @@ def test_phase_estimation_and_shor(backend):
         shor(13)
 
 def test_amplitude_estimation():
-    from Qsun.Qapplications.Qalgorithms import amplitude_estimation, monte_carlo_expectation
+    from Qsun.Qapplication.Qalgorithm import amplitude_estimation, monte_carlo_expectation
     assert abs(amplitude_estimation(np.sqrt([0.75, 0.25]), [1], 7)[0] - 0.25) < 0.02
     assert abs(monte_carlo_expectation([0.25]*4, [0.1, 0.2, 0.3, 0.4], 7)[0] - 0.25) < 0.02
     assert monte_carlo_expectation([0.5, 0.5], [0, 0], 4)[0] == 0.0
@@ -64,9 +64,8 @@ def test_amplitude_estimation():
 
 # ---------------------------------------------------------------- Qoptimization
 def test_hamiltonians_and_vqe(backend):
-    from Qsun.Qapplications.Qoptimization import (transverse_field_ising, heisenberg, ground_state, hamiltonian_matrix,
-                                                  expectation, VQE, parameter_shift_gradient,
-                                                  finite_difference_gradient)
+    from Qsun.Qapplication.Qoptimization import (transverse_field_ising, heisenberg, ground_state, hamiltonian_matrix,
+                                                 expectation, VQE, parameter_shift_gradient, finite_difference_gradient)
     hamiltonian = transverse_field_ising(3, 1.0, 0.7)
     exact, state = ground_state(hamiltonian)
     assert abs(expectation(Wavefunction(None, state.copy()), hamiltonian) - exact) < 1e-9
@@ -81,9 +80,9 @@ def test_hamiltonians_and_vqe(backend):
     assert abs(vqe.run().energy_ - exact) < 0.01
 
 def test_qubo_and_optimizers(backend):
-    from Qsun.Qapplications.Qoptimization import (maxcut_qubo, qubo_diagonal, qubo_to_ising, diagonal, brute_force,
-                                                  cut_value, qubo_cost, number_partitioning_qubo, QAOA, QWOA,
-                                                  grover_adaptive_search, quantum_annealing)
+    from Qsun.Qapplication.Qoptimization import (maxcut_qubo, qubo_diagonal, qubo_to_ising, diagonal, brute_force,
+                                                 cut_value, qubo_cost, number_partitioning_qubo, QAOA, QWOA,
+                                                 grover_adaptive_search, quantum_annealing)
     edges = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)]
     Q = maxcut_qubo(4, edges)
     best, cost = brute_force(Q)
@@ -104,7 +103,7 @@ def test_qubo_and_optimizers(backend):
 
 # ---------------------------------------------------------------- Qml
 def test_machine_learning():
-    from Qsun.Qapplications.Qml import QSVC, QNN, QPCA, QuantumReservoir, QuantumKernelRidge, quantum_kernel_matrix
+    from Qsun.Qapplication.Qml import QSVC, QNN, QPCA, QuantumReservoir, QuantumKernelRidge, quantum_kernel_matrix
     rng = np.random.default_rng(0)
     X = rng.uniform(0, np.pi, (24, 2))
     y = (X[:, 0] > X[:, 1]).astype(int)
@@ -181,10 +180,10 @@ def test_analysis():
 
 # ---------------------------------------------------------------- Qfinance
 def test_finance():
-    from Qsun.Qapplications.Qfinance.Qoption_pricing import EuropeanOption, BasketOption, black_scholes
-    from Qsun.Qapplications.Qfinance.Qportfolio import PortfolioOptimizer, random_market
-    from Qsun.Qapplications.Qfinance.Qrisk import RiskAnalysis, portfolio_loss_distribution
-    from Qsun.Qapplications.Qfinance.Qcredit_risk import CreditRiskAnalysis
+    from Qsun.Qapplication.Qfinance.Qoption_pricing import EuropeanOption, BasketOption, black_scholes
+    from Qsun.Qapplication.Qfinance.Qportfolio import PortfolioOptimizer, random_market
+    from Qsun.Qapplication.Qfinance.Qrisk import RiskAnalysis, portfolio_loss_distribution
+    from Qsun.Qapplication.Qfinance.Qcredit_risk import CreditRiskAnalysis
     call, put = black_scholes(100, 105, 0.03, 0.2, 1.0), black_scholes(100, 105, 0.03, 0.2, 1.0, 'put')
     assert abs(call - put - (100 - 105*np.exp(-0.03))) < 1e-9                    # put-call parity
     option = EuropeanOption(100, 105, 0.03, 0.2, 1.0, n_qubits=5)
