@@ -147,7 +147,7 @@ Choose one with ``QAOA(cost, mixer=name, ...)``. A mixer for constraints starts 
      - independent sets of a graph
      - ``edges``
 
-``QAOA`` also has ``cvar=alpha`` (mean of the best fraction alpha [16]_), ``counterdiabatic=True`` (one more term per layer [17]_, at most 10 qubits) and ``linear_ramp()`` (fixed angles, no training [18]_). ``AdaptQAOA`` [19]_, ``recursive_qaoa`` [20]_ and ``PauliCorrelationMaxCut`` [21]_ are separate.
+``QAOA`` also has ``cvar=alpha`` (mean of the best fraction alpha [16]_), ``counterdiabatic=True`` (one more term per layer [17]_) and ``linear_ramp()`` (fixed angles, no training [18]_). ``AdaptQAOA`` [19]_, ``recursive_qaoa`` [20]_ and ``PauliCorrelationMaxCut`` [21]_ are separate.
 
 .. code:: python
 
@@ -179,6 +179,12 @@ Choose one with ``QAOA(cost, mixer=name, ...)``. A mixer for constraints starts 
 .. note::
 
    Since 22 December 2026, the starting angles of ``QAOA`` and ``QWOA`` have the opposite sign for the mixer. Before, the linear ramp led to the *maximum* of the cost, and the optimizer had to repair it. Results with a fixed seed are therefore different from earlier versions, and usually better.
+
+.. _qaoa-gradients:
+
+The gradients of ``QAOA`` and ``QWOA`` are exact: one forward and one backward pass, whatever the number of angles. A mixer of your own can define ``factors()`` to use them; without it, finite differences are used.
+
+``AdaptVQE`` also tests pairs of operators when all the first derivatives are zero (``escape=True``). This solves the two-site Hubbard model with the ``'local'`` pool. For H\ :sub:`2`, the Hartree–Fock state is a true local minimum for this pool: use ``'fermionic'``.
 
 References
 ----------

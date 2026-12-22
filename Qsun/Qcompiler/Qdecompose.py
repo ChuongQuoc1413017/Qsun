@@ -225,8 +225,78 @@ def _toffoli(a, b, t):
     return [[t, 'H'], [b, t, 'CX'], [t, 'P', -q], [a, t, 'CX'], [t, 'T'], [b, t, 'CX'], [t, 'P', -q], [a, t, 'CX'],
             [b, 'T'], [t, 'T'], [t, 'H'], [a, b, 'CX'], [a, 'T'], [b, 'P', -q], [a, b, 'CX']]
 
+"""
+Updated on Tuesday Dec 22, 2026: one-qubit gates with several controls, without any extra qubit
+    a rotation (determinant 1) with k controls: 4 multi-controlled X on half of the controls, which borrow the other half
+    as dirty qubits: O(k) CNOTs; any other gate also needs a phase on the controls, by recursion: O(k^2) CNOTs
+References: A. Barenco et al., Phys. Rev. A 52, 3457 (1995); D. Maslov, Phys. Rev. A 93, 022311 (2016) (relative phases)
+"""
+def _margolus(a, b, t):
+    """Toffoli gate up to a phase, 3 CNOTs, its own inverse"""
+    q = np.pi/4
+    return [[t, 'RY', q], [b, t, 'CX'], [t, 'RY', q], [a, t, 'CX'], [t, 'RY', -q], [b, t, 'CX'], [t, 'RY', -q]]
+
+def multi_controlled_x(controls, target, dirty=()):
+    """X with k controls and at least k - 2 dirty qubits (any state, given back unchanged): 12 k - 18 CNOTs for k >= 3"""
+    c, k = list(controls), len(controls)
+    if k <= 2:
+        return [[target, 'X']] if k == 0 else ([[c[0], target, 'CX']] if k == 1 else _toffoli(c[0], c[1], target))
+    if len(dirty) < k - 2:
+        raise ValueError(f"{k} controls need {k - 2} dirty qubits")
+    a = list(dirty)[:k - 2]
+    top = _toffoli(c[-1], a[-1], target)
+    down = [g for i in range(k - 3, 0, -1) for g in _margolus(c[i + 1], a[i - 1], a[i])]
+    up = [g for i in range(1, k - 2) for g in _margolus(c[i + 1], a[i - 1], a[i])]
+    ladder = down + _margolus(c[0], c[1], a[0]) + up
+    return top + ladder + top + ladder
+
+def controlled_gate(M, controls, target):
+    """CNOTs and one-qubit gates of the 2 x 2 unitary M with k controls, up to a global phase, without extra qubits"""
+    M, controls = np.asarray(M, dtype=complex), list(controls)
+    k, alpha = len(controls), float(np.angle(M[0, 0]*M[1, 1] - M[0, 1]*M[1, 0]))/2
+    if k == 0:
+        return one_qubit_gates(M, target)
+    values, V = np.linalg.eigh(1j*(M*np.exp(-1j*alpha) - (M*np.exp(-1j*alpha)).conj().T)/2)       # W = c - i s n.sigma
+    c = float(np.trace(M*np.exp(-1j*alpha)).real)/2
+    theta = 2*float(np.arctan2(values[1], c))                # W = V RZ(-theta) V^dagger, eigenvalues in increasing order
+    out = []
+    if abs(theta) > 1e-14:
+        half = (k + 1)//2
+        A, B, a = controls[:half], controls[half:], theta/4
+        if k == 1:
+            core = [[controls[0], target, 'CX'], [target, 'RZ', theta/2], [controls[0], target, 'CX'],
+                    [target, 'RZ', -theta/2]]
+        else:
+            on_a, on_b = multi_controlled_x(A, target, B), multi_controlled_x(B, target, A)
+            core = on_a + [[target, 'RZ', a]] + on_b + [[target, 'RZ', -a]]
+            core = core + core
+        out = one_qubit_gates(V.conj().T, target) + core + one_qubit_gates(V, target)
+    if abs(alpha) > 1e-14:                                   # phase e^{i alpha} when all the controls are 1
+        out += controlled_gate(np.diag([1, np.exp(1j*alpha)]), controls[:-1], controls[-1])
+    return out
+
+_CONTROLLED_COST = {}
+
+def controlled_cnots(M, k):
+    """number of CNOTs of controlled_gate"""
+    key = (k, abs(M[0, 0]*M[1, 1] - M[0, 1]*M[1, 0] - 1) < 1e-12, bool(np.abs(M - M[0, 0]*np.eye(2)).max() < 1e-12))
+    if key not in _CONTROLLED_COST:
+        _CONTROLLED_COST[key] = sum(g[-1] == 'CX' for g in controlled_gate(M, range(k), k))
+    return _CONTROLLED_COST[key]
+
+def controlled_entry(entry):
+    """(M, controls, target) of a one-qubit Unitary gate with at least two controls, else None"""
+    if isinstance(entry[-1], dict) and entry[-2] == 'U':
+        c = entry[-1].get('controls', 0)
+        if c >= 2 and len(entry) == c + 3:
+            return np.asarray(entry[-1]['matrix'], dtype=complex), [int(q) for q in entry[:c]], int(entry[c])
+    return None
+
 def decompose_entry(entry, max_qubits=8):
     """CNOTs and one-qubit gates of one log entry (known circuits for the named gates)"""
+    special = controlled_entry(entry)
+    if special is not None:
+        return controlled_gate(*special)
     g = Gate(entry)
     q, k = g.qubits, len(g.qubits)
     if g.name == 'CX' or k == 1 and g.name not in ('Perm', 'Diag', 'Oracle', 'Diffusion'):

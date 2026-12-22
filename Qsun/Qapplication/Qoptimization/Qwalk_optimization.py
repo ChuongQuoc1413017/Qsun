@@ -15,8 +15,23 @@ Reference: S. Marsh and J. B. Wang, Phys. Rev. Research 2, 023302 (2020);
 """
 import numpy as np
 from Qsun.Qwave import Wavefunction
+from Qsun.Qapplication.Qoptimization.Qmixers import Projection, x_factors
 from Qsun.Qapplication.Qoptimization.Qqaoa import QAOA
 from Qsun.Qapplication.Qoptimization.Qwalks import ctqw_complete, ctqw_cycle, ctqw_hypercube
+
+class CycleWalk:
+    """exp(-i t A) of the cycle graph as a mixer factor (A = shift + shift^T)"""
+    parameter = 0
+
+    def __init__(self, qubit_num):
+        N = 2**qubit_num
+        self.values = 2*np.cos(2*np.pi*np.arange(N)/N)
+
+    def generator(self, psi):
+        return np.fft.ifft(self.values*np.fft.fft(psi))
+
+    def evolve(self, psi, t):
+        return np.fft.ifft(np.exp(-1j*t*self.values)*np.fft.fft(psi))
 
 class QWOA(QAOA):
     def __init__(self, cost, p=1, graph='complete', feasible=None, iterations=100, lr=0.05, n_restarts=3, seed=None):
@@ -50,6 +65,12 @@ class QWOA(QAOA):
         else:
             amplitude[self.feasible] = 1
         return Wavefunction(None, amplitude/np.linalg.norm(amplitude))
+
+    def _factors(self):
+        """exact gradients (Updated on Tuesday Dec 22, 2026)"""
+        if self.graph == 'complete':
+            return [Projection(0, np.asarray(self._initial_circuit().amplitude))]
+        return x_factors(self.qubit_num) if self.graph == 'hypercube' else [CycleWalk(self.qubit_num)]
 
     def _mix(self, circuit, t):
         if self.graph == 'complete':

@@ -47,3 +47,8 @@ Qsun.Qcompiler.Qphase_folding
 -----------------------------
 
 .. automodule:: Qsun.Qcompiler.Qphase_folding
+
+Qsun.Qcompiler.Qgridsynth
+-------------------------
+
+.. automodule:: Qsun.Qcompiler.Qgridsynth

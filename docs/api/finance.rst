@@ -127,3 +127,23 @@ Qsun.Qapplication.Qfinance.Qstate_preparation
 ---------------------------------------------
 
 .. automodule:: Qsun.Qapplication.Qfinance.Qstate_preparation
+
+Qsun.Qapplication.Qfinance.Qoption_pricing.Qheston
+--------------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qoption_pricing.Qheston
+
+Qsun.Qapplication.Qfinance.Qoption_pricing.Qmulti_asset
+-------------------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qoption_pricing.Qmulti_asset
+
+Qsun.Qapplication.Qfinance.Qrisk.Qderivative_risk
+-------------------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qrisk.Qderivative_risk
+
+Qsun.Qapplication.Qfinance.Qmarket_data
+---------------------------------------
+
+.. automodule:: Qsun.Qapplication.Qfinance.Qmarket_data

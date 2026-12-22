@@ -10,19 +10,24 @@ eigenphases lie in an arc of length L this is 2 sin(L/4); the errors of successi
     approximate_one_qubit  : Clifford+T word within epsilon of a one-qubit gate. The words are enumerated in normal form
                              (T | 1)(HT | SHT)* C, which is unique for every Clifford+T unitary, and pairs of words are
                              matched (meet in the middle), so the T count is the smallest one for T <= 27; beyond
-                             that precision the Solovay-Kitaev recursion is used (5 times more gates, error ~ e^{3/2})
+                             that precision Qgridsynth is used: about 3 log2(1/epsilon) T gates per Z rotation, and at
+                             most three rotations (Euler angles) for a general gate
+                             Updated on Tuesday Dec 22, 2026: before, the Solovay-Kitaev recursion (about 500 T gates
+                             instead of 42 for a Z rotation at 1e-4)
     clifford_t             : all the arbitrary rotations of a circuit with this synthesis
     compile_unitary, compile_state : variational search for a circuit with few CNOTs, maximizing
                              |tr(U^dagger V)|^2/4^n (or |<psi|V|0>|^2); every one-qubit gate is set to its exact
                              optimum (polar decomposition of its environment), CNOTs are added one by one (beam search)
 
 References: M. A. Nielsen and I. L. Chuang, Section 4.5.3 (errors add); K. Matsumoto and K. Amano, arXiv:0806.3834 (2008)
-            (normal form); C. M. Dawson and M. A. Nielsen, Quantum Inf. Comput. 6, 81 (2006) (Solovay-Kitaev);
+            (normal form); N. J. Ross and P. Selinger, Quantum Inf. Comput. 16, 901 (2016) (Z rotations);
             S. Khatri et al., Quantum 3, 140 (2019) (cost |tr(U^dagger V)|^2);
             M. G. Davis et al., IEEE QCE (2020) (QSearch: circuits grown by CNOTs)
 """
 import numpy as np
-from Qsun.Qcompiler.Qgate_tools import Gate, clifford_words, entry_info, inverse_entry, one_qubit_gates, rotation_cost
+from Qsun.Qcompiler.Qgate_tools import Gate, clifford_words, entry_info, one_qubit_gates, rotation_cost
+from Qsun.Qcompiler.Qgridsynth import approximate_rz
+from Qsun.Qqasm import zyz_angles
 
 def phase_arc(eigenvalues):
     """length of the shortest arc of the unit circle that contains the eigenvalues"""
@@ -159,47 +164,34 @@ def _word_distance(U, V):
     p, q = _quaternion(U), _quaternion(V)
     return float(min(np.linalg.norm(p - q), np.linalg.norm(p + q)))
 
-def _solovay_kitaev(U, depth, base):
-    """recursion U ~ V W V^dagger W^dagger U_{k-1}"""
-    if depth == 0:
-        word, _ = _database_word(U, base)
-        return word, _product(word)
-    word, U0 = _solovay_kitaev(U, depth - 1, base)
-    q = _quaternion(U @ U0.conj().T)
-    q = q if q[0] > 0 else -q
-    theta = 2*np.arctan2(np.linalg.norm(q[1:]), q[0])
-    if theta < 1e-14:
-        return word, U0
-    axis = q[1:]/np.linalg.norm(q[1:])
-    # rotations by phi about X and Y: their group commutator is a rotation by theta, sin(theta/2) = 2 s^2 sqrt(1 - s^4)
-    s = (0.5*(1 - np.cos(theta/2)))**0.25          # s = sin(phi/2)
-    c = np.sqrt(1 - s*s)
-    X, Y, Z = np.array([[0, 1], [1, 0]]), np.array([[0, -1j], [1j, 0]]), np.diag([1, -1])
-    V, W = c*np.eye(2) - 1j*s*X, c*np.eye(2) - 1j*s*Y
-    q2 = _quaternion(V @ W @ V.conj().T @ W.conj().T)
-    q2 = q2 if q2[0] > 0 else -q2
-    axis2 = q2[1:]/np.linalg.norm(q2[1:])
-    mid = axis + axis2                             # rotation by pi about the bisector maps axis2 to axis
-    mid = mid/np.linalg.norm(mid) if np.linalg.norm(mid) > 1e-6 else np.cross(axis2, [axis2[1], axis2[2], -axis2[0]])
-    mid = mid/np.linalg.norm(mid)
-    S = mid[0]*X + mid[1]*Y + mid[2]*Z
-    v, V0 = _solovay_kitaev(S @ V @ S, depth - 1, base)
-    w, W0 = _solovay_kitaev(S @ W @ S, depth - 1, base)
-    inverse = lambda g: [inverse_entry([0] + e)[1:] for e in reversed(g)]
-    return word + inverse(w) + inverse(v) + w + v, V0 @ W0 @ V0.conj().T @ W0.conj().T @ U0
+def _euler_word(U, epsilon):
+    """word of U = RZ(a) H RZ(b) H RZ(c) (up to a phase): the angles that are multiples of pi/4 are exact"""
+    theta, phi, lam, _ = zyz_angles(U)                       # RZ(phi) RY(theta) RZ(lam), RY(b) = S H RZ(b) H S^dagger
+    angles = [lam - np.pi/2, theta, phi + np.pi/2]
+    if abs(np.sin(theta/2)) < 1e-15:                         # diagonal gate
+        angles = [lam + phi]
+    steps = [int(round(a/(np.pi/4))) for a in angles]
+    exact = [abs(a - k*np.pi/4) < 1e-14 for a, k in zip(angles, steps)]
+    share = 0.999*epsilon/max(exact.count(False), 1)
+    out = []
+    for i, (a, k, e) in enumerate(zip(angles, steps, exact)):
+        k = k % 8
+        out += [['Z']]*(k//4) + [['S']]*(k//2 % 2) + [['T']]*(k % 2) if e else approximate_rz(a, share)
+        out += [['H']] if i < len(angles) - 1 else []
+    return out
 
-def approximate_one_qubit(U, epsilon=1e-2, qubit=0, max_depth=6):
+def approximate_one_qubit(U, epsilon=1e-2, qubit=0):
     """(gate list, error): Clifford+T gates (H, S, T, Paulis and inverses) with min_phi ||U - e^{i phi} V|| <= epsilon"""
     U = np.asarray(U, dtype=complex)
     if epsilon <= 0:
         raise ValueError("epsilon must be positive")
     if U.shape != (2, 2) or not np.allclose(U @ U.conj().T, np.eye(2), rtol=0, atol=1e-8):
         raise ValueError("a 2 x 2 unitary matrix is needed")
-    word, error = _database_word(U, epsilon)
-    depth = 0
-    while error > epsilon and depth < max_depth:
-        depth += 1
-        word, V = _solovay_kitaev(U, depth, 2e-3)
+    if epsilon < 1e-13:
+        raise ValueError("epsilon must be at least 1e-13 (double precision)")
+    word, error = _database_word(U, epsilon) if epsilon >= 5e-4 else ([], np.inf)
+    if error > epsilon:
+        word = _euler_word(U, epsilon)
         error = _word_distance(U, _product(word))
     if error > epsilon:
         raise ValueError(f"precision {epsilon} not reached: the best error is {error:.2e}")

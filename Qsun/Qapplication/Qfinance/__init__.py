@@ -17,6 +17,7 @@ Qsun.Qapplication.Qfinance: applications of quantum algorithms in finance (one s
     shared modules  : Qdistributions (log-normal, normal, correlated assets), Qestimation (quantum vs classical)
                       Qiterative_estimation (iterative amplitude estimation, no phase estimation)   [Dec 05, 2026]
                       Qstate_preparation (distribution loading, payoff rotations, comparator circuits) [Dec 05, 2026]
+                      Qmarket_data (prices and transactions from CSV files)                    [Dec 22, 2026]
 """
 from Qsun.Qapplication.Qfinance import (Qoption_pricing, Qportfolio, Qrisk, Qcredit_risk, Qgenerative,
                                          Qfraud_detection, Qforecasting)
@@ -27,3 +28,4 @@ from Qsun.Qapplication.Qfinance.Qstate_preparation import (uniformly_controlled_
                                                            load_distribution, distribution_circuit, payoff_rotation,
                                                            comparator, linear_rotation, european_call_circuit,
                                                            objective_probability, good_states)
+from Qsun.Qapplication.Qfinance.Qmarket_data import load_prices, load_transactions, log_returns, split_transactions

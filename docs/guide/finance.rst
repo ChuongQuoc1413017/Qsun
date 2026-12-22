@@ -177,6 +177,77 @@ Added in December 2026. Each one is checked against a closed form, an enumeratio
 
    These are simulations of quantum algorithms. Agreement with a reference checks the algorithm; it does not show a quantum advantage. On the synthetic data of the example notebook, the classical RBF kernel detects frauds much better than the quantum kernel (mean average precision 0.53 against 0.22), and the HAR regression forecasts volatility slightly better than the quantum reservoir (mean squared error 2.83 against 3.07, × 10⁻⁴).
 
+Volatility models, several assets, derivative risk, real data
+-------------------------------------------------------------
+
+.. code:: python
+
+   from Qsun.Qapplication.Qfinance.Qoption_pricing import HestonOption, MultiAssetOption
+   from Qsun.Qapplication.Qfinance.Qrisk import DerivativePortfolioRisk
+
+   heston = HestonOption(100, 100, 0.02, v0=0.04, kappa=2, theta=0.05, xi=0.3, rho=-0.6, T=1)
+   print(heston.quantum_price(epsilon=0.002, seed=0)['price'], heston.reference_price())
+   best = MultiAssetOption([100, 100, 100], 100, 0.03, [0.2, 0.25, 0.3], 1, correlation=0.3, kind='best_of')
+   print(best.exact_price(), best.classical_price(100000, seed=0))
+   risk = DerivativePortfolioRisk([(-10, 'call', 100, 0.5), (-5, 'put', 95, 0.5)], 100, 0.02, 0.25, horizon=10/252)
+   print(risk.cvar_quantum(0.95, quantum=False), risk.var(0.95))
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 44 30
+
+   * - Class
+     - Method
+     - Main limit
+   * - ``HestonOption``
+     - Exact moments of the variance process, all the variance paths in superposition (Heston 1993; Herman et al. 2026)
+     - Trapezoidal rule for the integrated variance; at most 18 qubits
+   * - ``MultiAssetOption``
+     - One register per principal component of the covariance (Guseynov et al. 2026 for the same problem as a differential equation)
+     - Payoffs with a kink need more qubits per asset
+   * - ``DerivativePortfolioRisk``
+     - Quantum signal processing on the pricing amplitude (Stamatopoulos et al. 2024)
+     - With a loose ``epsilon``, VaR can be one scenario off; the pricing circuit is simulated by its amplitude
+   * - ``load_prices``, ``load_transactions``
+     - Prices and transactions from CSV files, transactions also from ARFF files; nothing is downloaded
+     - Check the terms of use of your data
+
+.. figure:: ../../examples/finance_advanced_workflow.png
+   :class: workflow
+   :alt: Workflow of the volatility models, several assets, derivative risk and real data
+
+   The `example notebook <https://github.com/ChuongQuoc1413017/Qsun/blob/main/examples/Quantum_Finance_Advanced_Qsun.ipynb>`__ also tests the models on real data.
+
+On real monthly prices (1990–2022), the quantum reservoir is close to the classical HAR model, and the historical mean beats both for the S&P 500.
+
+On 284,807 real credit-card transactions (`OpenML 1597 <https://www.openml.org/d/1597>`__), trained on 500 normal transactions of day 1 and tested on all of day 2, average precision over 5 training samples:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Model
+     - 4 features
+     - 8 features
+     - 29 features
+   * - Quantum kernel
+     - 0.093 ± 0.024
+     - 0.079 ± 0.005
+     - 0.046 ± 0.011
+   * - Gaussian kernel
+     - 0.113 ± 0.038
+     - 0.068 ± 0.014
+     - 0.126 ± 0.031
+   * - Isolation forest
+     - 0.084 ± 0.034
+     - 0.070 ± 0.020
+     - 0.091 ± 0.011
+   * - Mahalanobis distance
+     - 0.075 ± 0.022
+     - 0.061 ± 0.018
+     - 0.640 ± 0.231
+
+A random guess gives 0.0014. The quantum kernel is not better than the classical methods. The data are not included: ``examples/fraud_study.py`` repeats the study.
+
 Notes
 -----
 
@@ -193,3 +264,5 @@ References
 - N. Stamatopoulos et al., Quantum 4, 291 (2020); J. F. Doriguello et al., TQC 2022, LIPIcs 232, 2; N. Stamatopoulos et al., Quantum 6, 770 (2022).
 - V. Skarlatos and N. Konofaos, arXiv:2510.04736 (2025); G. Agliardi et al., arXiv:2508.13557 (2025).
 - E. Y. Zhu et al., Phys. Rev. Research 4, 043092 (2022); O. Kyriienko and E. B. Magnusson, arXiv:2208.01203 (2022); Q. Li et al., Phys. Rev. Research 8, 023028 (2026).
+- S. L. Heston, Rev. Financ. Stud. 6, 327 (1993); D. Herman et al., `arXiv:2602.03725 <https://arxiv.org/abs/2602.03725>`__ (2026); N. Guseynov et al., `arXiv:2605.26610 <https://arxiv.org/abs/2605.26610>`__ (2026).
+- N. Stamatopoulos et al., `arXiv:2404.10088 <https://arxiv.org/abs/2404.10088>`__ (2024).

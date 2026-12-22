@@ -24,6 +24,7 @@ Package ``Qsun.Qcompiler`` · :doc:`API reference </api/compiler>`
    compile_circuit(c, objective='t_count')            # 'two_qubit' (default), 't_count', 'depth', 'gates'
    compile_circuit(c, basis='cz')                     # 'cx', 'cz', 'zyz', 'clifford+t'
    compile_circuit(c, epsilon=0.05)                   # approximate, with a rigorous result.error_bound
+   compile_circuit(c, absorb_swaps=True)              # SWAP gates become a new order of the qubits, see final_layout
    mapped = compile_circuit(c, coupling_map=coupling_edges('line', 4))
    print(mapped.initial_layout, mapped.final_layout)  # physical qubit of every logical qubit
 
@@ -36,6 +37,8 @@ Passes
 - **Two-qubit blocks** (``resynthesize_blocks``): the KAK decomposition gives the minimal number of CNOTs (0 to 3) of every block.
 - **Clifford resynthesis** (``resynthesize_clifford``): the Clifford parts are rebuilt from their tableau, for any number of qubits.
 - **Synthesis** (``unitary_circuit``, ``diagonal_circuit``, ``two_qubit_circuit``): quantum Shannon decomposition, at most (9/16) 4ᵏ − (3/2) 2ᵏ CNOTs for k qubits.
+- **Controlled gates** (``controlled_gate``): a one-qubit gate with k controls, without extra qubits. A rotation needs O(k) CNOTs (24 for 4 controls, 96 for 7), any other gate O(k²).
+- **SWAP absorption** (``absorb_swaps=True``): SWAP gates are removed and the qubits renumbered. Qubit q of the input ends on qubit ``final_layout[q]`` of the result, so read the measured bits in this order.
 - **Mapping** (``route_circuit``): SWAP insertion with the SABRE heuristic.
 
 A pass is kept only when the objective does not increase. ``level=1`` keeps the original kind of gates, ``level=2`` (default) also decomposes and resynthesizes, and ``level=3`` also synthesizes the whole unitary for at most 3 qubits. With ``zero_input=True`` the result is equivalent for the input \|0…0⟩ only, which allows more simplifications.
@@ -54,7 +57,7 @@ Errors are operator norms without the global phase, min over φ of ‖U − e^{i
    w = np.zeros(8); w[[1, 2, 4]] = 3**-0.5
    log, fidelities = compile_state(w)                 # W state: fidelity after 0, 1, 2, ... CNOTs
 
-- ``approximate_one_qubit`` searches all the Clifford+T words by increasing T count, up to 27 T gates (an error of about 10⁻³). Below that it uses the Solovay–Kitaev recursion, whose words are much longer than the optimal ones (about 500 T gates for 10⁻⁴).
+- ``approximate_one_qubit`` searches all the Clifford+T words by increasing T count, up to 27 T gates (an error of about 10⁻³). Below that it uses ``approximate_rz``, the algorithm of Ross and Selinger with exact integer arithmetic: about 3 log₂(1/ε) T gates for a Z rotation (42 for 10⁻⁴, 102 for 10⁻¹⁰), in about 10 ms. A general gate needs up to three rotations.
 - ``compile_unitary`` and ``compile_state`` are variational searches for up to about 4 qubits: the CNOT count is an upper bound of the minimum.
 
 Results on example circuits
@@ -77,6 +80,8 @@ Default options, dense-gate costs counted as CNOTs (a Toffoli gate counts 6 CNOT
 +-------------------------------------+-------------+-------------+--------------------------+
 | QFT, 8 qubits                       | 68 → 68     | 21 → 9      | ``unitary``              |
 +-------------------------------------+-------------+-------------+--------------------------+
+| QFT, 8 qubits, ``absorb_swaps``     | 68 → 56     | 21 → 9      | ``unitary``              |
++-------------------------------------+-------------+-------------+--------------------------+
 | Heisenberg Trotter, 10 qubits       | 162 → 162   | 0           | ``rewriting``            |
 +-------------------------------------+-------------+-------------+--------------------------+
 
@@ -92,3 +97,5 @@ References
 - Bravyi et al., Quantum 5, 580 (2021).
 - Li, Ding, Xie, ASPLOS 2019.
 - Khatri et al., Quantum 3, 140 (2019).
+- Ross and Selinger, Quantum Inf. Comput. 16, 901 (2016), `arXiv:1403.2975 <https://arxiv.org/abs/1403.2975>`__.
+- Barenco et al., PRA 52, 3457 (1995).

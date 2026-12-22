@@ -10,6 +10,7 @@ Qsun.Qcompiler: from a quantum circuit to a cheaper circuit that is equivalent, 
     Qdecompose     : KAK decomposition, multiplexed rotations, diagonal gates, quantum Shannon decomposition
     Qblocks        : resynthesis of the two-qubit blocks (exact or approximate)
     Qclifford      : Clifford tableaux and their resynthesis
+    Qgridsynth     : Clifford+T approximation of RZ with about 3 log2(1/epsilon) T gates (Ross-Selinger)
     Qapproximate   : small gates, Clifford+T approximation of rotations, variational compilation of unitaries and states
     Qmapping       : SWAP insertion for a coupling graph (SABRE)
 the tools that decide whether two circuits are equivalent are in Qsun.Qperformance.Qverify (circuit_equivalence)
@@ -22,11 +23,13 @@ the tools that decide whether two circuits are equivalent are in Qsun.Qperforman
 from Qsun.Qcompiler.Qgate_tools import circuit_metrics, inverse_entry, one_qubit_gates
 from Qsun.Qcompiler.Qpeephole import cancel_gates, fuse_one_qubit, simplify_zero_input
 from Qsun.Qcompiler.Qphase_folding import fold_phases
-from Qsun.Qcompiler.Qdecompose import (decompose, diagonal_circuit, interaction, kak, multiplexed_rotation,
-                                       two_qubit_circuit, two_qubit_cnots, unitary_circuit)
+from Qsun.Qcompiler.Qdecompose import (controlled_gate, decompose, diagonal_circuit, interaction, kak,
+                                       multi_controlled_x, multiplexed_rotation, two_qubit_circuit, two_qubit_cnots,
+                                       unitary_circuit)
 from Qsun.Qcompiler.Qblocks import collect_blocks, resynthesize_blocks
 from Qsun.Qcompiler.Qclifford import clifford_circuit, clifford_tableau, resynthesize_clifford
 from Qsun.Qcompiler.Qapproximate import (approximate_one_qubit, clifford_t, compile_state, compile_unitary,
                                          distance_to_identity, drop_small_gates)
+from Qsun.Qcompiler.Qgridsynth import approximate_rz, exact_synthesis
 from Qsun.Qcompiler.Qmapping import coupling_edges, route_circuit, undo_layout
-from Qsun.Qcompiler.Qcompile import BASES, OBJECTIVES, CompilationResult, compile_circuit
+from Qsun.Qcompiler.Qcompile import BASES, OBJECTIVES, CompilationResult, absorb_swap_gates, compile_circuit

@@ -6,6 +6,7 @@ Workflow images of the example notebooks (one visual style for all of them)
     run from the examples/ folder:  python make_workflow_images.py
     every step box has the same layout: title (top), icon (middle), description (bottom)
 """
+import os
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -311,6 +312,31 @@ def flow(filename, title, steps, rows=None, rows_title=None, captions=None, loop
                         color=PALETTE[i % len(PALETTE)][1])
     plt.savefig(filename, bbox_inches='tight', facecolor='white')
     plt.close(fig)
+    card(filename, steps)
+
+def card(filename, steps):
+    """small version for the example gallery of the website: only the titles and the icons, in large type
+    (written in docs/_static/cards)"""
+    folder = os.path.join('..', 'docs', '_static', 'cards')
+    os.makedirs(folder, exist_ok=True)
+    columns = 3
+    rows = -(-len(steps)//columns)
+    w, h, gap = 1.9, 1.25, 0.3
+    fig, ax = plt.subplots(figsize=(6.4, 1.5*rows + 0.1), dpi=130)
+    ax.set_xlim(-0.1, columns*(w + gap) - gap + 0.1); ax.set_ylim(-0.1, rows*(h + gap) - gap + 0.1)
+    ax.axis('off'); ax.set_aspect('equal')
+    for i, (title, icon, *_) in enumerate(steps):
+        x, y = (i % columns)*(w + gap), (rows - 1 - i//columns)*(h + gap)
+        fc, ec = PALETTE[i % len(PALETTE)]
+        rbox(ax, x, y, w, h, fc, ec, 1.8)
+        name = title.split('. ', 1)[-1]
+        ax.text(x + w/2, y + h - 0.24, name, ha='center', va='center', fontsize=min(15, 160/len(name)), weight='bold', color=ec)
+        icon(ax, x + w/2, y + 0.42, ec, 1.25)
+        if i < len(steps) - 1 and i % columns < columns - 1:
+            ax.add_patch(FancyArrowPatch((x + w + 0.03, y + h/2), (x + w + gap - 0.03, y + h/2), arrowstyle='-|>',
+                                         mutation_scale=14, lw=1.6, color='#555555'))
+    plt.savefig(os.path.join(folder, filename.replace('_workflow', '')), bbox_inches='tight', facecolor='white')
+    plt.close(fig)
 
 
 # ---------------------------------------------------------------- the images
@@ -360,7 +386,7 @@ def optimization():
          loop=(4, 2, 'repeat until converged'),
          rows_title='How each algorithm fills the steps:',
          rows=[('VQE', ['Heisenberg / TFIM', 'Pauli strings', 'RY-RZ + CNOT ansatz', '⟨H⟩', 'parameter shift + Adam', 'E₀, |ψ₀⟩']),
-               ('QAOA', ['Max-Cut QUBO', 'diagonal C(x)', 'exp(-iγC) exp(-iβΣX)', '⟨C⟩', 'Adam (finite diff.)', 'best bitstring']),
+               ('QAOA', ['Max-Cut QUBO', 'diagonal C(x)', 'exp(-iγC) exp(-iβΣX)', '⟨C⟩', 'Adam (exact gradient)', 'best bitstring']),
                ('QWOA', ['constrained QUBO', 'C on feasible set', 'exp(-iγC) + quantum walk', '⟨C⟩', 'Adam', 'best feasible x']),
                ('GAS', ['QUBO', 'oracle C(x) < y', 'Grover iterations', 'sample x', 'y ← C(x) if better', 'minimum']),
                ('Anneal', ['QUBO', 'C(x) + mixer ΣX', 'H(s) = (1-s)Hx + sC', 'probabilities', '(fixed schedule)', 'ground state of C'])])
@@ -377,7 +403,7 @@ def optimization_recent():
          rows_title='How each family fills the steps:',
          rows=[('VQE', ['spin chain', 'symmetry, terms', 'HVA, UCCSD, brickwork', 'adjoint', 'BFGS, Rotosolve ...', 'diagonalization']),
                ('ADAPT', ['H2, Hubbard', 'excitations', 'grows step by step', 'pool derivatives', 'add, then BFGS', 'exact energy']),
-               ('Mixers', ['choose k of n', 'feasible set', 'XY, Grover, blocks', 'finite differences', 'Adam', 'enumeration']),
+               ('Mixers', ['choose k of n', 'feasible set', 'XY, Grover, blocks', 'adjoint', 'Adam', 'enumeration']),
                ('Encoding', ['Max-Cut', 'signs of ⟨XX⟩ ...', 'brickwork, 6 qubits', 'adjoint', 'BFGS + search', 'local search'])])
 
 def encoding():
@@ -466,6 +492,20 @@ def finance_recent():
                ('Portfolio', ['returns, limits', 'scenarios', 'subgradient, VQA', 'estimation, samples', 'enumeration', 'weights, selection']),
                ('Data', ['time series', 'encoded data', 'copula, kernel, reservoir', 'samples, overlaps, <Z>', 'Gaussian, RBF, HAR', 'alerts, forecast'])])
 
+def finance_advanced():
+    flow('finance_advanced_workflow.png', 'Workflow: volatility models, several assets, derivative risk, real data',
+         [('1. Model', icon_chart, 'Heston, correlated\nassets, portfolio'),
+          ('2. Scenarios', icon_ket, 'exact moments,\nin superposition'),
+          ('3. Function', icon_payoff, 'payoff, or step by\nsignal processing'),
+          ('4. Estimate', icon_meter, 'amplitude\nestimation'),
+          ('5. Reference', icon_balance, 'closed form,\nMonte Carlo'),
+          ('6. Answer', icon_coin, 'price, smile,\nVaR, CVaR')],
+         rows_title='How each application fills the steps:',
+         rows=[('Heston', ['S, v', 'variance paths', 'call payoff', 'price', 'characteristic function', 'smile']),
+               ('Assets', ['Σ', 'principal components', 'basket, best of', 'price', 'Margrabe, Monte Carlo', 'price']),
+               ('Risk', ['options', 'market prices', 'QSP step on the value', 'P(loss > l)', 'nested Monte Carlo', 'VaR, CVaR']),
+               ('Real data', ['CSV', 'encoded features', 'reservoir, kernel', '⟨Z⟩, overlaps', 'HAR, Gaussian kernel', 'forecast, alerts'])])
+
 def comparison():
     fig, ax = plt.subplots(figsize=(12.5, 4.2), dpi=150)
     ax.set_xlim(0, 12.5); ax.set_ylim(0.6, 4.75); ax.axis('off'); ax.set_aspect('equal')
@@ -505,6 +545,8 @@ def comparison():
         ax.text(x + bw/2, y + 0.3, desc, ha='center', va='center', fontsize=7.2, color='#222222')
     plt.savefig('comparison_workflow.png', bbox_inches='tight', facecolor='white')
     plt.close(fig)
+    card('comparison_workflow.png', [('Circuits', icon_circuit), ('Simulators', icon_gear), ('Correctness', icon_check),
+                                     ('Speed', icon_stopwatch), ('Memory', icon_memory), ('Features', icon_list)])
 
 
 def network():
@@ -537,6 +579,6 @@ def verification():
 
 
 if __name__ == '__main__':
-    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, encoding, ml, ml_recent, analysis, finance, finance_recent, comparison, network, verification]:
+    for make in [tutorial, vqe, algorithms, optimization, optimization_recent, encoding, ml, ml_recent, analysis, finance, finance_recent, finance_advanced, comparison, network, verification]:
         make()
         print('written:', make.__name__)

@@ -1,0 +1,61 @@
+model,features,seed,configuration,average_precision,roc_auc,frauds_in_200_alerts
+quantum kernel,4,0,"[0.1, 2]",0.1321,0.936,28
+Gaussian kernel,4,0,0.30454960396664743,0.1718,0.9444,50
+isolation forest,4,0,384,0.0628,0.9466,22
+Mahalanobis distance,4,0,,0.0947,0.9492,28
+quantum kernel,8,0,"[0.1, 2]",0.0854,0.9482,25
+Gaussian kernel,8,0,0.09703455784651036,0.0928,0.9561,26
+isolation forest,8,0,16,0.0576,0.9149,23
+Mahalanobis distance,8,0,,0.0762,0.9529,24
+quantum kernel,29,0,"[0.3, 1]",0.0645,0.9453,21
+Gaussian kernel,29,0,0.030916820425413917,0.1391,0.9677,38
+isolation forest,29,0,500,0.0945,0.9627,29
+Mahalanobis distance,29,0,,0.7576,0.9774,156
+quantum kernel,4,1,"[0.03, 2]",0.0884,0.9285,28
+Gaussian kernel,4,1,0.09703455784651036,0.1375,0.9373,41
+isolation forest,4,1,64,0.1038,0.9406,32
+Mahalanobis distance,4,1,,0.0994,0.9441,28
+quantum kernel,8,1,"[0.1, 2]",0.078,0.9451,24
+Gaussian kernel,8,1,0.009850612054411158,0.0705,0.9448,23
+isolation forest,8,1,500,0.0521,0.9456,25
+Mahalanobis distance,8,1,,0.0781,0.9504,24
+quantum kernel,29,1,"[0.3, 1]",0.0478,0.9449,17
+Gaussian kernel,29,1,0.009850612054411158,0.1463,0.9635,37
+isolation forest,29,1,256,0.078,0.9568,29
+Mahalanobis distance,29,1,,0.7576,0.974,156
+quantum kernel,4,2,"[0.1, 2]",0.1059,0.9192,28
+Gaussian kernel,4,2,0.30454960396664743,0.1089,0.9186,39
+isolation forest,4,2,16,0.1414,0.9262,27
+Mahalanobis distance,4,2,,0.0852,0.9328,27
+quantum kernel,8,2,"[0.1, 2]",0.0761,0.9362,24
+Gaussian kernel,8,2,0.09703455784651036,0.0678,0.9459,21
+isolation forest,8,2,128,0.0569,0.9379,29
+Mahalanobis distance,8,2,,0.0728,0.9389,23
+quantum kernel,29,2,"[0.3, 1]",0.0477,0.941,22
+Gaussian kernel,29,2,0.030916820425413917,0.1637,0.9594,45
+isolation forest,29,2,256,0.0827,0.9596,31
+Mahalanobis distance,29,2,,0.7565,0.9659,156
+quantum kernel,4,3,"[0.03, 2]",0.0718,0.9145,27
+Gaussian kernel,4,3,0.09703455784651036,0.0678,0.9161,25
+isolation forest,4,3,16,0.0546,0.9346,27
+Mahalanobis distance,4,3,,0.0495,0.9318,19
+quantum kernel,8,3,"[0.3, 1]",0.0708,0.9446,23
+Gaussian kernel,8,3,0.030916820425413917,0.0586,0.9447,22
+isolation forest,8,3,16,0.1051,0.9179,32
+Mahalanobis distance,8,3,,0.0407,0.9378,19
+quantum kernel,29,3,"[0.3, 1]",0.0347,0.9384,14
+Gaussian kernel,29,3,0.009850612054411158,0.091,0.9522,30
+isolation forest,29,3,32,0.1108,0.9584,35
+Mahalanobis distance,29,3,,0.1777,0.957,45
+quantum kernel,4,4,"[0.1, 2]",0.0675,0.9152,23
+Gaussian kernel,4,4,0.30454960396664743,0.0804,0.9227,25
+isolation forest,4,4,500,0.0566,0.9427,22
+Mahalanobis distance,4,4,,0.0479,0.9377,19
+quantum kernel,8,4,"[0.3, 1]",0.0835,0.9413,28
+Gaussian kernel,8,4,0.09703455784651036,0.0525,0.9473,21
+isolation forest,8,4,500,0.0784,0.9364,25
+Mahalanobis distance,8,4,,0.0371,0.936,18
+quantum kernel,29,4,"[0.3, 1]",0.0347,0.9374,14
+Gaussian kernel,29,4,0.030916820425413917,0.0874,0.9545,30
+isolation forest,29,4,64,0.0895,0.9482,35
+Mahalanobis distance,29,4,,0.7524,0.9585,156

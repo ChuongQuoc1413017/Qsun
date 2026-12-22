@@ -22,9 +22,6 @@ References: D. Grinko, J. Gacon, C. Zoufal, S. Woerner, npj Quantum Inf. 7, 52 (
 """
 import math
 import numpy as np
-from Qsun.Qwave import Wavefunction
-from Qsun.Qgates import Diagonal, Unitary
-from Qsun.Qmeas import register_probabilities
 
 def _incomplete_beta(x, a, b):
     """regularized incomplete beta function I_x(a, b) (continued fraction, Numerical Recipes 6.4)"""
@@ -90,7 +87,9 @@ def _next_k(k, theta_l, theta_u, up, ratio=2):
     return k, up
 
 class _GroverRunner:
-    """applies Q^k A|0> on a Qsun wavefunction and returns P(good)"""
+    """applies Q^k A|0> and returns P(good)
+    Updated on Tuesday Dec 22, 2026: the reflection 2|psi><psi| - I is applied with one inner product, O(2^n) time and memory
+    (before: a dense 2^n x 2^n matrix, 17 GB for 15 qubits)"""
     def __init__(self, state, good):
         self.state = np.asarray(state, dtype=complex)
         self.state = self.state/np.linalg.norm(self.state)
@@ -100,17 +99,16 @@ class _GroverRunner:
         self.n = n
         self.S_good = np.ones(len(self.state))
         self.S_good[np.asarray(good)] = -1
-        self.reflection = np.eye(len(self.state)) - 2*np.outer(self.state, self.state.conj())   # A S_0 A^+
         self.good = np.asarray(good)
         self.cache = {0: self.state.copy()}
 
     def probability(self, k):
         start = max(j for j in self.cache if j <= k)
-        circuit = Wavefunction(None, self.cache[start].copy())
+        psi = self.cache[start]
         for _ in range(k - start):
-            Diagonal(circuit, self.S_good)
-            Unitary(circuit, range(self.n), -self.reflection)
-        self.cache[k] = np.asarray(circuit.amplitude).copy()
+            psi = psi*self.S_good
+            psi = 2*np.vdot(self.state, psi)*self.state - psi
+        self.cache[k] = psi
         return float(np.sum(np.abs(self.cache[k][self.good])**2))
 
 def iterative_amplitude_estimation(state, good, epsilon=0.01, alpha=0.05, shots=100, confidence='beta',

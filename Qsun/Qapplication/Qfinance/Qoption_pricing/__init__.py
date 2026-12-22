@@ -9,6 +9,8 @@ Qsun.Qapplication.Qfinance.Qoption_pricing: option pricing with quantum amplitud
     Qsignal_payoff     : QSPOption (payoff encoded by quantum signal processing, no arithmetic)
     Qschrodingerisation: SchrodingerisedOption (Fokker-Planck equation as a Hamiltonian simulation, local volatility)
     Qpath_dependent    : PathOption (Asian, lookback, barrier), BermudanOption (quantum least squares Monte Carlo)
+    Qheston            : HestonOption (stochastic volatility), heston_price, implied_volatility
+    Qmulti_asset       : MultiAssetOption (basket, best-of, worst-of, exchange on several correlated assets)
     Qgreeks            : quantum_greeks, quantum_gradient (all the sensitivities from one measurement)
 """
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean import EuropeanOption, black_scholes, payoff
@@ -17,3 +19,5 @@ from Qsun.Qapplication.Qfinance.Qoption_pricing.Qsignal_payoff import QSPOption,
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qschrodingerisation import SchrodingerisedOption
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qpath_dependent import BermudanOption, PathOption, gauss_hermite, price_paths
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qgreeks import black_scholes_greeks, quantum_gradient, quantum_greeks
+from Qsun.Qapplication.Qfinance.Qoption_pricing.Qheston import HestonOption, heston_price, implied_volatility
+from Qsun.Qapplication.Qfinance.Qoption_pricing.Qmulti_asset import MultiAssetOption

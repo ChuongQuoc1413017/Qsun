@@ -25,6 +25,7 @@ References: D. Gottesman, arXiv:quant-ph/9807006 (1998); S. Aaronson and D. Gott
             S. Bravyi et al., Quantum 3, 181 (2019) (simulation by low-rank stabilizer decompositions)
 """
 import numpy as np
+from Qsun.Qsimulator.Qbase import bit_rows
 from Qsun.Qsimulator.Qpauli import (multiply, parse_pauli, clifford_table, conjugate, pauli_decomposition,
                                     diagonal_decomposition)
 from Qsun.Qsimulator.Qgates_log import entry_matrix, entry_name_qubits
@@ -237,8 +238,7 @@ class CliffordTSimulator:
     # ---- outputs (exact, up to a global phase)
     def amplitude(self, bits):
         """<x|psi> for one bitstring (str or bits) or an array of bit rows"""
-        single = isinstance(bits, str) or np.ndim(bits) == 1
-        rows = _rows(bits, self.n)
+        rows, single = bit_rows(bits, self.n)      # Updated on Tuesday Dec 22, 2026: also a list of bitstrings
         total = np.zeros(len(rows), complex)
         for b in range(len(self.c)):
             # <x| X^a Z^b |S> = (-1)^{b.(x + a)} <x + a|S>
@@ -317,9 +317,4 @@ class CliffordTSimulator:
         return psi/np.linalg.norm(psi)
 
 def _rows(bits, n):
-    if isinstance(bits, str):
-        bits = [c == '1' for c in bits]
-    rows = np.atleast_2d(np.asarray(bits, bool))
-    if rows.shape[1] != n:
-        raise ValueError(f"a basis state has {n} bits")
-    return rows
+    return bit_rows(bits, n)[0]

@@ -87,3 +87,13 @@ Qsun.Qsimulator.Qtensor
 -----------------------
 
 .. automodule:: Qsun.Qsimulator.Qtensor
+
+Qsun.Qsimulator.Qquasi
+----------------------
+
+.. automodule:: Qsun.Qsimulator.Qquasi
+
+Qsun.Qsimulator.Qneural
+-----------------------
+
+.. automodule:: Qsun.Qsimulator.Qneural

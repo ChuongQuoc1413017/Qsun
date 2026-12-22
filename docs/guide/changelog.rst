@@ -12,6 +12,13 @@ Qsun 2.0.0 (December 2026)
 - ``Qverify.circuit_equivalence`` has the new methods ``'auto'``, ``'stabilizer'``, ``'path_sum'``, ``'decision_diagram'`` and ``'rewriting'`` for larger circuits, and the arguments ``epsilon`` (approximate equivalence) and ``zero_input``. ``circuit_unitary`` applies a gate log to all the columns at once.
 - ``simulation_cost`` no longer raises ``OverflowError`` for more than about 1000 qubits.
 - Fixes: ``circuit_equivalence`` no longer accepts slightly different circuits with ``'rewriting'`` and ``'decision_diagram'``, and ``compile_circuit`` no longer rounds gates that are close to Clifford gates. ``zyz_angles`` is accurate for almost diagonal gates. The memory of the Schrödinger–Feynman simulator is bounded, and cost estimates of large dense circuits no longer overflow.
+- Compiler: Clifford+T approximation with the Ross–Selinger algorithm (42 T gates instead of about 500 for a Z rotation at 10⁻⁴, in about 10 ms), ``absorb_swaps=True``, and gates with several controls without extra qubits.
+- Simulators: ``'quasi_probability'`` and ``'neural_network'``. Every simulator accepts a list of bitstrings in ``amplitude``.
+- Verification: ``circuit_equivalence(method='random')`` compares distances. Before, it compared fidelities and accepted circuits that differed by angles up to about 10⁻⁴. ``result.estimate`` is now this distance.
+- Optimization: exact gradients for ``QAOA`` and ``QWOA`` (same results, 2 to 25 times faster in our tests), counterdiabatic term for more than 10 qubits, and an escape from stationary points in ``AdaptVQE``.
+- Encodings: ``MPSLoader`` for smooth functions and tensors on many qubits, JAX support in ``Mottonen_encode`` and ``FRQI_encode``.
+- Finance: ``HestonOption``, ``MultiAssetOption``, ``DerivativePortfolioRisk``, CSV loaders, and the notebook ``Quantum_Finance_Advanced_Qsun`` with tests on real data, including 284,807 credit-card transactions (``examples/fraud_study.py``). Iterative amplitude estimation no longer builds a dense matrix (17 GB for 15 qubits).
+- Website: lists of parameters in the API pages, larger images in the example gallery.
 - ``Qsun.Qencodes`` is now a sub-package, with the same import path and the earlier functions unchanged:
 
   - Amplitude encoding with gates: ``Mottonen_encode``, ``Sparse_encode``, ``Superposition_encode``, ``MPS_encode``, ``Fourier_encode``, ``Variational_encode`` and ``ClusterEncoder``.

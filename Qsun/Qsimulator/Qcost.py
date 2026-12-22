@@ -145,7 +145,23 @@ def estimate_costs(log, n, max_bond=256, max_terms=2**20, task=None):
         if m['applicable'] and not (task in TASKS[name] if task else TASKS[name] == _ALL and name not in _ON_REQUEST):
             m['applicable'] = False
             m['reason'] = f"only for task = {' / '.join(TASKS[name])}"
+    methods.update(_approximate_methods(log, n, info, task))
     return methods
+
+def _approximate_methods(log, n, info, task):
+    """Monte Carlo and approximate simulators: reported, but never applicable, so 'auto' does not choose them"""
+    samples, gates = 100000, len(log)
+    quasi = {'applicable': False, 'operations': float(samples)*gates, 'memory': 2.0*samples*n,
+             'reason': 'statistical error: only on request'}
+    if task == 'expectation' and all(g['k'] <= 4 for _, g in info):
+        from Qsun.Qsimulator.Qbase import dense_matrix
+        from Qsun.Qsimulator.Qpropagation import heisenberg_transfer
+        logs = [np.log2(np.abs(heisenberg_transfer([dense_matrix(e)[1]])).sum(axis=1).max()) for e in log]
+        quasi['negativity_bound'] = _pow2(float(sum(logs)))
+    parameters = 3.0*n + 2.0*n*n                             # default number of hidden units
+    return {'quasi_probability': quasi,
+            'neural_network': {'applicable': False, 'operations': gates*2000*parameters**2, 'memory': 16*2000*parameters,
+                               'parameters': parameters, 'reason': 'approximate: only on request'}}
 
 def _new_methods(log, n, info, nnz, task):
     """estimates of the simulators added on Dec 22, 2026"""

@@ -71,6 +71,46 @@ def _ring(qubits):
     edges = [(qubits[i], qubits[(i + 1) % m]) for i in range(m if m > 2 else m - 1)]
     return edges[::2] + edges[1::2]
 
+"""
+Updated on Tuesday Dec 22, 2026: the same mixers as products of exp(-i beta G) on plain arrays, for exact gradients
+"""
+class Involution:
+    """G psi = (diagonal + flip part) psi with G^2 = 1 on `support` and 0 elsewhere: exp(-i b G) = 1 + (cos b - 1) - i sin b G"""
+    def __init__(self, parameter, target, weight=1.0, diagonal=0.0, support=1.0):
+        self.parameter, self.target = parameter, target
+        self.weight, self.diagonal, self.support = weight, diagonal, support
+
+    def generator(self, psi):
+        return self.weight*psi[self.target] + self.diagonal*psi
+
+    def evolve(self, psi, beta):
+        return psi + (np.cos(beta) - 1)*self.support*psi - 1j*np.sin(beta)*self.generator(psi)
+
+class Projection:
+    """G = |v><v|: exp(-i b G) = 1 + (e^{-i b} - 1) G"""
+    def __init__(self, parameter, vector):
+        self.parameter, self.vector = parameter, vector
+
+    def generator(self, psi):
+        return np.vdot(self.vector, psi)*self.vector
+
+    def evolve(self, psi, beta):
+        return psi + (np.exp(-1j*beta) - 1)*self.generator(psi)
+
+def _bit(n, q):
+    return 1 << (n - 1 - q)
+
+def x_factors(n, n_params=1):
+    index = np.arange(2**n)
+    return [Involution(q % n_params, index ^ _bit(n, q)) for q in range(n)]
+
+def xy_factors(n, pairs):
+    index, out = np.arange(2**n), []
+    for i, j in pairs:
+        differ = (((index & _bit(n, i)) != 0) != ((index & _bit(n, j)) != 0)).astype(float)
+        out.append(Involution(0, index ^ _bit(n, i) ^ _bit(n, j), weight=differ, support=differ))
+    return out
+
 class Mixer:
     n_params = 1
     feasible = None
@@ -87,6 +127,11 @@ class Mixer:
     def apply(self, circuit, betas):
         raise NotImplementedError
 
+    def factors(self):
+        """list of factors in the order of `apply` (objects with parameter, generator(psi), evolve(psi, beta)); None: the
+        gradients of QAOA are computed by finite differences"""
+        return None
+
 class XMixer(Mixer):
     def __init__(self, qubit_num, multi_angle=False):
         super().__init__(qubit_num)
@@ -95,6 +140,9 @@ class XMixer(Mixer):
     def apply(self, circuit, betas):
         for q in range(self.qubit_num):
             RX(circuit, q, 2*betas[q % self.n_params])
+
+    def factors(self):
+        return x_factors(self.qubit_num, self.n_params)
 
 class WarmStartMixer(Mixer):
     def __init__(self, qubit_num, relaxed, epsilon=0.25):
@@ -116,6 +164,11 @@ class WarmStartMixer(Mixer):
             s, c = np.sin(a), np.cos(a)
             Unitary(circuit, [q], np.cos(betas[0])*np.eye(2) - 1j*np.sin(betas[0])*np.array([[c, s], [s, -c]]))
 
+    def factors(self):
+        n, index = self.qubit_num, np.arange(2**self.qubit_num)
+        return [Involution(0, index ^ _bit(n, q), np.sin(a), np.cos(a)*(1 - 2*((index & _bit(n, q)) != 0)))
+                for q, a in enumerate(self.angles)]
+
 class XYMixer(Mixer):
     def __init__(self, qubit_num, ones, pairs='ring'):
         """ones: number of 1s; pairs: 'ring', 'complete' or a list of (i, j)"""
@@ -133,6 +186,9 @@ class XYMixer(Mixer):
     def apply(self, circuit, betas):
         for i, j in self.pairs:
             _xy(circuit, i, j, betas[0])
+
+    def factors(self):
+        return xy_factors(self.qubit_num, self.pairs)
 
 class XYBlockMixer(Mixer):
     def __init__(self, blocks, qubit_num=None):
@@ -158,6 +214,9 @@ class XYBlockMixer(Mixer):
             for i, j in _ring(b):
                 _xy(circuit, i, j, betas[0])
 
+    def factors(self):
+        return xy_factors(self.qubit_num, [pair for b in self.blocks for pair in _ring(b)])
+
 class GroverMixer(Mixer):
     def __init__(self, qubit_num, feasible=None):
         """feasible: mask of 2^n booleans, indices or bitstrings (None: all the bitstrings)"""
@@ -181,6 +240,9 @@ class GroverMixer(Mixer):
     def apply(self, circuit, betas):
         ctqw_complete(circuit, betas[0], self.index)
 
+    def factors(self):
+        return [Projection(0, np.asarray(self.initial().amplitude))]
+
 class IndependentSetMixer(Mixer):
     def __init__(self, qubit_num, edges):
         super().__init__(qubit_num)
@@ -201,6 +263,13 @@ class IndependentSetMixer(Mixer):
             Unitary(circuit, [v], np.array([[c, s], [s, c]]), controls=near)
             for u in near:
                 X(circuit, u)
+
+    def factors(self):
+        n, index, out = self.qubit_num, np.arange(2**self.qubit_num), []
+        for v, near in enumerate(self.neighbours):
+            free = np.all([(index & _bit(n, u)) == 0 for u in near], axis=0)*np.ones(2**n)
+            out.append(Involution(0, index ^ _bit(n, v), weight=free, support=free))
+        return out
 
 MIXERS = ('x', 'multi_angle_x', 'warm_start', 'xy_ring', 'xy_complete', 'xy_blocks', 'grover', 'independent_set')
 

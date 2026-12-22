@@ -10,7 +10,10 @@ simulate(circuit, method='auto'): run a circuit with the cheapest suitable simul
                      'tensor_network' (amplitude, expectation), 'feynman' (amplitude),
                      'schrodinger_feynman' (amplitude, sample, expectation), 'matchgate' (probability, sample,
                      expectation), 'pauli_propagation' (expectation)
-        noisy      : 'density_matrix', 'low_rank', 'pauli_frame', 'trajectories', 'pauli_propagation'
+        Monte Carlo or approximate, never chosen by 'auto':
+                     'quasi_probability' (expectation, probability, with a standard error), 'neural_network'
+        noisy      : 'density_matrix', 'low_rank', 'pauli_frame', 'trajectories', 'pauli_propagation',
+                     'quasi_probability'
     every result has the same interface:
         amplitude(bits), probability(bits), sample(shots, seed) -> (bitstrings, counts),
         expectation('XZIY'), statevector() (small n), plus .chosen_method and .cost (the estimates used)
@@ -28,18 +31,22 @@ from Qsun.Qsimulator.Qdecision import DecisionDiagramSimulator
 from Qsun.Qsimulator.Qfeynman import FeynmanSimulator, SchrodingerFeynmanSimulator
 from Qsun.Qsimulator.Qpropagation import PauliPropagationSimulator
 from Qsun.Qsimulator.Qmatchgate import MatchgateSimulator
+from Qsun.Qsimulator.Qquasi import QuasiProbabilitySimulator
+from Qsun.Qsimulator.Qneural import NeuralNetworkSimulator
 from Qsun.Qsimulator.Qreversible import ReversibleSimulator
 from Qsun.Qsimulator.Qnoisy import (DensityMatrixSimulator, LowRankSimulator, PauliFrameSimulator, TrajectorySimulator,
                                     is_pauli_noise)
 from Qsun.Qsimulator.Qcost import TASKS
 
 METHODS = ('state_vector', 'stabilizer', 'clifford_t', 'mps', 'sparse', 'decision_diagram', 'reversible',
-           'tensor_network', 'feynman', 'schrodinger_feynman', 'matchgate', 'pauli_propagation')
-NOISY_METHODS = ('density_matrix', 'low_rank', 'pauli_frame', 'trajectories', 'pauli_propagation')
+           'tensor_network', 'feynman', 'schrodinger_feynman', 'matchgate', 'pauli_propagation',
+           'quasi_probability', 'neural_network')
+NOISY_METHODS = ('density_matrix', 'low_rank', 'pauli_frame', 'trajectories', 'pauli_propagation', 'quasi_probability')
 
 _CLASSES = {'tensor_network': TensorNetworkSimulator, 'decision_diagram': DecisionDiagramSimulator,
             'feynman': FeynmanSimulator, 'schrodinger_feynman': SchrodingerFeynmanSimulator,
             'pauli_propagation': PauliPropagationSimulator, 'matchgate': MatchgateSimulator,
+            'quasi_probability': QuasiProbabilitySimulator, 'neural_network': NeuralNetworkSimulator,
             'reversible': ReversibleSimulator, 'density_matrix': DensityMatrixSimulator, 'low_rank': LowRankSimulator,
             'pauli_frame': PauliFrameSimulator, 'trajectories': TrajectorySimulator}
 
@@ -77,7 +84,7 @@ def make_simulator(method, n, max_bond=256, cutoff=1e-12, max_terms=2**20, **opt
         return SparseSimulator(n, max_terms=max_terms, **options)
     if method in _CLASSES:
         return _CLASSES[method](n, **options)
-    raise ValueError(f"method must be 'auto' or one of {METHODS + NOISY_METHODS[:-1]}")
+    raise ValueError(f"method must be 'auto' or one of {METHODS + NOISY_METHODS[:-2]}")
 
 def simulate(circuit, method='auto', max_memory=8*2**30, max_bond=256, cutoff=1e-12, max_terms=2**20, exact=True,
              task=None, noise=None, optimize=False, **options):

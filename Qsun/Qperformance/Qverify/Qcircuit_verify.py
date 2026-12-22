@@ -195,9 +195,15 @@ def circuit_equivalence(reference, implementation, qubit_num=None, method='unita
     # Updated on Wednesday Dec 09, 2026: a non-unitary implementation (2I, [[1, 0], [1, 1]]) also reaches
     # |<a|b>|^2 >= 1, so the outputs must also keep their norm
     norm_error = max(abs(np.vdot(b, b).real - 1) for a, b in outputs)
-    worst = float(fidelities.min())
-    return VerificationResult(worst >= 1 - tolerance and norm_error <= tolerance, f'{method}_inputs', worst, threshold=1 - tolerance,
-                              n_inputs=len(fidelities), fidelities=fidelities,
+    # Updated on Tuesday Dec 22, 2026: the decision uses the distance max ||a - e^{i phi} b||, which is proportional to a
+    # small difference of the circuits: the fidelity only sees its square, so differences up to 1e-4 were accepted
+    if method == 'random':                         # one global phase for all the inputs
+        phases = [np.angle(sum(np.vdot(b, a) for a, b in outputs))]*len(outputs)
+    else:
+        phases = [np.angle(np.vdot(b, a)) for a, b in outputs]
+    distance = max(float(np.linalg.norm(a - np.exp(1j*p)*b)) for p, (a, b) in zip(phases, outputs))
+    return VerificationResult(distance <= tolerance and norm_error <= tolerance, f'{method}_inputs', distance,
+                              threshold=tolerance, n_inputs=len(fidelities), fidelities=fidelities,
                               warning='agreement on basis states does not prove equivalence (relative phases)'
                                       if method == 'basis' else None)
 

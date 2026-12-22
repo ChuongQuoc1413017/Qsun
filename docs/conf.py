@@ -6,6 +6,7 @@ Sphinx configuration of the Qsun documentation website
     build locally : sphinx-build -b html docs docs/_build/html      (from the repository root)
     online        : .github/workflows/docs.yml builds it and publishes it on GitHub Pages
 """
+import inspect
 import os
 import re
 import sys
@@ -26,6 +27,7 @@ extensions = ['sphinx_design', 'sphinx_copybutton',
               'sphinx.ext.githubpages']
 autodoc_default_options = {'members': True, 'undoc-members': False, 'show-inheritance': True}
 autodoc_member_order = 'bysource'
+autoclass_content = 'both'                                  # the arguments are described in __init__
 autodoc_mock_imports = ['numba', 'cupy']                    # optional backends
 autosummary_generate = False
 suppress_warnings = ['autodoc', 'docutils']               # docstrings are plain text, not reStructuredText
@@ -75,6 +77,47 @@ _DAY = r'(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day '
 _CREATED = re.compile(r'^\s*(Created on .*|@author: .*)$')
 _UPDATED = re.compile(r'^(\s*)Updated on (?:' + _DAY + r')?(\w+ \d+, \d+)(: ?(.*))?$')
 
+def _parameters(obj):
+    """names of the arguments of a function or class"""
+    try:
+        return {n for n in inspect.signature(obj).parameters if n not in ('self', 'cls')}
+    except (TypeError, ValueError):
+        return set()
+
+def _split_parameters(text, names):
+    """(lines before the first argument, [(names, description)], lines after): the docstrings describe the arguments as
+    'name: text' or 'a, b: text', one per line or separated by semicolons. Only names of the signature are recognized"""
+    if not names:
+        return text, [], []
+    name = '(?:' + '|'.join(sorted(map(re.escape, names), key=len, reverse=True)) + ')'
+    group = rf"{name}(?:(?:, | and |/){name})*"
+    start = re.compile(rf'(?:^|(?<=; )|(?<=\n))[ ]*({group})[ ]?:[ \n]', re.M)
+    joined = '\n'.join(text)
+    found = list(start.finditer(joined))
+    if not found:
+        return text, [], []
+    items, after = [], []
+    for i, m in enumerate(found):
+        end = found[i + 1].start() if i + 1 < len(found) else len(joined)
+        lines = joined[m.end():end].split('\n')
+        stop = next((k for k, l in enumerate(lines) if k and (not l.strip() or re.match(
+            r'\s*(returns?\b|results?\b|dict\b|Changed |Reference|with |here |the |a )', l))), len(lines))
+        rest = [l for l in lines[stop:] if l.strip()]
+        after += rest
+        items.append((m.group(1), ' '.join(l.strip() for l in lines[:stop]).strip(' ;')))
+    before = joined[:found[0].start()].rstrip().rstrip(';').split('\n')
+    before = [l for l in before if not re.match(r'\s*(Parameters:?|-+)\s*$', l)]
+    return before, items, after
+
+def _fields(items, after):
+    out = []
+    for names, description in items:
+        out.append(f":param {names.replace(' and ', '/').replace(', ', '/')}: {rst.escape(description)}")
+    if after and re.match(r'\s*returns?\b', after[0]):
+        out.append(':returns: ' + rst.escape(re.sub(r'^returns?:?\s*', '', ' '.join(l.strip() for l in after))))
+        after = []
+    return out + [''], after
+
 def _keep_layout(app, what, name, obj, options, lines):
     """Qsun docstrings are aligned plain text (tables of functions, formulas): show them as written, without the lines
     'Created on' and '@author'; 'Updated on <day> <date>: text' becomes 'Changed <date>: text'"""
@@ -92,12 +135,21 @@ def _keep_layout(app, what, name, obj, options, lines):
         text.pop(0)
     while text and not text[-1].strip():
         text.pop()
+    # Updated on Tuesday Dec 22, 2026: the arguments become a list of parameters
+    fields = []
+    if what in ('function', 'method', 'class'):
+        text, items, after = _split_parameters(text, _parameters(obj))
+        if items:
+            fields, after = _fields(items, after)
+            text = [l for l in text if l.strip()] + after
     if len(text) == 1 and what != 'module':
         lines[:] = [rst.escape(text[0].strip()), '']
     elif text:
-        lines[:] = ['.. code-block:: text', ''] + ['    ' + l for l in text] + ['']
+        indent = min(len(l) - len(l.lstrip()) for l in text if l.strip())
+        lines[:] = ['.. code-block:: text', ''] + ['    ' + l[indent:] for l in text] + ['']
     else:
         lines[:] = []
+    lines += fields
 
 def setup(app):
     app.connect('autodoc-process-docstring', _keep_layout)

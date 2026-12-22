@@ -38,18 +38,14 @@ def encoding_concentration(X, encoding, labels=None):
 
 def encoding_cost(circuit):
     """dict: qubits, gates, cnot, two_qubit_depth of the gate log
-    cnot: exact minimum for every two-qubit gate; a one-qubit gate with k >= 2 controls counts 12 (k - 1) + 2 (Toffoli
-    ladder, which needs k - 1 more qubits); every gate of the log is one step of the depth"""
-    from Qsun.Qcompiler.Qgate_tools import Gate, as_log, circuit_metrics
+    cnot: exact minimum for every two-qubit gate; for a one-qubit gate with several controls, the count of
+    Qcompiler.controlled_gate, which needs no extra qubit; every gate of the log is one step of the depth"""
+    from Qsun.Qcompiler.Qdecompose import controlled_cnots, controlled_entry
+    from Qsun.Qcompiler.Qgate_tools import as_log, circuit_metrics
+    from Qsun.Qvisual import layers
     n, log = as_log(circuit)
-    cnot, rest = 0, []
-    for entry in log:
-        gate = entry if isinstance(entry, Gate) else Gate(entry)
-        controls = gate.extras[0].get('controls', 0) if gate.extras and isinstance(gate.extras[0], dict) else 0
-        if gate.name == 'U' and controls >= 2 and len(gate.qubits) == controls + 1:
-            cnot += 12*(controls - 1) + 2
-        else:
-            rest.append(entry)
-    m = circuit_metrics(log)
-    return {'qubits': n, 'gates': m['gates'], 'cnot': cnot + circuit_metrics(rest)['cx'],
-            'two_qubit_depth': m['two_qubit_depth']}
+    special = [controlled_entry(e) for e in log]             # the matrix of a gate with many controls is not built
+    cnot = sum(controlled_cnots(s[0], len(s[1])) for s in special if s is not None)
+    cnot += circuit_metrics([e for e, s in zip(log, special) if s is None])['cx']
+    larger = [e for e in log if next(i for i, v in enumerate(e) if isinstance(v, str)) > 1]
+    return {'qubits': n, 'gates': len(log), 'cnot': cnot, 'two_qubit_depth': len(layers(larger, compact=True, span=False))}

@@ -18,6 +18,7 @@ References: G. Vidal, Phys. Rev. Lett. 91, 147902 (2003); U. Schollwoeck, Ann. P
             Y. Zhou, E. M. Stoudenmire, X. Waintal, Phys. Rev. X 10, 041038 (2020)
 """
 import numpy as np
+from Qsun.Qsimulator.Qbase import bit_rows
 from Qsun.Qsimulator.Qgates_log import entry_matrix
 from Qsun.Qsimulator.Qpauli import parse_pauli
 
@@ -147,10 +148,8 @@ class MPSSimulator:
 
     def amplitude(self, bits):
         """<x|psi> for one bitstring or an array of bit rows"""
-        single = isinstance(bits, str) or np.ndim(bits) == 1
-        if isinstance(bits, str):
-            bits = [c == '1' for c in bits]
-        rows = np.atleast_2d(np.asarray(bits, dtype=int))
+        rows, single = bit_rows(bits, self.n)      # Updated on Tuesday Dec 22, 2026: also a list of bitstrings
+        rows = rows.astype(int)
         out = np.empty(len(rows), complex)
         for r, row in enumerate(rows):
             v = self.tensors[0][:, row[0], :]

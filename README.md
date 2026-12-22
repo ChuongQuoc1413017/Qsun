@@ -20,7 +20,7 @@
   - Optional JAX backend: `jax.grad`, `jax.jit` and `jax.vmap` over circuits written with the usual gates.
 - **Light.** NumPy is the only requirement.
 - **Compatible.** All 1.x code runs unchanged. Circuits import and export as **OpenQASM 2 and 3**.
-- **Beyond 30 qubits.** Lazy circuits run on twelve simulators (stabilizer, MPS, tensor network, decision diagram, ...). Qsun picks the cheapest one.
+- **Beyond 30 qubits.** Lazy circuits run on fourteen simulators (stabilizer, MPS, tensor network, decision diagram, ...). Qsun picks the cheapest one.
 - **Circuit compiler.** `compile_circuit` returns a cheaper circuit that is equivalent, or equal within a chosen error, and checks it.
 - **Batteries included.** Twelve sub-packages, from textbook algorithms to quantum networks and verification, with example notebooks.
 
@@ -29,15 +29,15 @@
 | core (`Qcircuit`, `Qgates`, `Qmeas`, `Qvisual`, `Qbackend`) | 26 gates incl. `Unitary`, `Permutation`, `Diagonal`; measurements and Pauli expectations; text and matplotlib drawings; NumPy / Numba / CuPy / JAX backends |
 | `Qqasm` | OpenQASM 2.0 / 3 import and export, checked against Qiskit |
 | `Qencodes` | **New.** Data encoding: amplitude encoding with gates (exact, sparse, tensor network, Fourier, trained), feature maps, images (QPIE, FRQI, NEQR), data re-uploading, cost and concentration checks |
-| `Qsimulator` | Lazy circuits (hundreds of qubits); state vector, stabilizer, Clifford+T, MPS, sparse, tensor network, decision diagram, Feynman, Pauli propagation, matchgate and reversible simulators; noisy circuits (density matrix, low rank, Pauli frames, trajectories); `simulate()` picks the cheapest |
-| `Qcompiler` | **New.** Circuit optimization (cancellation, phase folding, KAK and Clifford resynthesis), unitary synthesis, Clifford+T and variational approximation, mapping to a device |
+| `Qsimulator` | Lazy circuits (hundreds of qubits); state vector, stabilizer, Clifford+T, MPS, sparse, tensor network, decision diagram, Feynman, Pauli propagation, matchgate and reversible, quasi-probability and neural-network simulators; noisy circuits (density matrix, low rank, Pauli frames, trajectories); `simulate()` picks the cheapest |
+| `Qcompiler` | **New.** Circuit optimization (cancellation, phase folding, KAK and Clifford resynthesis), unitary synthesis, Clifford+T (Ross–Selinger) and variational approximation, SWAP absorption, mapping to a device |
 | `Qnoise` | Kraus channels, T1/T2, readout errors, trajectories, exact density matrices, mitigation |
 | `Qnetwork` | **New.** Quantum networks: protocols (teleportation, swapping, purification), routing and repeater chains, QEC across nodes (erasures, noisy syndromes, distributed qubits), network sampling, graph states |
 | **`Qapplication`** | **Applications of quantum algorithms**, four sub-packages: |
 | `Qapplication.Qalgorithm` | QFT, phase estimation, Grover, Shor, Deutsch–Jozsa, Bernstein–Vazirani, Quantum Monte Carlo, HHL, QSP, QSVT |
 | `Qapplication.Qoptimization` | VQE (6 ansätze, ADAPT-VQE), QAOA (8 mixers, variants), QUBO tools, Grover Adaptive Search, quantum annealing, QWOA |
 | `Qapplication.Qml` | Quantum kernels (projected, trainable), QSVC, QNN, QCNN, graph network, IQP generative model, quantum PCA, quantum reservoir computing |
-| `Qapplication.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation. **New:** signal-processing payoffs, local volatility, path-dependent and Bermudan options, Greeks, CVaR and ETF optimization, quantum copulas, fraud detection, volatility forecasts |
+| `Qapplication.Qfinance` | Option pricing, portfolio optimization, VaR / CVaR, credit risk; QPE-based and iterative amplitude estimation, gate-level state preparation. **New:** signal-processing payoffs, local volatility, path-dependent and Bermudan options, Greeks, CVaR and ETF optimization, quantum copulas, fraud detection, volatility forecasts, Heston model, options on several assets, VaR of derivative portfolios, CSV data |
 | **`Qperformance`** | **Resources, cost and correctness**, three sub-packages: |
 | `Qperformance.Qanalysis` | Entanglement, coherence, magic, T-count, simulation cost, query complexity, barren plateaus, dynamical Lie algebras |
 | `Qperformance.Qverify` | **New.** Verification: exact state / circuit / channel checks, equivalence of large circuits (tableaux, path sums, decision diagrams), direct fidelity estimation, stabilizer testing, classical shadows, hypothesis tests, diamond distance, algorithm specifications, cross-check with Qiskit |
@@ -132,6 +132,7 @@ Every notebook in [`examples/`](examples) explains each step: the problem, why i
 | [`Quantum_Analysis_Qsun`](examples/Quantum_Analysis_Qsun.ipynb) | Resource and complexity analysis of algorithms |
 | [`Quantum_Finance_Qsun`](examples/Quantum_Finance_Qsun.ipynb) | Option pricing, portfolios, VaR / CVaR, credit risk |
 | [`Quantum_Finance_Recent_Qsun`](examples/Quantum_Finance_Recent_Qsun.ipynb) | **New**: recent methods (2020–2026) for pricing, Greeks, risk, ETFs, copulas, fraud and volatility |
+| [`Quantum_Finance_Advanced_Qsun`](examples/Quantum_Finance_Advanced_Qsun.ipynb) | **New**: Heston model, several assets, risk of option portfolios, tests on real data |
 | [`Quantum_Network_Qsun`](examples/Quantum_Network_Qsun.ipynb) | **New**: protocols, repeaters, network QEC, network sampling |
 | [`Quantum_Verification_Qsun`](examples/Quantum_Verification_Qsun.ipynb) | **New**: learn quantum verification, from exact checks to finite-shot certification |
 | [`Comparison_Qsun`](examples/Comparison_Qsun.ipynb) | Qsun 2.0 vs Qsun 1.0, Qiskit Aer, PennyLane, Cirq, Qulacs |

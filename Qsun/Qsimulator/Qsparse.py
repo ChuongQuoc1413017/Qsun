@@ -15,6 +15,7 @@ Reference: the sparse representation used by quantum computer-algebra and revers
            e.g. K. De Raedt et al., Comput. Phys. Commun. 176, 121 (2007) (massively parallel simulators)
 """
 import numpy as np
+from Qsun.Qsimulator.Qbase import bit_rows
 from Qsun.Qsimulator.Qgates_log import entry_matrix
 from Qsun.Qsimulator.Qpauli import parse_pauli
 
@@ -85,13 +86,11 @@ class SparseSimulator:
 
     # ---- outputs
     def _rows_to_index(self, bits):
-        if isinstance(bits, str):
-            bits = [c == '1' for c in bits]
-        rows = np.atleast_2d(np.asarray(bits, dtype=np.int64))
+        rows = bit_rows(bits, self.n)[0].astype(np.int64)
         return rows @ (np.int64(1) << np.arange(self.n - 1, -1, -1, dtype=np.int64))
 
     def amplitude(self, bits):
-        single = isinstance(bits, str) or np.ndim(bits) == 1
+        single = bit_rows(bits, self.n)[1]         # Updated on Tuesday Dec 22, 2026: also a list of bitstrings
         index = self._rows_to_index(bits)
         pos = np.searchsorted(self.index, index)
         pos = np.minimum(pos, len(self.index) - 1)

@@ -18,9 +18,15 @@ References: P. Q. Le, F. Dong, K. Hirota, Quantum Inf. Process. 10, 63 (2011) (F
 import numpy as np
 from Qsun.Qcircuit import Qubit
 from Qsun.Qgates import H
+from Qsun.Qbackend import is_jax, is_tracer
+from Qsun.Qencodes.Qstandard import _xp
 from Qsun.Qencodes.Qstate_loading import Mottonen_encode, uniformly_controlled_rotation
 
 def _pixels(image):
+    if is_jax(image):
+        xp, p = _xp(image), image.reshape(-1)
+        k = max(int(np.ceil(np.log2(len(p)))), 1)
+        return xp.concatenate([p, xp.zeros(2**k - len(p), p.dtype)]), k
     p = np.asarray(image, dtype=float).reshape(-1)
     if len(p) == 0 or not np.all(np.isfinite(p)):
         raise ValueError("the image must have finite pixels")
@@ -45,7 +51,7 @@ def QPIE_decode(probabilities, shape, norm=1.0):
 def FRQI_encode(image, threshold=0.0):
     '''Encode the pixels, in [0, 1], into the angle of one color qubit; threshold: rotations below it are dropped'''
     p, k = _pixels(image)
-    if p.min() < 0 or p.max() > 1:
+    if not is_tracer(p) and (p.min() < 0 or p.max() > 1):
         raise ValueError("the pixels must be between 0 and 1")
     circuit = Qubit(k + 1)
     for q in range(k):

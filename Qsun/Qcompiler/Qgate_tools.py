@@ -214,6 +214,10 @@ def cx_cost(gate):
         return 8
     if isinstance(gate.matrix, tuple):
         return 2**k - 2
+    from Qsun.Qcompiler.Qdecompose import controlled_cnots, controlled_entry
+    special = controlled_entry(gate.entry)
+    if special is not None:                                  # Updated on Tuesday Dec 22, 2026: linear in the controls
+        return controlled_cnots(special[0], len(special[1]))
     return int(9*4**k/16 - 3*2**k/2)
 
 def rotation_cost(gate):

@@ -101,6 +101,7 @@ Notes
 
 - **Exact vs statistical.** An exact verdict holds within the simulator's model. A statistical verdict holds with probability at least :math:`1-\delta` for independent, identically prepared copies. Neither proves that a real device is correct.
 - **Basis inputs prove nothing.** Agreement on computational-basis inputs does not show two circuits are equal: relative phases are invisible there. Use ``'unitary'`` or ``'random'``.
+- **Random inputs.** ``'random'`` compares the output states themselves (their distance), so it also rejects circuits that differ by a very small angle.
 - **Use an independent reference.** Agreement of Qsun with itself proves nothing. ``cross_check`` runs the same circuit in Qiskit through OpenQASM.
 
 References

@@ -7,7 +7,7 @@ Simulators
 
 Package ``Qsun.Qsimulator`` · :doc:`API reference </api/simulator>`
 
-A state vector needs 16·2ⁿ bytes, so it stops at about 30 qubits. Many circuits have structure that a different simulator can exploit. ``Qsimulator`` provides twelve simulators behind the same interface, and ``simulate`` picks the cheapest one for each circuit.
+A state vector needs 16·2ⁿ bytes, so it stops at about 30 qubits. Many circuits have structure that a different simulator can exploit. ``Qsimulator`` provides fourteen simulators behind the same interface, and ``simulate`` picks the cheapest one for each circuit.
 
 General methods
 ---------------
@@ -50,6 +50,22 @@ These methods use more particular structure, or compute some outputs only. ``dec
 +-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
 | ``reversible``          | ``ReversibleSimulator``         | classical reversible circuits (X, CNOT, Toffoli, phases), any n                 | no superposition                                                |
 +-------------------------+---------------------------------+---------------------------------------------------------------------------------+-----------------------------------------------------------------+
+
+Two more methods are never chosen by ``'auto'``, because their results are not exact:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 38 38
+
+   * - Method
+     - Idea
+     - Limit
+   * - ``quasi_probability``
+     - Monte Carlo over the Pauli paths of an observable: any gate on at most 4 qubits, any noise, any number of qubits. Gives a standard error (``stderr``)
+     - the cost grows with ``negativity_bound``², which doubles with every T gate
+   * - ``neural_network``
+     - the state is a restricted Boltzmann machine; diagonal gates are exact, the others are trained one by one. Reports ``fidelity_estimate`` and ``fidelity_bound``
+     - a heuristic; slower than the state vector for small n, and random deep circuits need many hidden units
 
 Example
 -------

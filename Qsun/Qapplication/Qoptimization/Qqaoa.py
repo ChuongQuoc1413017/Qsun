@@ -12,9 +12,10 @@ RZ / CNOT-RZ-CNOT gate decomposition; C is rescaled to [-1, 1] internally (gamma
 Updated on Tuesday Dec 22, 2026:
     mixer            : any mixer of Qmixers (constraints kept exactly, warm start, one angle per qubit)
     cvar             : minimize the mean of the best fraction of the outcomes instead of <C>
-    counterdiabatic  : one more unitary per layer, exp(-i alpha A) with A ~ i [H_mixer, C] ('y': sum Y_i weighted by the
+    counterdiabatic  : one more unitary per layer, exp(-i alpha A) with ||A|| = 1, A ~ i [H_mixer, C] ('y': sum Y_i weighted by the
                        fields and YZ + ZY on the couplings; 'xy': X_i Y_j - Y_i X_j for the xy mixers)
     linear_ramp      : fixed angles, no optimization (LR-QAOA)
+    gradients        : exact, one forward and one backward pass
 
 Reference: E. Farhi, J. Goldstone, S. Gutmann, arXiv:1411.4028 (2014);
            L. Zhou et al., Phys. Rev. X 10, 021067 (2020) (linear-ramp initialization);
@@ -38,6 +39,38 @@ def cost_vector(cost):
         # Updated on Tuesday Dec 08, 2026: a QUBO matrix was silently read as a short cost vector
         raise ValueError("cost must be a vector of 2**n energies: for a QUBO matrix Q use Qqubo.qubo_diagonal(Q)")
     return cost
+
+def _bessel(x):
+    """J_0(x), ..., J_K(x), with K such that the rest is below 1e-16 (Miller's backward recurrence)"""
+    K = int(x + 20 + 6*x**(1/3))
+    J = np.zeros(2*K + 22)
+    J[-2] = 1e-290
+    for k in range(len(J) - 2, 0, -1):
+        J[k - 1] = 2*k/x*J[k] - J[k + 1]
+        if abs(J[k - 1]) > 1e200:
+            J *= 1e-250
+    J = J/(J[0] + 2*J[2::2].sum())
+    return J[:K + 1]
+
+def _spectral_norm(apply, size, steps=80, tol=1e-12):
+    """largest |eigenvalue| of a Hermitian operator (Lanczos with full orthogonalization)"""
+    rng = np.random.default_rng(0)
+    v = rng.normal(size=size) + 1j*rng.normal(size=size)
+    V, a, b, best = [v/np.linalg.norm(v)], [], [], 0.0
+    for k in range(min(steps, size)):
+        w = apply(V[-1])
+        a.append(np.real(np.vdot(V[-1], w)))
+        basis = np.array(V)
+        for _ in range(2):
+            w = w - basis.T @ (basis.conj() @ w)
+        T = np.diag(a) + np.diag(b, 1) + np.diag(b, -1)
+        new = np.abs(np.linalg.eigvalsh(T)).max()
+        b.append(np.linalg.norm(w))
+        if b[-1] < 1e-10 or k > 10 and abs(new - best) < tol*new:
+            return float(new)
+        best = new
+        V.append(w/b[-1])
+    return float(best)
 
 class QAOA:
     def __init__(self, cost, p=1, iterations=100, lr=0.05, n_restarts=3, seed=None, mixer='x', cvar=1.0,
@@ -73,8 +106,9 @@ class QAOA:
             self._rescale()
         self.counterdiabatic = counterdiabatic
         if counterdiabatic:
-            self._counterdiabatic_unitary()
+            self._counterdiabatic_generator()
         self._order = np.argsort(self.cost, kind='stable')
+        self._mixer_factors = None
 
     def _rescale(self):
         """cost rescaled to [-1, 1] over the valid (finite-cost) solutions, 0 for infeasible ones"""
@@ -85,30 +119,52 @@ class QAOA:
         spread = max(np.max(np.abs(self.cost[valid] - center)), 1e-12)
         self.scaled = np.where(valid, (np.where(valid, self.cost, center) - center)/spread, 0.0)
 
-    def _counterdiabatic_unitary(self):
-        """eigenvectors of the counterdiabatic generator (dense: n <= 10)"""
+    def _counterdiabatic_generator(self):
+        """A as a sum of bit flips: A psi = sum_f c_f(x) psi(x ^ f), scaled to ||A|| = 1; time O(n 2^n) per product
+        (O(n^2 2^n) with the xy mixers)
+        Updated on Tuesday Dec 22, 2026: matrix-free, so n is no longer limited to 10"""
         n = self.qubit_num
-        if n > 10:
-            raise ValueError("the counterdiabatic term is simulated for at most 10 qubits")
         # Ising coefficients of the rescaled cost by a Walsh-Hadamard transform (fields and pair couplings)
         index = np.arange(2**n)
         bit = 1 << (n - 1 - np.arange(n))
-        spin = 1 - 2*((index[:, None] & bit) != 0)
+        spin = 1.0 - 2*((index[:, None] & bit) != 0)
         fields = spin.T @ self.scaled/2**n
         couplings = (spin*self.scaled[:, None]).T @ spin/2**n
-        A = np.zeros((2**n, 2**n), dtype=complex)
-        xy = isinstance(self.mixer, XYMixer)
-        for i in range(n):
-            if not xy and fields[i] != 0:                                        # Y_i
-                A[index ^ bit[i], index] += 1j*spin[:, i]*fields[i]
-            for j in range(i + 1, n):
-                if xy:                                                           # (X_i Y_j - Y_i X_j)/2 (h_i - h_j)
-                    weight = fields[i] - fields[j]
-                    A[index ^ bit[i] ^ bit[j], index] += 0.5j*(spin[:, j] - spin[:, i])*weight
-                elif couplings[i, j] != 0:                                       # Y_i Z_j + Z_i Y_j
-                    A[index ^ bit[i], index] += 1j*spin[:, i]*spin[:, j]*couplings[i, j]
-                    A[index ^ bit[j], index] += 1j*spin[:, i]*spin[:, j]*couplings[i, j]
-        self._cd = np.linalg.eigh(A/max(np.abs(np.linalg.eigvalsh(A)).max(), 1e-12))
+        np.fill_diagonal(couplings, 0)
+        flips = []
+        if isinstance(self.mixer, XYMixer):                  # (X_i Y_j - Y_i X_j)/2 (h_i - h_j)
+            for i in range(n):
+                for j in range(i + 1, n):
+                    if fields[i] != fields[j]:
+                        flips.append((index ^ bit[i] ^ bit[j], 0.5j*(spin[:, i] - spin[:, j])*(fields[i] - fields[j])))
+        else:                                                # sum_i Y_i (h_i + sum_j J_ij Z_j)
+            for i in range(n):
+                field = fields[i] + spin @ couplings[i]
+                if np.any(field != 0):
+                    flips.append((index ^ bit[i], -1j*spin[:, i]*field))
+        self._cd = flips
+        norm = _spectral_norm(self._apply_cd, 2**n) if flips else 0
+        self._cd = [(target, c/norm) for target, c in flips] if norm > 1e-12 else []
+
+    def _apply_cd(self, psi):
+        out = np.zeros(len(psi), dtype=complex)
+        for target, c in self._cd:
+            out += c*psi[target]
+        return out
+
+    def _evolve_cd(self, psi, alpha):
+        """exp(-i alpha A) psi by a Chebyshev series, exact to rounding (about |alpha| + 20 products)"""
+        if not self._cd or alpha == 0:
+            return psi
+        J = _bessel(abs(alpha))
+        sign = -1j*np.sign(alpha)
+        previous, current = psi, self._apply_cd(psi)
+        out, power = J[0]*psi + 2*sign*J[1]*current, sign
+        for k in range(2, len(J)):
+            previous, current = current, 2*self._apply_cd(current) - previous
+            power = power*sign
+            out = out + 2*power*J[k]*current
+        return out
 
     def _initial_circuit(self):
         return self.mixer.initial()
@@ -127,8 +183,12 @@ class QAOA:
         for k in range(self.p):
             Diagonal(circuit, np.exp(-1j*params[k]*self.scaled))
             if self.counterdiabatic:
-                w, V = self._cd
-                Unitary(circuit, range(self.qubit_num), (V*np.exp(-1j*params[self.p*(1 + m) + k]*w)) @ V.conj().T)
+                alpha = params[self.p*(1 + m) + k]
+                if self.qubit_num <= 8:                      # recorded as one gate
+                    U = np.array([self._evolve_cd(e, alpha) for e in np.eye(2**self.qubit_num, dtype=complex)]).T
+                    Unitary(circuit, range(self.qubit_num), U)
+                else:
+                    circuit.amplitude = self._evolve_cd(np.asarray(circuit.amplitude), alpha)
             self._mix(circuit, params[self.p + k] if m == 1 else params[self.p + k*m:self.p + (k + 1)*m])
         return circuit
 
@@ -140,6 +200,59 @@ class QAOA:
         taken = np.clip(self.cvar - (np.cumsum(probs) - probs), 0, probs)
         valid = np.isfinite(self.cost[self._order])
         return float(taken[valid] @ self.cost[self._order][valid]/self.cvar)
+
+    def _factors(self):
+        """factors of the mixer on plain arrays, or None"""
+        return self.mixer.factors()
+
+    def value_and_gradient(self, params):
+        """(objective, exact gradient) with one forward and one backward pass (adjoint method), whatever the number of
+        angles; finite differences for a mixer without `factors`. With cvar < 1 the objective is only piecewise smooth:
+        the gradient is the one for a fixed quantile
+        Updated on Tuesday Dec 22, 2026: before, 2 n_params evaluations of the circuit"""
+        params = np.asarray(params, dtype=float)
+        if self._mixer_factors is None:
+            self._mixer_factors = self._factors() or ()
+            self._start = np.asarray(self._initial_circuit().amplitude, dtype=complex)
+        if not self._mixer_factors:
+            return self.objective(params), finite_difference_gradient(self.objective, params)
+        p, m, factors = self.p, self.n_betas, self._mixer_factors
+        psi = self._start
+        for k in range(p):
+            psi = psi*np.exp(-1j*params[k]*self.scaled)
+            if self.counterdiabatic:
+                psi = self._evolve_cd(psi, params[p*(1 + m) + k])
+            for f in factors:
+                psi = f.evolve(psi, params[p + k*m + f.parameter])
+        probs = np.abs(psi)**2
+        cost = np.where(np.isfinite(self.cost), self.cost, 0.0)
+        if self.cvar < 1:                                    # CVaR = v + sum_x p_x min(C_x - v, 0)/cvar, v = quantile
+            order = self._order
+            last = min(int(np.searchsorted(np.cumsum(probs[order]), self.cvar - 1e-12)), len(order) - 1)
+            v = self.cost[order[last]]
+            v = v if np.isfinite(v) else cost.max()
+            value, weight = v, np.minimum(np.where(np.isfinite(self.cost), self.cost, v) - v, 0)/self.cvar
+            value = float(v + probs @ weight)
+        else:
+            value, weight = float(probs @ cost), cost
+        lam, gradient = weight*psi, np.zeros(len(params))
+        for k in range(p - 1, -1, -1):                       # d/dt <O> = 2 Im <lambda|G psi> for a factor exp(-i t G)
+            for f in reversed(factors):
+                i = p + k*m + f.parameter
+                gradient[i] += 2*np.imag(np.vdot(lam, f.generator(psi)))
+                psi, lam = f.evolve(psi, -params[i]), f.evolve(lam, -params[i])
+            if self.counterdiabatic:
+                i = p*(1 + m) + k
+                gradient[i] = 2*np.imag(np.vdot(lam, self._apply_cd(psi)))
+                psi, lam = self._evolve_cd(psi, -params[i]), self._evolve_cd(lam, -params[i])
+            gradient[k] = 2*np.imag(np.vdot(lam, self.scaled*psi))
+            phase = np.exp(1j*params[k]*self.scaled)
+            psi, lam = psi*phase, lam*phase
+        return value, gradient
+
+    @property
+    def n_betas(self):
+        return self.mixer.n_params
 
     def linear_ramp(self, delta_gamma=0.6, delta_beta=0.3):
         """fixed schedule beta_i = (1 - i/p) delta_beta, gamma_i = (i + 1)/p delta_gamma (i = 0..p-1), without optimization;
@@ -178,8 +291,12 @@ class QAOA:
         """optimize, return self (results in self.params_, self.expectation_, self.probabilities_, ...)"""
         best = None
         for restart in range(self.n_restarts):
-            params, history = adam(self.objective, self._initial_params(restart), finite_difference_gradient,
-                                   lr=self.lr, iterations=self.iterations)
+            last = [None, None]                              # Adam asks for the cost, then for the gradient at the point
+            def cost(x):
+                last[:] = self.value_and_gradient(x)
+                return last[0]
+            params, history = adam(cost, self._initial_params(restart), lambda f, x: last[1], lr=self.lr,
+                                   iterations=self.iterations)
             value = self.objective(params)
             if best is None or value < best[1]:
                 best = (params, value, history)

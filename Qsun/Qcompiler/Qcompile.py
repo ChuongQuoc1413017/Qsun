@@ -13,11 +13,14 @@ compile_circuit: a cheaper circuit with the same unitary (up to a global phase),
     coupling_map: edges of the device: SWAPs are inserted (Qmapping) and `layout` tells where the qubits start and end
     epsilon     : total operator-norm error allowed; the result carries the rigorous bound `error_bound`
     zero_input  : the circuit always starts in |0...0>, which allows more simplifications
+    absorb_swaps: SWAP (and the SWAP inside iSWAP) gates are not executed, the qubits are renumbered instead: qubit q of the
+                  input circuit ends on qubit final_layout[q] of the compiled circuit (added on Tuesday Dec 22, 2026)
     verify      : the result is compared with the input by Qsun.Qperformance.Qverify (independent of the passes)
 
 References: X. Xu et al., Science Bulletin 70, 4104 (2025) (compilation with the simulation of small circuits);
             Y. Nam et al., npj Quantum Inf. 4, 23 (2018) (order of the passes)
 """
+import numpy as np
 from Qsun.Qcompiler.Qgate_tools import as_log, circuit_metrics
 from Qsun.Qcompiler.Qpeephole import cancel_gates, fuse_one_qubit, simplify_zero_input
 from Qsun.Qcompiler.Qphase_folding import fold_phases
@@ -33,7 +36,7 @@ BASES = (None, 'cx', 'cz', 'zyz', 'clifford+t')
 
 class CompilationResult:
     """circuit (Qsun.Qsimulator.Circuit), before / after (metrics), error_bound, verification (VerificationResult or None),
-    initial_layout / final_layout (physical qubit of every logical qubit, None without a coupling map), passes (history)"""
+    initial_layout / final_layout (physical qubit of every logical qubit, None without a coupling map or absorb_swaps), passes (history)"""
     def __init__(self, original, circuit, before, after, error_bound, initial_layout, final_layout, passes, zero_input):
         self.original, self.circuit = original, circuit
         self.before, self.after = before, after
@@ -104,8 +107,22 @@ def _optimize(log, n, objective, level, history, label='', connected=False, zero
             break
     return best
 
+def absorb_swap_gates(log, n):
+    """(log without SWAP gates, wires): qubit q of the original circuit ends on wire wires[q]"""
+    wires, out = list(range(n)), []
+    for entry in log:
+        name = next(v for v in entry if isinstance(v, str))
+        if name in ('SWAP', 'ISWAP'):
+            a, b = (int(q) for q in entry[:2])
+            if name == 'ISWAP':                              # iSWAP = SWAP (S x S) CZ
+                out += [[wires[a], wires[b], 'CP', np.pi], [wires[a], 'S'], [wires[b], 'S']]
+            wires[a], wires[b] = wires[b], wires[a]
+        else:
+            out.append(_relabel(entry, wires))
+    return out, wires
+
 def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, coupling_map=None, epsilon=0.0, zero_input=False,
-                    verify=True, initial_layout=None, trials=8, seed=0):
+                    verify=True, initial_layout=None, trials=8, seed=0, absorb_swaps=False):
     """CompilationResult of a Qsun circuit or of a lazy Circuit (see the header for the options)"""
     from Qsun.Qsimulator import Circuit
     if objective not in OBJECTIVES:
@@ -124,6 +141,10 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
     cost = lambda log: tuple(circuit_metrics(log)[k] for k in OBJECTIVES[objective])
     before = circuit_metrics(original)
     history, bound = [], 0.0
+    given, wires = original, None
+    if absorb_swaps:
+        original, wires = absorb_swap_gates(original, n)
+        history.append(('absorb_swaps', circuit_metrics(original)))
     log = _optimize(original, n, objective, level, history, zero_input=zero_input)
     fixed = basis is not None or coupling_map is not None          # the gate set is imposed
     if level >= 2 or fixed:
@@ -168,7 +189,10 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
             log = new if cost(new) <= cost(log) else log
     elif basis in ('cz', 'zyz'):
         log = decompose(log, basis)
-    result = CompilationResult(Circuit.from_log(n, original), Circuit.from_log(size, log), before, circuit_metrics(log), bound,
+    if wires is not None:                          # the wires of the routed circuit are the ones of `original`
+        first = list(range(n)) if first is None else first
+        final = wires if final is None else [final[w] for w in wires]
+    result = CompilationResult(Circuit.from_log(n, given), Circuit.from_log(size, log), before, circuit_metrics(log), bound,
                                first, final, history, zero_input)
     if verify:
         try:

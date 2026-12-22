@@ -15,6 +15,8 @@ Qsun.Qsimulator: classical simulators beyond the state vector, and an automatic 
     Qfeynman     : FeynmanSimulator (sum over paths, almost no memory), SchrodingerFeynmanSimulator (two halves of the
                    qubits, one simulation per Schmidt term of the gates across the cut)
     Qpropagation : PauliPropagationSimulator, expectation values in the Heisenberg picture (also noisy, truncation bound)
+    Qquasi       : QuasiProbabilitySimulator, Monte Carlo over Pauli paths (any gate, any noise, cost = negativity)
+    Qneural      : NeuralNetworkSimulator, restricted Boltzmann machine trained gate by gate (approximate)
     Qmatchgate   : MatchgateSimulator, free-fermion circuits (nearest-neighbour matchgates) in polynomial time
     Qreversible  : ReversibleSimulator, classical reversible logic (Toffoli circuits), millions of qubits, truth tables
     Qnoisy       : noisy circuits: DensityMatrixSimulator, LowRankSimulator, PauliFrameSimulator, TrajectorySimulator
@@ -32,6 +34,8 @@ from Qsun.Qsimulator.Qtensor import TensorNetworkSimulator, plan_contraction, co
 from Qsun.Qsimulator.Qdecision import DecisionDiagramSimulator, DecisionDiagram
 from Qsun.Qsimulator.Qfeynman import FeynmanSimulator, SchrodingerFeynmanSimulator
 from Qsun.Qsimulator.Qpropagation import PauliPropagationSimulator
+from Qsun.Qsimulator.Qquasi import QuasiProbabilitySimulator
+from Qsun.Qsimulator.Qneural import NeuralNetworkSimulator
 from Qsun.Qsimulator.Qmatchgate import MatchgateSimulator
 from Qsun.Qsimulator.Qreversible import ReversibleSimulator
 from Qsun.Qsimulator.Qnoisy import (DensityMatrixSimulator, LowRankSimulator, PauliFrameSimulator,

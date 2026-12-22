@@ -14,6 +14,7 @@ amplitudes in memory, which a quantum computer cannot do). Every circuit is exac
                          coefficients, then the inverse sign extension and a QFT, O(n^2) gates for 2^n points
     Variational_encode : fixed hardware-efficient circuit trained to maximize the fidelity
     ClusterEncoder     : one trained circuit per cluster of a data set; a new sample starts from the nearest one
+    (Mottonen_encode, load_vector and FRQI_encode accept traced JAX samples: jax.grad and jax.jit work over the data)
     uniformly_controlled_rotation: RY or RZ with one angle per value of the k controls: 2^k rotations and 2^k CNOT (Gray code);
                          small rotations can be dropped, and the CNOT between them cancel
 
@@ -26,9 +27,17 @@ References: M. Mottonen et al., Quantum Inf. Comput. 5, 467 (2005) (uniformly co
 import numpy as np
 from Qsun.Qcircuit import Qubit
 from Qsun.Qgates import CNOT, RY, RZ, Unitary, X
+from Qsun.Qencodes.Qstandard import _xp
+from Qsun.Qencodes.Qtensor_loading import _staircase_gates
+from Qsun.Qbackend import is_jax, is_tracer
 
-def _normalized(sample, power_of_two=True):
+def _normalized(sample):
     """unit vector, padded with zeros to 2^n entries, and n"""
+    if is_jax(sample):                                       # may be traced: the values cannot be checked
+        xp = _xp(sample)
+        x = sample.reshape(-1)
+        n = max(int(np.ceil(np.log2(len(x)))), 1)
+        return xp.concatenate([x, xp.zeros(2**n - len(x), x.dtype)])/xp.linalg.norm(x), n
     x = np.asarray(sample).reshape(-1)
     x = x.astype(complex) if np.iscomplexobj(x) else x.astype(float)
     if len(x) == 0 or not np.all(np.isfinite(x)) or np.linalg.norm(x) == 0:
@@ -46,13 +55,15 @@ def encoding_fidelity(circuit, sample):
 def uniformly_controlled_rotation(circuit, axis, controls, target, angles, threshold=0.0):
     """R_axis(angles[i]) on `target` when the controls are in |i> (controls[0] = most significant bit); axis 'Y' or 'Z'
     threshold: rotations with a smaller angle (in the Gray code form) are dropped; return the number of CNOT"""
-    k, angles = len(controls), np.array(angles, dtype=float)
+    traced = is_tracer(angles)                               # every rotation is kept
+    xp = _xp(angles) if is_jax(angles) else np
+    k, angles = len(controls), angles if is_jax(angles) else np.array(angles, dtype=float)
     if len(angles) != 2**k or axis not in ('Y', 'Z'):
         raise ValueError("2^k angles are needed for k controls, axis 'Y' or 'Z'")
     gate = RY if axis == 'Y' else RZ
     for r in range(k):                                       # Walsh-Hadamard transform: angle of every parity
         a = angles.reshape(-1, 2, 2**r)
-        angles = np.stack([a[:, 0] + a[:, 1], a[:, 0] - a[:, 1]], axis=1).reshape(-1)/2
+        angles = xp.stack([a[:, 0] + a[:, 1], a[:, 0] - a[:, 1]], axis=1).reshape(-1)/2
     parity, cnots = 0, 0
     def move(new):                                           # the target is flipped by the parity of controls & mask
         nonlocal parity, cnots
@@ -63,9 +74,9 @@ def uniformly_controlled_rotation(circuit, axis, controls, target, angles, thres
         parity = new
     for j in range(2**k):
         mask = j ^ (j >> 1)
-        if abs(angles[mask]) > threshold:
+        if traced or abs(angles[mask]) > threshold:
             move(mask)
-            gate(circuit, target, float(angles[mask]))
+            gate(circuit, target, angles[mask] if traced else float(angles[mask]))
     move(0)
     return cnots
 
@@ -74,15 +85,15 @@ def load_vector(circuit, qubits, sample, threshold=0.0):
     x, n = _normalized(sample)
     if len(qubits) != n:
         raise ValueError(f"the sample needs {n} qubits")
-    real, qubits = not np.iscomplexobj(x), list(qubits)
-    levels = [np.abs(x) if not real else x]
+    real, qubits, xp = not np.iscomplexobj(x), list(qubits), _xp(x) if is_jax(x) else np
+    levels = [xp.abs(x) if not real else x]
     for _ in range(n - 1):                                   # norms of the halves, quarters, ...
-        levels.append(np.sqrt(np.sum(np.abs(levels[-1].reshape(-1, 2))**2, axis=1)))
+        levels.append(xp.sqrt(xp.sum(xp.abs(levels[-1].reshape(-1, 2))**2, axis=1)))
     for q in range(n):
         v = levels[n - 1 - q].reshape(-1, 2)                 # real data: the last level holds the signs
-        uniformly_controlled_rotation(circuit, 'Y', qubits[:q], qubits[q], 2*np.arctan2(v[:, 1], v[:, 0]), threshold)
+        uniformly_controlled_rotation(circuit, 'Y', qubits[:q], qubits[q], 2*xp.arctan2(v[:, 1], v[:, 0]), threshold)
     if not real:
-        phase = np.where(np.abs(x) > 0, np.angle(x), 0.0)
+        phase = xp.where(xp.abs(x) > 0, xp.angle(x), 0.0)
         for q in range(n - 1, -1, -1):
             v = phase.reshape(-1, 2)
             uniformly_controlled_rotation(circuit, 'Z', qubits[:q], qubits[q], v[:, 1] - v[:, 0], threshold)
@@ -188,23 +199,7 @@ def _staircase(psi, n):
         tensors.append(Vh[:k].reshape(k, 2, right))
         rest, right = U[:, :k]*s[:k], k
     tensors.append((rest/np.linalg.norm(rest)).reshape(1, 2, right))
-    tensors, gates = tensors[::-1], []
-    for q in range(n - 1):
-        B = tensors[q]                                       # bond of qubit q -> |bit of q> |bond carried by q + 1>
-        columns = np.zeros((4, B.shape[0]), dtype=psi.dtype)
-        columns.reshape(2, 2, -1)[:, :B.shape[2]] = B.transpose(1, 2, 0)
-        if q == n - 2:                                       # the last tensor acts on qubit n - 1 alone
-            last = np.zeros((2, 2), dtype=psi.dtype)
-            last[:, :B.shape[2]] = tensors[-1][:, :, 0].T
-            if B.shape[2] == 1:
-                last[:, 1] = [-np.conj(last[1, 0]), np.conj(last[0, 0])]
-            columns = np.kron(np.eye(2), last) @ columns
-        Q = np.linalg.svd(columns, full_matrices=True)[0][:, columns.shape[1]:]
-        gate = np.empty((4, 4), dtype=psi.dtype)
-        used = [0, 2][:columns.shape[1]]                     # inputs |bond> |0>
-        gate[:, used], gate[:, [c for c in range(4) if c not in used]] = columns, Q
-        gates.append((q, gate))
-    return gates
+    return _staircase_gates(tensors[::-1])
 
 def MPS_encode(sample, n_layers=2, sweeps=20, tol=1e-10):
     '''Encode a vector approximately with n_layers*(n - 1) two-qubit gates on neighbours'''

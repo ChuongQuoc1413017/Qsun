@@ -44,6 +44,17 @@ def quantum_expectation(probabilities, values, n_count=7, method='qpe', epsilon=
     return {'estimate': g_min + span*a, 'exact': float(p @ g), 'amplitude': a,
             'error_bound': span*(np.pi/M + np.pi**2/M**2), 'oracle_calls': M - 1, 'counting_probabilities': probs}
 
+def cap_values(probabilities, values, tolerance=1e-3):
+    """(values limited to a cap, cap error): the smallest cap with E[(value - cap)^+] <= tolerance E[value], for values >= 0
+    amplitude estimation works on value/max: very unlikely large values would make its error useless"""
+    p, v = np.asarray(probabilities, dtype=float), np.asarray(values, dtype=float)
+    order = np.argsort(v)
+    p, x = p[order], v[order]
+    mass, mean = np.cumsum(p[::-1])[::-1], np.cumsum((p*x)[::-1])[::-1]
+    excess = mean - x*mass                                   # E[(value - x_i)^+], decreasing
+    cap = x[int(np.argmax(excess <= tolerance*mean[0]))]
+    return np.minimum(v, cap), float(max(excess[np.searchsorted(x, cap)], 0))
+
 def classical_expectation(probabilities, values, n_samples, seed=None):
     """Monte Carlo estimate of E[values] with n_samples samples, and its standard error"""
     rng = np.random.default_rng(seed)

@@ -103,7 +103,7 @@ Why Qsun
 
    .. grid-item-card:: Beyond the state vector
 
-      Twelve :doc:`simulators <guide/simulators>` (stabilizer, matrix product state, tensor network, decision diagram and more) reach hundreds of qubits when the circuit has structure.
+      Fourteen :doc:`simulators <guide/simulators>` (stabilizer, matrix product state, tensor network, decision diagram and more) reach hundreds of qubits when the circuit has structure.
 
    .. grid-item-card:: Results you can check
 

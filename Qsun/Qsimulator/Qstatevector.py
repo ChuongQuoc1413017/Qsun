@@ -10,6 +10,7 @@ from Qsun import Qgates
 from Qsun.Qwave import Wavefunction
 from Qsun.Qmeas import pauli_string_expectation, measure_all
 from Qsun.Qbackend import to_numpy
+from Qsun.Qsimulator.Qbase import bit_rows, sub_index
 from Qsun.Qsimulator.Qgates_log import entry_name_qubits, entry_matrix
 
 _REPLAY = {'H': Qgates.H, 'X': Qgates.X, 'Y': Qgates.Y, 'Z': Qgates.Z, 'S': Qgates.S, 'T': Qgates.T, 'XS': Qgates.Xsquare,
@@ -59,11 +60,8 @@ class StateVectorSimulator:
 
     def amplitude(self, bits):
         psi = to_numpy(self.wavefunction.amplitude)
-        single = isinstance(bits, str) or np.ndim(bits) == 1
-        if isinstance(bits, str):
-            bits = [c == '1' for c in bits]
-        rows = np.atleast_2d(np.asarray(bits, dtype=np.int64))
-        out = psi[rows @ (1 << np.arange(self.n - 1, -1, -1))]
+        rows, single = bit_rows(bits, self.n)      # Updated on Tuesday Dec 22, 2026: also a list of bitstrings
+        out = psi[sub_index(rows, range(self.n))]
         return out[0] if single else out
 
     def probability(self, bits):

@@ -34,6 +34,9 @@ Which encoding?
    * - Little entanglement (smooth signals)
      - ``MPS_encode`` [3]_ [4]_
      - approximate, n - 1 two-qubit gates per layer
+   * - Many qubits: smooth function, or matrix product state
+     - ``MPSLoader``, ``function_tensors`` [19]_
+     - no vector of 2\ :sup:`n` numbers; tested with 60 qubits
    * - Periodic function
      - ``Fourier_encode`` [5]_
      - exact for band-limited functions, O(M + n\ :sup:`2`) gates for 2M - 1 modes
@@ -79,17 +82,32 @@ Example
    model = ReuploadingRegressor(n_qubits=1, n_layers=2, scaling='trainable').fit(x, np.sin(1.7*x))
    print(model.score(x, np.sin(1.7*x)), accessible_frequencies(model.scales_))
 
+Many qubits
+-----------
+
+.. code:: python
+
+   from Qsun.Qencodes import MPSLoader
+   from Qsun.Qsimulator import simulate
+
+   loader = MPSLoader(lambda t: np.exp(-((t - 0.5)/0.15)**2/2), qubit_num=40, n_layers=3, sweeps=5)
+   print(loader.fidelity())                                     # computed with tensors, never with 2^40 numbers
+   state = simulate(loader.circuit(), 'mps')                    # a lazy circuit of 117 two-qubit gates
+   print(state.expectation('Z' + 'I'*39))
+
+``Mottonen_encode``, ``load_vector`` and ``FRQI_encode`` accept JAX samples (``set_backend('jax')``), so ``jax.grad`` works through them. The other loaders are found by search or training and cannot be differentiated.
+
 Check an encoding
 -----------------
 
 - ``encoding_fidelity(circuit, sample)`` compares the state with the sample.
-- ``encoding_cost(circuit)`` counts qubits, gates, CNOT and depth. A gate with k ≥ 2 controls counts 12(k - 1) + 2 CNOT and needs k - 1 more qubits.
+- ``encoding_cost(circuit)`` counts qubits, gates, CNOT and depth. The CNOT counts are those of an explicit decomposition without extra qubits.
 - ``fourier_coefficients(model.predict, K)`` measures the spectrum of a model.
 - ``encoding_concentration(X, encoding, labels)`` compares the average state of a data set with the maximally mixed state [18]_. Compare its ``trace_distance`` with the value for shuffled labels: it is never 0 for a finite sample.
 
 .. important::
 
-   Random data have no short circuit, whatever the method. ``MPS_encode`` and the trained circuits need the full vector on a classical computer, so they do not scale to many qubits in this form. Reading all the values back takes many shots. In the example notebook, re-uploading with equal scales gives the same score as a classical Fourier fit. These simulations check the algorithms, they do not show a quantum advantage.
+   Random data have no short circuit, whatever the method. ``MPS_encode`` and the trained circuits need the full vector on a classical computer, so they do not scale to many qubits in this form; ``MPSLoader`` does, when the data are smooth or already compressed. Reading all the values back takes many shots. In the example notebook, re-uploading with equal scales gives the same score as a classical Fourier fit. These simulations check the algorithms, they do not show a quantum advantage.
 
 References
 ----------
@@ -112,3 +130,4 @@ References
 .. [16] S. Shin, Y. S. Teo, H. Jeong, Phys. Rev. A 107, 012422 (2023). `arXiv:2206.12105 <https://arxiv.org/abs/2206.12105>`__
 .. [17] B. Jaderberg et al., Phys. Rev. A 109, 042421 (2024). `arXiv:2309.03279 <https://arxiv.org/abs/2309.03279>`__
 .. [18] G. Li et al., NeurIPS 2022. `arXiv:2206.08273 <https://arxiv.org/abs/2206.08273>`__
+.. [19] M. Lindsey (2023). `arXiv:2311.12554 <https://arxiv.org/abs/2311.12554>`__
