@@ -3,7 +3,7 @@ Installation
 
 .. code:: bash
 
-   git clone https://github.com/ChuongQuoc1413017/Quantum_Virtual_Machine.git
+   git clone https://github.com/ChuongQuoc1413017/Qsun.git
 
 .. code:: bash
 

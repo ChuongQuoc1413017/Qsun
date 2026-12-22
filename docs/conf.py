@@ -30,11 +30,11 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 try:
     import furo                                           # noqa: F401  (installed by the GitHub workflow)
     html_theme = 'furo'
-    html_theme_options = {'source_repository': 'https://github.com/ChuongQuoc1413017/Quantum_Virtual_Machine/',
+    html_theme_options = {'source_repository': 'https://github.com/ChuongQuoc1413017/Qsun/',
                           'source_branch': 'main', 'source_directory': 'docs/'}
 except ImportError:
     html_theme = 'alabaster'
-    html_theme_options = {'github_user': 'ChuongQuoc1413017', 'github_repo': 'Quantum_Virtual_Machine',
+    html_theme_options = {'github_user': 'ChuongQuoc1413017', 'github_repo': 'Qsun',
                           'description': 'Quantum virtual machine using NumPy', 'fixed_sidebar': True}
 html_title = f'Qsun {release}'
 html_static_path = ['_static']

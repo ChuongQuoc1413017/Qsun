@@ -9,7 +9,7 @@
 - quantum networks;
 - quantum verification.
 
-**Version** 2.0.0 · **Paper** [doi:10.1088/2632-2153/ac5997](https://doi.org/10.1088/2632-2153/ac5997) · **Documentation** [chuongquoc1413017.github.io/Quantum_Virtual_Machine](https://chuongquoc1413017.github.io/Quantum_Virtual_Machine/)
+**Version** 2.0.0 · **Paper** [doi:10.1088/2632-2153/ac5997](https://doi.org/10.1088/2632-2153/ac5997) · **Documentation** [chuongquoc1413017.github.io/Qsun](https://chuongquoc1413017.github.io/Qsun/)
 
 ## Highlights
 - **Fast.**
@@ -40,7 +40,7 @@
 
 ## Installation
 ```bash
-git clone https://github.com/ChuongQuoc1413017/Quantum_Virtual_Machine.git
+git clone https://github.com/ChuongQuoc1413017/Qsun.git
 ```
 ```bash
 pip install numpy
@@ -122,7 +122,7 @@ Every notebook in [`examples/`](examples) explains each step: the problem, why i
 | [`Comparison_Qsun`](examples/Comparison_Qsun.ipynb) | Qsun 2.0 vs Qsun 1.0, Qiskit Aer, PennyLane, Cirq, Qulacs |
 
 ## Documentation and tests
-- **Website.** The [documentation website](https://chuongquoc1413017.github.io/Quantum_Virtual_Machine/) has a user guide for every sub-package, the API reference, performance numbers, an upgrade guide and the changelog. Build it locally with:
+- **Website.** The [documentation website](https://chuongquoc1413017.github.io/Qsun/) has a user guide for every sub-package, the API reference, performance numbers, an upgrade guide and the changelog. Build it locally with:
   ```bash
   sphinx-build -b html docs docs/_build/html
   ```
@@ -154,7 +154,7 @@ Every notebook in [`examples/`](examples) explains each step: the problem, why i
 | 22 | 2.04 | **0.19** | 0.23 |
 | 26 | 39.9 | **7.8** | 9.6 |
 
-Memory is 16·2ⁿ bytes, or 8·2ⁿ with `Qubit(n, dtype=np.complex64)`. More numbers are on the [performance page](https://chuongquoc1413017.github.io/Quantum_Virtual_Machine/guide/performance.html).
+Memory is 16·2ⁿ bytes, or 8·2ⁿ with `Qubit(n, dtype=np.complex64)`. More numbers are on the [performance page](https://chuongquoc1413017.github.io/Qsun/guide/performance.html).
 
 ## Citation
 If you use Qsun in a scientific publication, please cite:

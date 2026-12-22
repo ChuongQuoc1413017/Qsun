@@ -91,4 +91,4 @@ Its only required dependency is NumPy. Numba (compiled, multithreaded kernels) a
    guide/changelog
    guide/citation
 
-Source code: https://github.com/ChuongQuoc1413017/Quantum_Virtual_Machine
+Source code: https://github.com/ChuongQuoc1413017/Qsun
