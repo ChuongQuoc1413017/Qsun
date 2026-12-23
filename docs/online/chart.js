@@ -30,7 +30,12 @@ export function sweepChart({angles, series, range, yLabel, current, onPick, onHo
   const ends = series.map((s, i) => ({i, y: Y(s.values.at(-1))})).sort((a, b) => a.y - b.y);
   ends.forEach((e, k) => { if (k) e.y = Math.max(e.y, ends[k - 1].y + 15); });
   const extra = Math.max(0, (ends.at(-1)?.y ?? 0) - (H - B));
-  series.forEach((s, i) => element('path', {class: `line s${i}`, d: s.values.map((v, k) => `${k ? 'L' : 'M'}${X(angles[k]).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}, svg));
+  const lines = element('g', {class: 'lines'}, svg);
+  series.forEach((s, i) => element('path', {class: `line s${i}`, d: s.values.map((v, k) => `${k ? 'L' : 'M'}${X(angles[k]).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}, lines));
+  if (current >= x0 && current <= x1) series.forEach((s, i) => {
+    const x = (current - x0)/(x1 - x0)*(angles.length - 1), k = Math.min(angles.length - 2, Math.floor(x));
+    element('circle', {class: `dot s${i}`, cx: X(current), cy: Y(s.values[k] + (x - k)*(s.values[k + 1] - s.values[k])), r: 5}, svg);
+  });
   ends.forEach(e => element('text', {class: `label s${e.i}`, x: W - R + 8, y: e.y - extra + 4}, svg, series[e.i].name));
 
   const cursor = element('line', {class: 'cursor', y1: T, y2: H - B, visibility: 'hidden'}, svg);

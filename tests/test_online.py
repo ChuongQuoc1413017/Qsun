@@ -91,6 +91,49 @@ def test_composer_noise_channels():
     with pytest.raises(ValueError):
         _circuit(1, [], noise=0.1, channel='Qubit')
 
+def test_frames():
+    """the animation of every gate starts at the state before it, ends at the state after it and stays a pure state; its middle,
+    applied twice, is the gate; the Bloch vectors agree with Qsun.Qmeas"""
+    from Qsun.Qmeas import pauli_string_expectation
+    n_qubits = {'CCNOT': 3, 'CSWAP': 3}
+    angle = ('RX', 'RY', 'RZ', 'Phase', 'CPhase', 'CRX', 'CRY', 'CRZ')
+    start = [[g, [q], 0.4 + 0.5*q] for q in range(3) for g in ('RY', 'RZ')] + [['CNOT', [0, 1], None], ['CRX', [1, 2], 0.8]]
+    psi = np.asarray(runner._build(3, start).amplitude)
+    for name in runner.GATES:
+        k = n_qubits.get(name, 2 if name in ('CNOT', 'SWAP', 'ISWAP', 'CPhase', 'CRX', 'CRY', 'CRZ') else 1)
+        gate = [name, [2, 0, 1][:k], 1.3 if name in angle else None]
+        after = np.asarray(runner._build(3, start + [gate]).amplitude)
+        assert np.allclose(runner._power(3, psi, *gate, 0), psi)
+        assert np.allclose(runner._power(3, psi, *gate, 1), after)
+        assert np.allclose(runner._power(3, runner._power(3, psi, *gate, 0.5), *gate, 0.5), after)
+        ops = start + [gate]
+        column = json.loads(runner.frames(json.dumps({'n': 3, 'ops': ops, 'cols': [0]*len(start) + [1], 'first': 1, 'last': 2})))[0]
+        p = np.reshape(column['probability'], (column['count'], 8))
+        a = np.reshape(column['amplitude'], (column['count'], 8, 2))
+        assert column['count'] == 13 and np.allclose(p.sum(axis=1), 1, atol=1e-4)
+        assert np.allclose(a[..., 0]**2 + a[..., 1]**2, p, atol=1e-4)
+        assert np.allclose(p[0], np.abs(psi)**2, atol=1e-5) and np.allclose(p[-1], np.abs(after)**2, atol=1e-5)
+        circuit = runner._build(3, ops)
+        exact = [[pauli_string_expectation(circuit, 'I'*q + x + 'I'*(2 - q)) for x in 'XYZ'] for q in range(3)]
+        assert np.allclose(np.reshape(column['bloch'], (-1, 3, 3))[-1], exact, atol=1e-4)
+
+def test_frames_of_circuits():
+    """a column with several gates, the parts of a long circuit, noise, a large angle and a large register"""
+    ops, cols = [['H', [0], None], ['X', [1], None], ['CNOT', [0, 1], None], ['RX', [0], 40.0]], [0, 0, 1, 2]
+    def frames(first, last, **options):
+        return json.loads(runner.frames(json.dumps({'n': 2, 'ops': ops, 'cols': cols, 'first': first, 'last': last, **options})))
+    whole = frames(0, 3)
+    assert whole == frames(0, 1) + frames(1, 3)
+    assert [c['count'] for c in whole] == [13, 13, runner.MAX_PARTS + 1]
+    for noise in (0, 0.1):
+        for k, column in enumerate(frames(0, 3, noise=noise, readout=0.1)):
+            result = _circuit(2, [op for op, c in zip(ops, cols) if c <= k], noise=noise)
+            assert np.allclose(column['probability'][-4:], [r['probability'] for r in result['rows']], atol=1e-4)
+            assert np.allclose(column['bloch'][-6:], np.ravel(result['bloch']), atol=1e-4)
+    assert column['amplitude'] is None and column['count'] == 2
+    large = json.loads(runner.frames(json.dumps({'n': 10, 'ops': [['H', [q], None] for q in range(10)], 'cols': [0]*10, 'first': 0, 'last': 1})))[0]
+    assert len(large['states']) == runner.MAX_ROWS and len(large['probability']) == 13*runner.MAX_ROWS
+
 def test_sweep():
     """RY(x)|0>: <Z> = cos x, and the probabilities cos^2(x/2), sin^2(x/2); depolarizing noise shrinks <Z>"""
     request = {'n': 1, 'ops': [['RY', [0], 0.3]], 'index': 0, 'observable': 'Z', 'quantity': 'observable'}
@@ -185,5 +228,5 @@ def test_build(tmp_path):
             assert all(set(c) == {'cell_type', 'source'} for c in json.load(f)['cells'])
         for name in notebook['files']:
             assert os.path.exists(os.path.join(out, 'notebooks', name))
-    for name in ('index.html', 'style.css', 'app.js', 'composer.js', 'notebook.js', 'chart.js', 'worker.js', 'runner.py', 'logo.svg'):
+    for name in ('index.html', 'style.css', 'app.js', 'composer.js', 'notebook.js', 'chart.js', 'motion.js', 'bloch.js', 'states.js', 'player.js', 'worker.js', 'runner.py', 'logo.svg'):
         assert os.path.exists(os.path.join(out, name))

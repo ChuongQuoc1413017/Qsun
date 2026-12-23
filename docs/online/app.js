@@ -1,8 +1,11 @@
 /* Created on Thursday Dec 24, 2026
    Qsun Online: connects the composer, the editor and the Python worker */
-import {Composer, GATES, MAX_QUBITS, angleValue, checkCircuit, circuitOf, inOrder, pythonCode, request} from './composer.js';
+import {Composer, GATES, MAX_QUBITS, angleValue, checkCircuit, circuitOf, columnsOf, inOrder, pythonCode, request} from './composer.js';
 import {sweepChart} from './chart.js';
 import {Notebook} from './notebook.js';
+import {Spheres} from './bloch.js';
+import {StateTable} from './states.js';
+import {Player} from './player.js';
 
 const $ = id => document.getElementById(id);
 const memory = {
@@ -144,9 +147,9 @@ const view = {
     $('redo').disabled = !composer.future.length;
     $('noise').disabled = $('readout').disabled = $('channel').disabled = circuit.n > NOISY;
     for (const id of ['noise', 'readout']) $(id + '-value').textContent = settings[id] ? `${(100*settings[id]).toFixed(1)} %` : 'none';
-    $('step').textContent = composer.step === null ? 'all steps' : `${composer.step} of ${composer.steps}`;
-    $('back').disabled = composer.step === 0 || !composer.steps;
-    $('forward').disabled = composer.step === null;
+    const {noise, channel} = settings;
+    player.reset(JSON.stringify([circuit, noise, noise && channel]), circuit.n, composer.steps, composer.step ?? composer.steps);
+    this.controls();
     sweep.update();
     this.code();
     if (this.busy) { this.again = true; return; }
@@ -162,28 +165,40 @@ const view = {
     this.busy = false;
     if (this.again) { this.again = false; this.update(); }
   },
+  /* the buttons and the slider under the circuit */
+  controls() {
+    const at = player.position, k = Math.round(at), text = k === composer.steps && !player.moving ? 'all steps' : `${player.moving ? Math.min(composer.steps, Math.floor(at) + 1) : k} of ${composer.steps}`;
+    if ($('step').textContent !== text) $('step').textContent = text;
+    if ($('play').dataset.moving !== String(player.moving)) {
+      $('play').dataset.moving = player.moving;
+      $('play').lastChild.textContent = player.moving ? 'Pause' : 'Play';
+    }
+    $('seek').max = composer.steps || 1;
+    $('seek').value = composer.steps ? at : 1;
+    $('play').disabled = $('seek').disabled = !composer.steps;
+    $('back').disabled = !composer.steps || (at === 0 && !player.moving);
+    $('forward').disabled = !composer.steps || (at === composer.steps && !player.moving);
+  },
+  /* one frame of the player; the numbers are written only every fifth time */
+  frame(at, frame, text) {
+    composer.follow(at);
+    this.controls();
+    states.frame(frame.states, frame.probability, frame.amplitude, text);
+    spheres.frame(frame.bloch, frame.trail, text);
+    $('phase-key').hidden = !frame.amplitude;
+    if (this.column !== frame.column) {
+      this.column = frame.column;
+      const gates = inOrder(composer.circuit).filter(o => o.col === columnsOf(composer.circuit)[frame.column]);
+      $('rows-note').textContent = `Step ${frame.column + 1} of ${composer.steps}: ${gates.map(o => `${GATES[o.gate].label} on ${o.qubits.map(q => 'q' + q).join(', ')}`).join('; ')}. `
+        + (frame.amplitude ? 'Each gate U is applied gradually, as Uᵗ with t from 0 to 1.' : 'With noise, the state between two steps is a mixture of both.');
+    }
+  },
   show() {
-    const r = this.result, body = $('rows').tBodies[0], number = x => (Math.abs(x) < 5e-4 ? 0 : x).toFixed(3);
-    const noisy = r.fidelity !== undefined;
-    $('rows').classList.toggle('no-shots', !r.shots);
-    $('rows').classList.toggle('no-amp', noisy);
-    body.replaceChildren(...r.rows.map(row => {
-      const bar = make('span', {className: 'track'}, make('span', {className: 'fill'}));
-      bar.firstChild.style.width = 100*row.probability + '%';
-      if (row.count) { const m = make('span', {className: 'mark', title: `${row.count} of ${r.shots} shots`}); m.style.left = 100*row.count/r.shots + '%'; bar.append(m); }
-      const amp = make('td', {className: 'amp'});
-      if (row.amplitude) {
-        const [a, b] = row.amplitude, size = Math.hypot(a, b);
-        const dial = make('span', {className: 'dial', title: size > 1e-6 ? `phase ${(Math.atan2(b, a)/Math.PI).toFixed(3)} π` : 'zero amplitude'});
-        if (size > 1e-6) { dial.style.setProperty('--turn', -Math.atan2(b, a) + 'rad'); dial.classList.add('on'); }
-        const im = number(b);
-        amp.append(dial, `${number(a)} ${im.startsWith('-') ? '−' : '+'} ${im.replace('-', '')}i`.replace(/^-/, '−'));
-      }
-      const tr = make('tr', {}, make('th', {scope: 'row', textContent: row.state}), make('td', {className: 'wide'}, bar, make('span', {className: 'value', textContent: number(row.probability)})),
-        make('td', {className: 'num', textContent: row.count}), amp);
-      if (row.probability < 1e-9) tr.className = 'zero';
-      return tr;
-    }));
+    if (player.moving) return;                          // the simulation runs again when the player rests
+    this.column = null;
+    const r = this.result, noisy = r.fidelity !== undefined;
+    states.show(r, noisy);
+    $('phase-key').hidden = noisy;
     const notes = [`${r.gates} gate${r.gates === 1 ? '' : 's'}, depth ${r.depth}.`];
     if (r.n_states > 16) notes.push(r.rows.length < r.n_nonzero ? `The ${r.rows.length} most likely of ${r.n_states} basis states.` : `Basis states with probability 0 are not listed.`);
     if (noisy) notes.push(`Fidelity with the ideal state ${r.fidelity.toFixed(4)}, purity ${r.purity.toFixed(4)}.`);
@@ -191,7 +206,7 @@ const view = {
     if (r.shots) notes.push('The vertical mark is the measured frequency.');
     notes.push('Qubit 0 is the first bit.');
     $('rows-note').textContent = notes.join(' ');
-    $('bloch').replaceChildren(...r.bloch.map((v, q) => bloch(v, q)));
+    spheres.show(r.bloch);
     $('observable-value').textContent = r.observable === undefined ? '' : r.observable.toFixed(4).replace('-0.0000', '0.0000');
     $('observable-note').textContent = r.observable_error || 'One letter I, X, Y or Z per qubit, qubit 0 first.';
     $('observable-note').classList.toggle('error', Boolean(r.observable_error));
@@ -208,6 +223,8 @@ const sweep = {
   op: null, data: null, busy: false, again: false,
   open(op) {
     this.op = op;
+    $('sweep').classList.add('opens');                  // the lines are drawn from left to right, once
+    setTimeout(() => $('sweep').classList.remove('opens'), 1200);
     const n = composer.circuit.n;
     if (!$('observable').value.trim()) $('sweep-quantity').value = 'states';
     else if ($('observable').value.trim().length === n) $('sweep-quantity').value = 'observable';
@@ -288,19 +305,6 @@ const optimizer = {
     } catch (error) { if (id === this.id) box.replaceChildren(make('p', {className: 'error', textContent: error.stopped ? 'Stopped.' : error.message})); }
   }
 };
-
-/* a sphere seen from the front: y to the right, z up, x towards the reader (down left) */
-function bloch([x, y, z], q) {
-  const R = 34, C = 42, px = C + R*(y - 0.42*x), py = C - R*(z - 0.32*x), length = Math.hypot(x, y, z);
-  const f = v => (Math.abs(v) < 5e-3 ? 0 : v).toFixed(2).replace('-', '−');
-  const figure = make('figure');
-  figure.innerHTML = `<svg viewBox="0 0 84 84" role="img" aria-label="Qubit ${q}: x ${f(x)}, y ${f(y)}, z ${f(z)}">
-    <circle class="ball" cx="${C}" cy="${C}" r="${R}"/><ellipse class="equator" cx="${C}" cy="${C}" rx="${R}" ry="${R*0.32}"/>
-    <path class="axis" d="M${C} ${C - R}V${C + R}"/>${length > 0.01 ? `<line class="arrow" x1="${C}" y1="${C}" x2="${px}" y2="${py}"/>` : ''}
-    <circle class="tip" cx="${px}" cy="${py}" r="3.6"/></svg>
-    <figcaption><b>q${q}</b> <span>x ${f(x)}</span> <span>y ${f(y)}</span> <span>z ${f(z)}</span></figcaption>`;
-  return figure;
-}
 
 /* ------------------------------------------------------------------ editor */
 const editor = {
@@ -468,9 +472,20 @@ function openLink() {
   return true;
 }
 
-let manifest, composer;
+let manifest, composer, states, spheres, player;
 async function main() {
   editor.init();
+  states = new StateTable($('rows'));
+  spheres = new Spheres($('bloch'));
+  player = new Player({
+    load: (first, last) => {
+      const {circuit} = composer, columns = columnsOf(circuit), settings = view.settings();
+      return python.call('frames', {request: JSON.stringify({n: circuit.n, ops: request(circuit), cols: inOrder(circuit).map(o => columns.indexOf(o.col)), noise: settings.noise, channel: settings.channel, first, last})});
+    },
+    onFrame: (at, frame, text) => view.frame(at, frame, text),
+    onRest: at => { composer.rest(at); view.update(); },
+    onError: error => toast(error.message)
+  });
   composer = new Composer({canvas: $('canvas'), palette: $('palette'), inspector: $('inspector'), onChange: () => { $('preset').value = ''; view.update(); }, onSweep: op => sweep.open(op)});
   try {
     const response = await fetch('manifest.json', {cache: 'no-cache'});
@@ -506,8 +521,16 @@ async function main() {
   $('redo').onclick = () => composer.redo();
   $('clear').onclick = () => composer.clear();
   $('shots').onchange = $('sample').onclick = $('noise').oninput = $('readout').oninput = $('channel').onchange = $('observable').oninput = () => view.update();
-  $('back').onclick = () => composer.walk(-1);
-  $('forward').onclick = () => composer.walk(1);
+  $('play').onclick = () => { if (player.moving) player.pause(); else player.play(); view.controls(); };
+  const walk = change => player.go((player.moving ? player.target : Math.round(player.position)) + change);
+  $('back').onclick = () => walk(-1);
+  $('forward').onclick = () => walk(1);
+  $('seek').oninput = e => player.seek(Number(e.target.value));
+  $('seek').onchange = e => player.go(Math.round(Number(e.target.value)));
+  $('seek').onkeydown = e => {
+    const change = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1}[e.key];
+    if (change) { e.preventDefault(); walk(change); }
+  };
   $('save-svg').onclick = () => save('qsun_circuit.svg', composer.svgFile());
   $('save-csv').onclick = async () => { try { save('qsun_state.csv', await python.call('table', {request: view.request()})); } catch (error) { if (!error.stopped) toast(error.message); } };
   $('sweep-quantity').onchange = () => sweep.update();

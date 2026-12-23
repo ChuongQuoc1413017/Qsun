@@ -36,7 +36,6 @@
     <div class="bar">
       <label>Qubits <span class="stepper"><button type="button" id="fewer" aria-label="Remove a qubit">−</button><output id="n-qubits">3</output><button type="button" id="more" aria-label="Add a qubit">+</button></span></label>
       <label>Start from <select id="preset"></select></label>
-      <span class="stepper" role="group" aria-label="Step through the circuit"><button type="button" id="back" title="One column back" aria-label="One column back">◀</button><output id="step">all steps</output><button type="button" id="forward" title="One column forward" aria-label="One column forward">▶</button></span>
       <span class="grow"></span>
       <button type="button" class="quiet" id="undo">Undo</button>
       <button type="button" class="quiet" id="redo">Redo</button>
@@ -47,6 +46,13 @@
       <button type="button" class="quiet" id="share-circuit">Copy link</button>
     </div>
     <div class="canvas" id="canvas"></div>
+    <div class="bar transport" role="group" aria-label="Play the circuit">
+      <button type="button" id="play" aria-label="Play or pause" title="Watch the state change gate by gate"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="start" d="M4 2.5v11l9-5.5z"/><path class="halt" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg><span>Play</span></button>
+      <button type="button" id="back" title="One step back" aria-label="One step back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 2.5v11L5.5 8zM3 2.5h2v11H3z"/></svg></button>
+      <button type="button" id="forward" title="One step forward" aria-label="One step forward"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5v11l7-5.5zM11 2.5h2v11h-2z"/></svg></button>
+      <input type="range" id="seek" min="0" max="1" step="any" value="1" aria-label="Position in the circuit">
+      <span id="step">all steps</span>
+    </div>
     <div class="inspector" id="inspector" aria-live="polite"></div>
   </section>
 
@@ -73,14 +79,15 @@
       </div>
       <p class="error" id="circuit-error" role="alert" hidden></p>
       <table id="rows"><thead><tr><th scope="col">State</th><th scope="col" class="wide">Probability</th><th scope="col" class="num">Shots</th><th scope="col" class="amp">Amplitude</th></tr></thead><tbody></tbody></table>
-      <p class="note" id="rows-note"></p>
+      <p class="note phase-key" id="phase-key">Colour of a bar: phase −π <i></i> π</p>
+      <p class="note" id="rows-note">The state appears here when Python is loaded.</p>
     </section>
 
     <div class="side">
       <section>
         <h2>Qubits</h2>
-        <div class="bloch" id="bloch"></div>
-        <p class="note">Bloch vector of each qubit. An arrow shorter than the radius means entanglement or noise.</p>
+        <div class="bloch" id="bloch" tabindex="0" role="group" aria-label="Bloch spheres. The arrow keys turn them, Home resets the view."></div>
+        <p class="note">Bloch vector of each qubit; drag a sphere to turn the view. An arrow shorter than the radius means entanglement or noise.</p>
       </section>
       <section class="fields">
         <label for="channel">Noise after every gate <output id="noise-value">none</output></label>

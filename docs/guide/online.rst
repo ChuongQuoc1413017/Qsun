@@ -13,8 +13,9 @@ Circuit
 
 Choose a gate and click a wire, or drag the gate. Up to 10 qubits; every change is simulated at once.
 
-- **Results**: probabilities, amplitudes, shots, the Bloch vector of every qubit and the expectation value of a Pauli string.
-- **Steps**: the arrows above the circuit show the state after each column.
+- **Play**: watch the state change gate by gate, or drag the slider to any moment. Every gate :math:`U` is applied gradually, as :math:`U^t` with :math:`0 \le t \le 1`, and these states are computed by Qsun. With noise, only the states between two steps are computed, and the page mixes them.
+- **Results**: probabilities, amplitudes, shots, the Bloch vector of every qubit and the expectation value of a Pauli string. The colour of a bar is the phase of the amplitude. Drag a Bloch sphere to turn the view.
+- **Steps**: the arrows under the circuit show the state after each column.
 - **Plot against angle**: select a rotation to see the probabilities or an expectation value for angles from −2π to 2π.
 - **Noise**: five channels after every gate and readout errors, with exact density matrices (up to 6 qubits).
 - **Optimize**: an equivalent circuit from :doc:`Qsun.Qcompiler <compiler>`, with its cost before and after.

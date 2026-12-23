@@ -86,6 +86,7 @@ const actions = {
   cell: ({code, number}) => execute(code, (c, figure) => runner.run_cell(c, figure, number)),
   reset: () => { runner.reset_notebook(); },
   circuit: ({request}) => JSON.parse(runner.run_circuit(request)),
+  frames: ({request}) => JSON.parse(runner.frames(request)),
   sweep: ({request}) => JSON.parse(runner.sweep(request)),
   table: ({request}) => JSON.parse(runner.table(request)),
   optimize: ({request}) => JSON.parse(runner.optimize(request)),

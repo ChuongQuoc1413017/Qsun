@@ -7,7 +7,7 @@ Qsun 2.0.0 (December 2026)
 25 December 2026: Qsun Online
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-`Qsun Online <https://chuongquoc1413017.github.io/Qsun/online/>`__ runs Qsun in the browser, without installation (:doc:`guide <online>`): a circuit composer with noise, steps, plots against an angle, OpenQASM import and circuit optimization; a Python editor with examples; and 15 of the example notebooks.
+`Qsun Online <https://chuongquoc1413017.github.io/Qsun/online/>`__ runs Qsun in the browser, without installation (:doc:`guide <online>`): a circuit composer with noise, steps, plots against an angle, OpenQASM import and circuit optimization; a Python editor with examples; and 15 of the example notebooks. The composer can play a circuit: the bars, their phases and the Bloch vectors follow the exact state while each gate is applied. The animations stop when nothing moves, and most of them are switched off when the system asks for less motion.
 
 Fixes found by running the test suite in the browser, where the integers of NumPy have 32 bits:
 

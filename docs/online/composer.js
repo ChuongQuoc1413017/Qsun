@@ -57,7 +57,7 @@ const span = op => [Math.min(...op.qubits), Math.max(...op.qubits)];
 const overlap = (a, b) => { const [p, q] = span(a), [r, s] = span(b); return p <= s && r <= q; };
 const ordered = ops => [...ops].sort((a, b) => a.col - b.col);
 
-const columnsOf = circuit => [...new Set(circuit.ops.map(o => o.col))].sort((a, b) => a - b);
+export const columnsOf = circuit => [...new Set(circuit.ops.map(o => o.col))].sort((a, b) => a - b);
 
 /* a circuit from a link or from the memory of the browser, or null: nothing in it is trusted */
 export function checkCircuit(data) {
@@ -121,10 +121,10 @@ const COL = 58, ROW = 54, LEFT = 46, TOP = 8, BOX = 38;
 const X = col => LEFT + 12 + (col + 0.5) * COL, Y = q => TOP + (q + 0.5) * ROW;
 const pretty = angle => String(angle).replace(/\s/g, '').replace(/pi/gi, 'π').replace(/\*?π/g, 'π').replace(/(\d\.\d\d)\d+/g, '$1');
 
-function gateSvg(op, extra = '') {
+function gateSvg(op, extra = '', style = '') {
   const gate = GATES[op.gate], x = X(op.col), [a, b] = span(op), controls = op.qubits.slice(0, gate.controls || 0);
   const targets = op.qubits.slice(gate.controls || 0);
-  let s = `<g class="gate ${gate.kind} ${extra}">`;
+  let s = `<g class="gate ${gate.kind} ${extra}" data-col="${op.col}"${style}>`;
   if (b > a) s += `<line class="link" x1="${x}" x2="${x}" y1="${Y(a)}" y2="${Y(b)}"/>`;
   for (const q of controls) s += `<circle class="dot" cx="${x}" cy="${Y(q)}" r="6"/>`;
   for (const q of targets) {
@@ -156,6 +156,8 @@ export class Composer {
     this.cursor = null;           // cell under the pointer or of the keyboard
     this.message = '';
     this.step = null;             // number of columns simulated, null: all of them
+    this.motion = null;           // position of the player while it moves, 2.5: in the middle of the third column
+    this.fresh = null;            // {op or null for all, start}: gates that appear with an animation
     canvas.innerHTML = '<svg tabindex="0" role="application"></svg>';          // one element for ever: it keeps the focus and the clicks
     this.svg = canvas.firstChild;
     this._palette();
@@ -168,6 +170,7 @@ export class Composer {
     if (remember) this._remember();
     this.circuit = structuredClone(circuit);
     this._reset();
+    this.fresh = {op: null, start: performance.now()};
     this._changed();
   }
   _reset() { this.pending = this.selected = null; this.message = ''; }
@@ -176,14 +179,41 @@ export class Composer {
     if (this.past.length > 100) this.past.shift();
     this.future = [];
   }
-  _changed() { this.step = null; this.draw(); this.onChange(this.circuit); }
-  /* simulate only the first columns: -1 one column less, +1 one more */
+  _changed() { this.step = this.motion = null; this.draw(); this.onChange(this.circuit); }
   get steps() { return columnsOf(this.circuit).length; }
-  walk(change) {
-    const now = Math.max(0, Math.min(this.steps, (this.step ?? this.steps) + change));
-    this.step = now === this.steps ? null : now;
-    this.draw();
-    this.onChange(this.circuit);
+  /* the player rests after a number of columns: simulate only these */
+  rest(step) {
+    this.motion = null;
+    this.step = step === this.steps ? null : step;
+    this._marks();
+  }
+  /* the player moves: only the line and the classes of the gates change, nothing is drawn again */
+  follow(position) { this.motion = position; this._marks(); }
+  _marks() {
+    const columns = columnsOf(this.circuit), at = this.motion ?? this.step, shown = at !== null && columns.length > 0;
+    const [line, trace] = [this.svg.querySelector('.now'), this.svg.querySelector('.trace')];
+    line.style.display = trace.style.display = shown ? '' : 'none';
+    const done = shown ? Math.floor(at) : Infinity, active = this.motion !== null && at > done ? done : -1;
+    if (this._marked !== `${done} ${active}`) {
+      this._marked = `${done} ${active}`;
+      const index = new Map(columns.map((c, i) => [String(c), i]));
+      this.svg.querySelectorAll('.gate[data-col]:not(.ghost)').forEach(g => {
+        const i = index.get(g.dataset.col);
+        g.classList.toggle('later', i >= done && i !== active);
+        g.classList.toggle('active', i === active);
+      });
+    }
+    if (!shown) return;
+    const edge = k => k ? X(columns[k - 1]) + COL/2 : X(columns[0]) - COL/2, k = Math.min(columns.length, done);
+    const x = edge(k) + (at - k)*(edge(Math.min(columns.length, k + 1)) - edge(k));
+    line.setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+    trace.setAttribute('transform', `translate(${LEFT - 8} 0) scale(${(x - LEFT + 8).toFixed(1)} 1)`);
+    // a long circuit scrolls with the line
+    const view = this.canvas, now = performance.now();
+    if (this.motion !== null && view.scrollWidth > view.clientWidth && now - (this._scrolled || 0) > 400 && (x > view.scrollLeft + 0.8*view.clientWidth || x < view.scrollLeft + 0.1*view.clientWidth)) {
+      this._scrolled = now;
+      view.scrollTo({left: x - 0.35*view.clientWidth, behavior: 'smooth'});
+    }
   }
   /* the circuit up to the current step */
   get visible() {
@@ -201,13 +231,16 @@ export class Composer {
   }
   /* the drawing as an SVG file: the colours of the page are written into it */
   svgFile() {
-    this.selected = this.pending = this.armed = null;
+    this.selected = this.pending = this.armed = this.fresh = null;
     this.draw();
     const copy = this.svg.cloneNode(true), from = this.svg.querySelectorAll('*'), to = copy.querySelectorAll('*');
     from.forEach((e, i) => {
       const style = getComputedStyle(e);
       for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'opacity']) to[i].setAttribute(p, style.getPropertyValue(p));
       to[i].removeAttribute('class');
+      to[i].removeAttribute('data-col');
+      if (style.display === 'none') to[i].setAttribute('display', 'none');
+      to[i].removeAttribute('style');
     });
     // only as wide as the circuit
     const width = Math.round(LEFT + 24 + (this._width() + 0.4)*COL), height = Number(this.svg.getAttribute('height'));
@@ -281,6 +314,7 @@ export class Composer {
     this._remember();
     this._insert(op);
     this.selected = op;
+    this.fresh = {op, start: performance.now()};
     this._changed();
   }
   move(op, dcol, dq) {
@@ -302,6 +336,7 @@ export class Composer {
     const width = LEFT + 24 + columns*COL, height = 2*TOP + n*ROW;
     let s = '';
     for (let q = 0; q < n; q++) s += `<text class="name" x="6" y="${Y(q) + 5}">q${q}</text><line class="wire" x1="${LEFT - 8}" x2="${width}" y1="${Y(q)}" y2="${Y(q)}"/>`;
+    s += `<path class="trace" d="${Array.from({length: n}, (_, q) => `M0 ${Y(q)}H1`).join('')}"/>`;
     const c = this.cursor, p = this.pending;
     if (c && !this.dragging?.op && (this.armed || p || this.dragging || this.keyboard) && !(this.at(c.col, c.q) && !p)) {
       const gate = this.dragging?.name || this.armed;
@@ -312,12 +347,14 @@ export class Composer {
       else s += `<rect class="hint-box" x="${X(c.col) - BOX/2}" y="${Y(c.q) - BOX/2}" width="${BOX}" height="${BOX}" rx="5"/>`;
     }
     if (p) for (const q of p.qubits) s += `<circle class="hint-dot full" cx="${X(p.col)}" cy="${Y(q)}" r="8"/>`;
-    const last = this.step === null ? Infinity : columnsOf(this.circuit)[this.step - 1] ?? -1;
+    const age = this.fresh ? performance.now() - this.fresh.start : Infinity;
+    if (age > 800) this.fresh = null;
+    const appears = o => this.fresh && (!this.fresh.op || this.fresh.op === o);
     for (const o of ops) {
       if (o === this.selected) { const [a, b] = span(o); s += `<rect class="selected" x="${X(o.col) - COL/2 + 1}" y="${Y(a) - ROW/2 + 2}" width="${COL - 2}" height="${(b - a + 1)*ROW - 4}" rx="7"/>`; }
-      s += gateSvg(o, o === this.dragging?.op ? 'ghost' : o.col > last ? 'later' : '');
+      s += gateSvg(o, o === this.dragging?.op ? 'ghost' : appears(o) ? 'fresh' : '', appears(o) ? ` style="animation-delay:${Math.round((this.fresh.op ? 0 : Math.min(400, 25*o.col)) - age)}ms"` : '');
     }
-    if (this.step !== null) s += `<line class="now" x1="${X(last) + COL/2}" x2="${X(last) + COL/2}" y1="2" y2="${height - 2}"/>`;
+    s += `<line class="now" y1="2" y2="${height - 2}"/>`;
     if (this.dragging?.op && c) {
       const o = this.dragging.op, dq = c.q - this.dragging.q, [a, b] = span(o);
       if (a + dq >= 0 && b + dq < n) s += gateSvg({...o, col: Math.max(0, o.col + c.col - this.dragging.col), qubits: o.qubits.map(q => q + dq)});
@@ -327,6 +364,8 @@ export class Composer {
     this.svg.setAttribute('height', height);
     this.svg.setAttribute('aria-label', `Circuit with ${n} qubits. ${list || 'No gates yet'}. Arrow keys move, Enter places or selects, Delete removes.`);
     this.svg.innerHTML = s;
+    this._marked = '';
+    this._marks();
     this.palette.querySelectorAll('button').forEach(b => {
       b.setAttribute('aria-pressed', b.dataset.gate === this.armed);
       b.disabled = GATES[b.dataset.gate].roles.length > n;

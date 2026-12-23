@@ -4,6 +4,7 @@ Created on Thursday Dec 24, 2026
 
 Python side of Qsun Online (docs/online): loaded by worker.js into the Python interpreter of the browser (Pyodide)
     - run_circuit                 : simulate a circuit of the composer (all these functions: JSON in and JSON out)
+    - frames                      : the states between the columns of a circuit, for its animation
     - sweep, table                : results as a function of one angle; all the probabilities as a CSV table
     - import_qasm, optimize       : circuits from an OpenQASM program or from Qsun.Qcompiler, written with the gates of the composer
     - run_code                    : run a program of the editor, with its figures and a short traceback
@@ -27,6 +28,7 @@ MAX_NOISY_QUBITS = 6                     # the density matrix has 4^n entries
 MAX_ROWS = 32                            # basis states sent to the page
 SWEEP_POINTS, NOISY_SWEEP_POINTS, SWEEP_STATES = 73, 37, 4      # fewer points for 5 or 6 noisy qubits
 CHANNELS = ('depolarizing', 'bit_flip', 'phase_flip', 'amplitude_damping', 'phase_damping')
+TURN, MAX_PARTS = np.pi/12, 48           # animation: angle between two frames, and most frames of one column
 OPTIONAL = ('matplotlib', 'networkx', 'scipy')      # downloaded only when a program needs them
 FILENAME = 'program.py'
 
@@ -108,6 +110,81 @@ def run_circuit(request):
     elif observable:
         result['observable'] = expectation(observable)
     return json.dumps(result)
+
+def _power(n, state, name, qubits, angle, t):
+    """state after the power t of a gate, 0 <= t <= 1: a rotation by t*angle, or the shortest path from the identity to the gate"""
+    from Qsun import Qgates
+    from Qsun.Qcircuit import Qubit
+    if name in ('S', 'T'):
+        name, angle = 'Phase', np.pi/2 if name == 'S' else np.pi/4
+    circuit = Qubit(n)
+    circuit.amplitude = state.copy()
+    if angle is not None:
+        getattr(Qgates, name)(circuit, *qubits, t*angle)
+        return np.asarray(circuit.amplitude)
+    if name == 'Xsquare':
+        name, t = 'X', t/2
+    getattr(Qgates, name)(circuit, *qubits)
+    after = np.asarray(circuit.amplitude)
+    if name == 'ISWAP':                                 # exp(i*pi/2*t*SWAP) where the two bits differ, identity elsewhere
+        bits = [np.arange(2**n) >> (n - 1 - q) & 1 for q in qubits]
+        return np.where(bits[0] == bits[1], state, np.cos(np.pi*t/2)*state + np.sin(np.pi*t/2)*after)
+    w = np.exp(1j*np.pi*t)                              # the other gates are their own inverse: U^t = (1 + w)/2 + (1 - w)/2 U
+    return (1 + w)/2*state + (1 - w)/2*after
+
+def _bloch(states, n):
+    """Bloch vectors of all the qubits for many pure states: array (states, qubits, 3)"""
+    out = np.empty((len(states), n, 3))
+    for q in range(n):
+        psi = states.reshape(len(states), 2**q, 2, -1)
+        a, b = psi[:, :, 0], psi[:, :, 1]
+        c = 2*np.sum(a.conj()*b, axis=(1, 2))
+        out[:, q] = np.stack([c.real, c.imag, np.sum(np.abs(a)**2 - np.abs(b)**2, axis=(1, 2))], axis=1)
+    return out
+
+def frames(request):
+    """states between the columns request['first'] and request['last'] of a circuit, for its animation. request['cols']: column
+    0, 1, ... of every gate. Without noise the frames are exact: every gate U is applied as U^t. With noise only the
+    states between two columns are computed, and the page mixes them"""
+    request = json.loads(request)
+    n, ops, cols = int(request['n']), request['ops'], request['cols']
+    first, last = int(request['first']), int(request['last'])
+    noisy = float(request.get('noise', 0)) > 0
+    request = {**request, 'readout': 0}
+    state = np.asarray(_simulate({**request, 'noise': 0}, [op for op, c in zip(ops, cols) if c < first])[0].amplitude, dtype=complex)
+
+    def mixed(end):
+        _, rho, _, expectation = _simulate(request, [op for op, c in zip(ops, cols) if c < end])
+        bloch = [[expectation('I'*q + p + 'I'*(n - 1 - q)) for p in 'XYZ'] for q in range(n)]
+        return np.asarray(rho.probabilities(), dtype=float), np.asarray(bloch, dtype=float)
+
+    before, out = mixed(first) if noisy else None, []
+    for column in range(first, last):
+        gates = [op for op, c in zip(ops, cols) if c == column]
+        if noisy:
+            after = mixed(column + 1)
+            probabilities, bloch = (np.array(pair) for pair in zip(before, after))
+            before = after
+        else:
+            turn = max([np.pi] + [abs(angle) for _, _, angle in gates if angle is not None])
+            parts = min(MAX_PARTS, int(np.ceil(turn/TURN - 1e-9)))
+            states = [state]
+            for k in range(1, parts + 1):
+                psi = state
+                for name, qubits, angle in gates:
+                    psi = _power(n, psi, name, qubits, angle, k/parts)
+                states.append(psi)
+            states = np.array(states)
+            state, probabilities, bloch = states[-1], np.abs(states)**2, _bloch(states, n)
+        most = probabilities.max(axis=0)                # the same basis states during a column
+        index = np.arange(2**n) if 2**n <= 16 else np.sort(np.argsort(-most, kind='stable')[:MAX_ROWS])
+        if 2**n > 16:
+            index = index[most[index] > 1e-12]
+        flat = lambda a: np.round(a, 5).ravel().tolist()
+        out.append({'states': [format(int(i), f'0{n}b') for i in index], 'count': len(probabilities), 'bloch': flat(bloch),
+                    'probability': flat(probabilities[:, index]),
+                    'amplitude': None if noisy else flat(np.stack([states[:, index].real, states[:, index].imag], axis=2))})
+    return json.dumps(out)
 
 def sweep(request):
     """results for the angles -2 pi ... 2 pi of the gate number request['index']: the expectation value of the observable, or
