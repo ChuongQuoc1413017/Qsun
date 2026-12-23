@@ -145,7 +145,9 @@ quantum-aware sampling
 """
 def route_sampling(network, n_nodes, terminals, metric='fidelity', fill='snowball', seed=None):
     """keep the nodes of the best routes between every pair of terminal nodes (their end-to-end fidelity is then
-    unchanged), then add nodes next to them (fill='snowball') or at random until n_nodes"""
+    unchanged), then add nodes next to them (fill='snowball') or at random (fill='random') until n_nodes"""
+    if fill not in ('snowball', 'random'):
+        raise ValueError("fill must be 'snowball' or 'random'")
     if _check_budget(network, n_nodes):
         return []
     rng = _rng(seed)
@@ -202,6 +204,8 @@ def functional_sampling(network, n_nodes, objective, start=None, mode=None, cand
     """greedy quantum-aware sampling: grow the node set one node at a time, adding the candidate that maximizes
     objective(network, sub-network); candidates = 'neighbors' (connected growth) or 'all'
     start: list of nodes to start from (e.g. the terminals), default one random node"""
+    if candidates not in ('neighbors', 'all'):
+        raise ValueError("candidates must be 'neighbors' or 'all'")
     if _check_budget(network, n_nodes):
         return []
     rng = _rng(seed)

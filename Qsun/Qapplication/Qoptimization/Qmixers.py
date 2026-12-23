@@ -175,6 +175,8 @@ class XYMixer(Mixer):
         super().__init__(qubit_num)
         if not 0 <= ones <= qubit_num:
             raise ValueError("ones must be between 0 and the number of qubits")
+        if isinstance(pairs, str) and pairs not in ('ring', 'complete'):
+            raise ValueError("pairs must be 'ring', 'complete' or a list of (i, j)")
         self.ones = ones
         self.pairs = _ring(range(qubit_num)) if isinstance(pairs, str) and pairs == 'ring' else \
             (list(combinations(range(qubit_num), 2)) if isinstance(pairs, str) else [tuple(p) for p in pairs])

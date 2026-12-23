@@ -328,6 +328,8 @@ def fidelity_test(state, target, threshold=0.9, method='dfe', epsilon=0.05, delt
     'dfe' : interval estimate +- epsilon with confidence 1 - 2 delta
     Updated on Tuesday Dec 22, 2026: the interval was +- 2 epsilon, so the default options (threshold 0.9, epsilon 0.05)
     rejected more than half of the perfect states; the test now uses 4 times more shots"""
+    if bound not in ('empirical', 'rigorous'):
+        raise ValueError("bound must be 'empirical' or 'rigorous'")
     if method == 'dfe':
         r = direct_fidelity_estimation(state, target, epsilon/2, delta, stabilizers=stabilizers, seed=seed)
         return VerificationResult(r['interval'][0] >= threshold, 'direct_fidelity_estimation', r['fidelity'],

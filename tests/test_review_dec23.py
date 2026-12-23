@@ -150,6 +150,50 @@ def test_erasure_decoder_corrects_the_other_errors(n):
                                                   erasure_aware=a, seed=0)['logical_error_rate'] for a in (True, False))
         assert abs(aware - 0.5) < 0.015 and aware <= unaware + 0.015
 
+@pytest.mark.parametrize('free', [(0,), (1, 3), (0, 2, 4)])
+def test_erasure_table_has_minimum_weight_corrections(free):
+    """every syndrome is solved, with the smallest number of errors on the qubits that are not erased (all the errors tried)"""
+    from Qsun.Qnetwork import five_qubit_code, repetition_code, steane_code
+    for code in (five_qubit_code(), steane_code(), repetition_code(7, 'bit'), repetition_code(6, 'phase')):
+        others = [q for q in range(code.n) if q not in free]
+        kind = np.array(list(itertools.product(range(4), repeat=code.n)), dtype=np.uint8)
+        x, z = ((kind == 1) | (kind == 2)).astype(np.uint8), (kind >= 2).astype(np.uint8)
+        best = np.full(2**len(code.stabilizers), 99)
+        np.minimum.at(best, code._syndrome_index(x, z)[0], (kind[:, others] > 0).sum(axis=1))
+        tx, tz = code._erasure_table(free)
+        assert np.array_equal(code._syndrome_index(tx, tz)[0], np.arange(len(best)))
+        assert np.array_equal((tx | tz)[:, others].sum(axis=1), best)
+
+def test_erasure_decoder_of_a_long_code():
+    """15 qubits, one erased: up to 6 flips of the 14 others are corrected, 8 are not"""
+    from Qsun.Qnetwork import repetition_code
+    code, rng = repetition_code(15, 'bit'), np.random.default_rng(0)
+    for k, failure in ((4, 0.5), (6, 0.5), (8, 1.0)):
+        assert code.erasure_failure_probability((3,), {int(q): 'X' for q in rng.choice(np.delete(np.arange(15), 3), k, replace=False)}) == failure
+
+def test_misspelled_options_are_rejected():
+    from Qsun.Qapplication.Qml import QSVC
+    from Qsun.Qapplication.Qoptimization.Qmixers import XYMixer
+    from Qsun.Qnetwork import grid_network, repetition_code
+    from Qsun.Qnetwork.Qqec import qubit_pauli_noise
+    from Qsun.Qnetwork.Qsampling import functional_sampling, route_sampling, spectral_objective
+    from Qsun.Qperformance.Qanalysis import barren_plateau_scan
+    from Qsun.Qperformance.Qverify import fidelity_test
+    network, bell = grid_network(3, 3), np.array([1, 0, 0, 1])/np.sqrt(2)
+    calls = {'kind': (lambda v: repetition_code(3, v), 'bit', 'phase', 'Bit'),
+             'mode': (lambda v: qubit_pauli_noise(network, 0, [1, 2], v), 'teleport', 'direct', 'Teleport'),
+             'fill': (lambda v: route_sampling(network, 5, [0, 1], fill=v, seed=0), 'snowball', 'random', 'Snowball'),
+             'candidates': (lambda v: functional_sampling(network, 2, spectral_objective(), candidates=v, seed=0), 'neighbors', 'all', 'neighbours'),
+             'pairs': (lambda v: XYMixer(3, 1, v), 'ring', 'complete', 'Ring'),
+             'method': (lambda v: QSVC(method=v), 'svm', 'lssvm', 'LSSVM'),
+             'cost': (lambda v: barren_plateau_scan([2, 3], cost=v, n_samples=3, seed=0), 'local', 'global', 'Local'),
+             'bound': (lambda v: fidelity_test(bell, bell, method='shadow', n_snapshots=200, bound=v, seed=0), 'empirical', 'rigorous', 'Rigorous')}
+    for name, (call, *right, wrong) in calls.items():
+        for v in right:
+            call(v)
+        with pytest.raises(ValueError, match=name):
+            call(wrong)
+
 def test_purification_names_and_short_links():
     from Qsun.Qnetwork import RepeaterChain, purification_rounds
     for name in ('DEJMPS', 'xyz'):

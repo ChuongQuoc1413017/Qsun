@@ -97,6 +97,8 @@ class QSVC:
         method : 'svm' (SMO) or 'lssvm' (least-squares SVM, as in Rebentrost et al.)
         gamma : float, regularization of the least-squares SVM
         """
+        if method not in ('svm', 'lssvm'):
+            raise ValueError("method must be 'svm' or 'lssvm'")
         self.feature_map = feature_map
         self.C = C
         self.method = method

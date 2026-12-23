@@ -13,12 +13,13 @@ Wrong results without an error. **Results of these kinds must be computed again:
 - ``simulate`` with the state vector ignored an angle given as a JAX value or a 0-d NumPy array. ``to_qasm`` and ``density_matrix`` stopped with an error. Such angles are now stored as numbers.
 - ``simulate(exact=True)`` could return a truncated matrix product state for large circuits. It now raises ``MemoryError``; ``exact=False`` accepts the approximation. The sparse simulator is no longer chosen above ``max_terms``.
 - ``SchrodingerisedOption.quantum_price`` was wrong for very large volatilities (58.2 instead of 80.1 for sigma = 1.5, T = 2). The grid is refined, and a warning is given when that is not enough.
-- Error correction with erasures: the decoder corrected at most one other error. Codes of larger distance were decoded wrongly; for the Steane and Shor codes the error rates change by about 1 %.
+- Error correction with erasures: the decoder corrected at most one other error. It now finds a correction with the fewest errors for every syndrome. Codes of larger distance were decoded wrongly; for the Steane and Shor codes the error rates change by about 1 %.
 - ``NoiseModel``: the gates can be given as one string, such as ``'CX'`` or ``'all'``. Before, this gave no noise.
 
 Other fixes:
 
 - Core: OpenQASM programs with ``reset`` after ``measure``, ``bit a = measure q[0];`` and custom gates with a name such as ``xgate``; ``collapse_one`` for states that are not exactly normalized; qubit indices of type ``np.int8``.
+- Misspelled options raise an error instead of selecting another method: ``repetition_code`` (``'Bit'`` gave the phase-flip code), ``qubit_pauli_noise``, ``route_sampling``, ``functional_sampling``, ``XYMixer``, ``QSVC``, ``barren_plateau_scan`` and ``fidelity_test``.
 - Networks and encodings: ``purification_rounds`` rejects unknown protocols, ``expected_time`` for links of a few centimetres, ``functional_sampling`` with large objectives, ``route_objective`` with equal terminals. ``jax.grad`` of ``Mottonen_encode`` is finite with zeros in the data, ``MPSLoader.fidelity`` compares with the given data, and ``dense_encode`` rejects an odd number of features.
 - Compiler: correct circuits are no longer rejected on a device with spare qubits, the basis ``'clifford+t'`` also rewrites gates given as matrices, ``approximate_rz`` works for very large angles, and ``absorb_swaps`` does not increase the cost.
 - Verification: ``circuit_equivalence`` counts the small rotations that the exact methods round, so many of them no longer pass as equal, and it rejects circuits of different sizes with every method. ``cross_check`` compares both the gates of the circuit and the exported program with Qiskit. ``samples_to_distinguish`` holds for a threshold at the midpoint, not for a majority vote.

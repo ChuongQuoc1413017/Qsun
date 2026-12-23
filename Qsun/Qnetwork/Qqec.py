@@ -47,7 +47,6 @@ References: D. Gottesman, PhD thesis, arXiv:quant-ph/9705052 (1997); P. W. Shor,
             S. Muralidharan et al., Sci. Rep. 6, 20463 (2016) (QEC-based quantum networks)
 """
 import itertools
-from math import comb
 import numpy as np
 from Qsun.Qnetwork.Qstates import PAULI, bell_coefficients
 from Qsun.Qnetwork.Qmodels import _gf2_rank
@@ -191,13 +190,14 @@ class StabilizerCode:
                 break
         return table_x, table_z
 
-    def _erasure_table(self, free, max_size=10**6):
+    def _erasure_table(self, free):
         """vectorized minimum-weight table when the qubits in `free` are erased: any Pauli on them costs nothing,
         and the fewest errors on the other qubits, until every syndrome has a correction
         Updated on Wednesday Dec 09, 2026: replaces _build_table(free) for erasures (vectorized: correlated node
         failures erase whole groups of qubits, so many patterns occur)
-        Updated on Wednesday Dec 23, 2026: it stopped after one error on the other qubits, so codes that correct more failed;
-        now it stops only when the next weight has more than max_size errors to try (at least one error is always tried)"""
+        Updated on Wednesday Dec 23, 2026: it stopped after one error on the other qubits, so codes that correct more failed.
+        From two errors on, the syndromes are explored like a graph: a syndrome solved with w - 1 errors and one more error
+        gives a syndrome solved with w errors. Every syndrome is reached once, time O(2^m n) instead of all the errors"""
         n, m = self.n, len(self.stabilizers)
         free = list(free)
         others = [q for q in range(n) if q not in free]
@@ -205,9 +205,8 @@ class StabilizerCode:
         table_x = np.zeros((2**m, n), dtype=np.uint8)
         table_z = np.zeros((2**m, n), dtype=np.uint8)
         found = np.zeros(2**m, dtype=bool)
-        for w in range(len(others) + 1):
-            if w > 1 and comb(len(others), w)*3**w*len(on_free) > max_size:
-                break
+        for w in range(2):
+            before = found.copy()
             outside = [(support, paulis) for support in itertools.combinations(others, w)
                        for paulis in itertools.product((1, 3, 2), repeat=w)]       # X, Z, Y
             kind = np.zeros((len(outside)*len(on_free), n), dtype=np.uint8)
@@ -222,7 +221,22 @@ class StabilizerCode:
             table_x[index[new]], table_z[index[new]] = x[new], z[new]
             found[index[new]] = True
             if found.all():
-                break
+                return table_x, table_z
+        x, z = np.zeros((2, 3*len(others), n), dtype=np.uint8)                      # one error: X, Z, then Y on every qubit
+        for i, q in enumerate(others):
+            x[3*i, q] = z[3*i + 1, q] = x[3*i + 2, q] = z[3*i + 2, q] = 1
+        steps = self._syndrome_index(x, z)[0]
+        front = np.flatnonzero(found & ~before)                                       # solved with exactly one error
+        while len(front):
+            reached = []
+            for step, dx, dz in zip(steps, x, z):
+                target = front ^ step
+                new = ~found[target]
+                target, origin = target[new], front[new]
+                found[target] = True
+                table_x[target], table_z[target] = table_x[origin] ^ dx, table_z[origin] ^ dz
+                reached.append(target)
+            front = np.concatenate(reached)
         return table_x, table_z
 
     def decoder(self):
@@ -472,6 +486,8 @@ codes
 """
 def repetition_code(n=3, kind='bit'):
     """n-qubit repetition code: 'bit' (corrects X errors, stabilizers Z_i Z_{i+1}) or 'phase' (X_i X_{i+1})"""
+    if kind not in ('bit', 'phase'):                         # Updated on Wednesday Dec 23, 2026: any other name gave 'phase'
+        raise ValueError("kind must be 'bit' or 'phase'")
     a, b = ('Z', 'X') if kind == 'bit' else ('X', 'Z')
     stabilizers = ['I'*i + a + a + 'I'*(n - i - 2) for i in range(n - 1)]
     return StabilizerCode(f'{kind}-flip repetition', stabilizers, b*n, a + 'I'*(n - 1), distance=None)
@@ -781,6 +797,8 @@ def qubit_pauli_noise(network, source, placement, mode='teleport', storage_time=
     then memory decay w -> w exp(-storage_time/T_node) at the storage node"""
     from Qsun.Qnetwork.Qrouting import path_fidelity
     from Qsun.Qnetwork.Qstates import werner_parameter
+    if mode not in ('teleport', 'direct'):
+        raise ValueError("mode must be 'teleport' or 'direct'")
     p = []
     for v in placement:
         w = 1.0
