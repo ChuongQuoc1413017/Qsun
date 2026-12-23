@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qsun Online</title>
+<meta name="description" content="Build and simulate quantum circuits with Qsun in the browser, without installation.">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.css" integrity="sha384-bsaAhvdduZPAwUb7RRLRvDgtEtOsggrgjkr/EjPO1i/vdoi+DmdLaG79UOt6M5hD" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<script>
+  // same light / dark choice as the documentation (furo keeps it under the key 'theme')
+  try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'auto'; } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../"><img src="logo.svg" alt="" width="30" height="30"><span>Qsun Online</span></a>
+  <div class="tabs" role="tablist" aria-label="Tool">
+    <button role="tab" id="tab-circuit" aria-controls="view-circuit" aria-selected="true">Circuit</button>
+    <button role="tab" id="tab-code" aria-controls="view-code" aria-selected="false" tabindex="-1">Python</button>
+    <button role="tab" id="tab-notebook" aria-controls="view-notebook" aria-selected="false" tabindex="-1">Notebooks</button>
+  </div>
+  <p class="status" id="status" role="status" data-state="busy">Starting</p>
+  <nav>
+    <a href="../">Documentation</a>
+    <a href="https://github.com/ChuongQuoc1413017/Qsun">GitHub</a>
+    <button class="quiet" id="theme" type="button">Theme</button>
+  </nav>
+</header>
+
+<main id="view-circuit" role="tabpanel" aria-labelledby="tab-circuit">
+  <h1 class="hidden">Circuit composer</h1>
+  <section class="palette" id="palette" aria-label="Gates"></section>
+  <section class="board">
+    <div class="bar">
+      <label>Qubits <span class="stepper"><button type="button" id="fewer" aria-label="Remove a qubit">−</button><output id="n-qubits">3</output><button type="button" id="more" aria-label="Add a qubit">+</button></span></label>
+      <label>Start from <select id="preset"></select></label>
+      <span class="stepper" role="group" aria-label="Step through the circuit"><button type="button" id="back" title="One column back" aria-label="One column back">◀</button><output id="step">all steps</output><button type="button" id="forward" title="One column forward" aria-label="One column forward">▶</button></span>
+      <span class="grow"></span>
+      <button type="button" class="quiet" id="undo">Undo</button>
+      <button type="button" class="quiet" id="redo">Redo</button>
+      <button type="button" class="quiet" id="clear">Clear</button>
+      <button type="button" class="quiet" id="import">Import QASM</button>
+      <button type="button" class="quiet" id="optimize">Optimize</button>
+      <button type="button" class="quiet" id="save-svg">Save image</button>
+      <button type="button" class="quiet" id="share-circuit">Copy link</button>
+    </div>
+    <div class="canvas" id="canvas"></div>
+    <div class="inspector" id="inspector" aria-live="polite"></div>
+  </section>
+
+  <section class="sweep" id="sweep" hidden>
+    <div class="bar">
+      <h2 id="sweep-title"></h2>
+      <label>Show <select id="sweep-quantity"><option value="states">probabilities</option><option value="observable">expectation value</option></select></label>
+      <span class="grow"></span>
+      <button type="button" class="quiet" id="sweep-save">Save data (CSV)</button>
+      <button type="button" class="quiet" id="sweep-close">Close</button>
+    </div>
+    <div id="sweep-chart"></div>
+    <p class="note" id="sweep-note"></p>
+  </section>
+
+  <div class="results">
+    <section class="state">
+      <div class="bar">
+        <h2>State</h2>
+        <span class="grow"></span>
+        <label>Shots <select id="shots"><option value="0">exact only</option><option>100</option><option selected>1000</option><option>10000</option></select></label>
+        <button type="button" class="quiet" id="sample">Sample again</button>
+        <button type="button" class="quiet" id="save-csv">Save data (CSV)</button>
+      </div>
+      <p class="error" id="circuit-error" role="alert" hidden></p>
+      <table id="rows"><thead><tr><th scope="col">State</th><th scope="col" class="wide">Probability</th><th scope="col" class="num">Shots</th><th scope="col" class="amp">Amplitude</th></tr></thead><tbody></tbody></table>
+      <p class="note" id="rows-note"></p>
+    </section>
+
+    <div class="side">
+      <section>
+        <h2>Qubits</h2>
+        <div class="bloch" id="bloch"></div>
+        <p class="note">Bloch vector of each qubit. An arrow shorter than the radius means entanglement or noise.</p>
+      </section>
+      <section class="fields">
+        <label for="channel">Noise after every gate <output id="noise-value">none</output></label>
+        <select id="channel"><option value="depolarizing">Depolarizing</option><option value="bit_flip">Bit flip</option><option value="phase_flip">Phase flip</option><option value="amplitude_damping">Amplitude damping (loss of energy)</option><option value="phase_damping">Phase damping (loss of coherence)</option></select>
+        <input type="range" id="noise" aria-label="Strength of the noise" min="0" max="0.2" step="0.005" value="0">
+        <label for="readout">Readout errors <output id="readout-value">none</output></label>
+        <input type="range" id="readout" min="0" max="0.2" step="0.005" value="0">
+        <p class="note">Up to 6 qubits. Readout errors change the shots, not the state.</p>
+        <label for="observable">Expectation value of <output id="observable-value"></output></label>
+        <input type="text" id="observable" placeholder="ZZI" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10">
+        <p class="note" id="observable-note">One letter I, X, Y or Z per qubit, qubit 0 first.</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="export">
+    <div class="bar">
+      <h2>Code</h2>
+      <div class="tabs small" role="group" aria-label="Format" id="formats">
+        <button type="button" data-format="python" aria-pressed="true">Python</button>
+        <button type="button" data-format="qasm" aria-pressed="false">OpenQASM</button>
+        <button type="button" data-format="text" aria-pressed="false">Drawing</button>
+      </div>
+      <span class="grow"></span>
+      <button type="button" class="quiet" id="copy-code">Copy</button>
+      <button type="button" class="main" id="to-editor">Open in Python editor</button>
+    </div>
+    <pre id="code-out" tabindex="0"></pre>
+  </section>
+</main>
+
+<main id="view-code" role="tabpanel" aria-labelledby="tab-code" hidden>
+  <h1 class="hidden">Python editor</h1>
+  <aside class="examples"><h2>Examples</h2><ul id="examples"></ul></aside>
+  <section class="editor">
+    <div class="bar">
+      <button type="button" class="main" id="run" title="Ctrl or Cmd + Enter">Run</button>
+      <button type="button" id="stop" disabled>Stop</button>
+      <label class="narrow">Example <select id="example-select"></select></label>
+      <span class="grow"></span>
+      <button type="button" class="quiet" id="upload">Add data file</button><input type="file" id="file" hidden multiple>
+      <button type="button" class="quiet" id="download">Download .py</button>
+      <button type="button" class="quiet" id="share-code">Copy link</button>
+    </div>
+    <textarea id="source" aria-label="Python program" spellcheck="false"></textarea>
+  </section>
+  <section class="output">
+    <div class="bar"><h2>Output</h2><span class="grow"></span><span class="note" id="time"></span></div>
+    <div id="output" tabindex="0" aria-label="Output of the program"><p class="note">Press Run, or Ctrl/Cmd + Enter in the editor.</p></div>
+    <p class="files" id="files" hidden></p>
+  </section>
+</main>
+
+<main id="view-notebook" role="tabpanel" aria-labelledby="tab-notebook" hidden>
+  <h1 class="hidden">Notebooks</h1>
+  <aside class="examples"><h2>Notebooks</h2><ul id="notebooks"></ul></aside>
+  <section class="notebook">
+    <div class="bar">
+      <button type="button" class="main" id="run-all">Run all</button>
+      <button type="button" id="stop-notebook" disabled>Stop</button>
+      <label class="narrow">Notebook <select id="notebook-select"></select></label>
+      <span class="note" id="notebook-state"></span>
+      <span class="grow"></span>
+      <button type="button" class="quiet" id="add-cell">Add cell</button>
+      <button type="button" class="quiet" id="open-notebook">Open .ipynb</button><input type="file" id="notebook-file" accept=".ipynb" hidden>
+      <button type="button" class="quiet" id="save-notebook">Download .ipynb</button>
+    </div>
+    <div class="cells" id="cells"><p class="note">Choose a notebook. Run its cells with Shift + Enter, in order: they share their variables.</p></div>
+  </section>
+</main>
+
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <h2 id="import-title">Import OpenQASM 2 or 3</h2>
+  <textarea id="qasm" spellcheck="false" aria-label="OpenQASM program" placeholder="OPENQASM 2.0;&#10;include &quot;qelib1.inc&quot;;&#10;qreg q[2];&#10;h q[0];&#10;cx q[0], q[1];"></textarea>
+  <p class="note">Up to 10 qubits. Final measurements are left out. Other gates are rewritten as RZ, RY and CNOT.</p>
+  <p class="error" id="import-error" role="alert"></p>
+  <div class="bar"><button type="button" id="qasm-open">Open file</button><input type="file" id="qasm-file" accept=".qasm,.txt" hidden><span class="grow"></span>
+    <button type="button" class="quiet" data-close>Cancel</button><button type="button" class="main" id="import-go">Import</button></div>
+</dialog>
+
+<dialog id="optimize-dialog" aria-labelledby="optimize-title">
+  <h2 id="optimize-title">Optimize with Qsun.Qcompiler</h2>
+  <label>Reduce first <select id="objective"><option value="two_qubit">two-qubit gates</option><option value="t_count">T gates</option><option value="depth">two-qubit depth</option><option value="gates">all gates</option></select></label>
+  <div id="optimize-result" aria-live="polite"></div>
+  <div class="bar"><span class="grow"></span><button type="button" class="quiet" data-close>Close</button><button type="button" class="main" id="optimize-use" disabled>Use this circuit</button></div>
+</dialog>
+
+<footer>
+  <p>Everything runs in your browser: programs and data stay on your computer. The first visit downloads Python and NumPy. For large circuits, <a href="../guide/install.html">install Qsun</a>: it is faster and has no memory limit of the browser.</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/lib/codemirror.js" integrity="sha384-YbR2n4zUtdAz2YuqQsJFpjrgTl5SPEm0NG+y8/y3R63tAWTA3O7TOyIWyYYcqUqU" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/mode/python/python.js" integrity="sha384-HcVkwdWB4VAA451RvHXtgHgKx0HvmXKY5p1sOBHIK1IpkZJ4CnOzGULahXqEzcGX" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/edit/matchbrackets.js" integrity="sha384-BR0XTjTC3KMLHwZITuYVfySwKtsCtaKjnWj5Rk0rSQRWxnq1kO82+K8EKFmw/sW5" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.21/addon/comment/comment.js" integrity="sha384-ZkNvHhT9n7xLw7JQGSpYm5KgXoII4/ZU231iV1M5a7PTxi8RvkvDoXNcL3s6xXYg" crossorigin="anonymous"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

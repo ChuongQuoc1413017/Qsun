@@ -4,6 +4,17 @@ Changelog
 Qsun 2.0.0 (December 2026)
 --------------------------
 
+25 December 2026: Qsun Online
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+`Qsun Online <https://chuongquoc1413017.github.io/Qsun/online/>`__ runs Qsun in the browser, without installation (:doc:`guide <online>`): a circuit composer with noise, steps, plots against an angle, OpenQASM import and circuit optimization; a Python editor with examples; and 15 of the example notebooks.
+
+Fixes found by running the test suite in the browser, where the integers of NumPy have 32 bits:
+
+- ``query_complexity`` with a NumPy integer: ``2**n`` overflowed without an error, from 63 qubits on a computer (1 instead of 5.9·10²⁰ classical queries for Deutsch–Jozsa with 70 qubits). **Such results must be computed again.** Python integers were right.
+- ``query_complexity('grover')`` computes the number of iterations directly. Before, it tried about √N values, which did not finish for large n.
+- Delivery times in quantum networks (``delivery_noise``, ``optimize_placement``) stopped with a ``TypeError`` on systems with 32-bit integers.
+
 23 December 2026: fixes from a review of all the packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

@@ -830,7 +830,7 @@ def _route_samples(network, source, v, q, n_samples, cutoff, rng):
     k = rng.geometric(_relay_success(path, q), n_samples) if len(path) > 2 else np.ones(n_samples, dtype=np.int64)
     runs = chain.simulate(int(k.sum()), cutoff, seed=int(rng.integers(2**32)))
     last = np.cumsum(k) - 1
-    time = np.add.reduceat(runs['time'], np.concatenate([[0], last[:-1] + 1]))
+    time = np.add.reduceat(runs['time'], np.concatenate([[0], last[:-1] + 1]).astype(np.intp))
     return time, werner_parameter(runs['fidelity'][last]), float(k.mean())
 
 def _waiting_noise(network, source, placement, T, w, storage_time=0.0):

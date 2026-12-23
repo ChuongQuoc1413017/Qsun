@@ -10,8 +10,14 @@ Qsun
 
    An open-source quantum virtual machine for Python: write a circuit once, then simulate, compile, analyze and verify it.
 
+   .. button-link:: online/
+      :color: primary
+
+      Try it in the browser
+
    .. button-ref:: guide/quickstart
       :color: primary
+      :outline:
 
       Get started
 
@@ -278,6 +284,7 @@ If Qsun helps your research, please cite Q. C. Nguyen, L. B. Ho, L. Nguyen Tran 
    :hidden:
    :caption: Getting started
 
+   Qsun Online <guide/online>
    Installation <guide/install>
    Quickstart <guide/quickstart>
    Example notebooks <guide/examples>

@@ -1,6 +1,10 @@
 Installation
 ============
 
+.. tip::
+
+   `Qsun Online <https://chuongquoc1413017.github.io/Qsun/online/>`__ needs no installation: circuits, programs and the example notebooks run in the browser (:doc:`guide <online>`). For large circuits or the faster backends, install Qsun as below.
+
 Qsun needs Python and NumPy. The test suite runs on Python 3.10 and 3.12.
 
 1. Download the source code:
@@ -80,3 +84,12 @@ To build this website, install the packages of ``docs/requirements.txt`` and run
 .. code-block:: bash
 
    sphinx-build -b html docs docs/_build/html
+
+To build and open only Qsun Online, no package is needed:
+
+.. code-block:: bash
+
+   python docs/build_online.py
+   python -m http.server 8000 -d docs/_build/html
+
+The page is then at http://localhost:8000/online/.

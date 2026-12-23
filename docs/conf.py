@@ -13,6 +13,7 @@ import sys
 from sphinx.util import rst
 
 sys.path.insert(0, os.path.abspath('..'))                  # import Qsun from the repository, no install needed
+sys.path.insert(0, os.path.abspath('.'))                   # docs/build_online.py
 import Qsun
 
 project = 'Qsun'
@@ -31,7 +32,7 @@ autoclass_content = 'both'                                  # the arguments are 
 autodoc_mock_imports = ['numba', 'cupy']                    # optional backends
 autosummary_generate = False
 suppress_warnings = ['autodoc', 'docutils']               # docstrings are plain text, not reStructuredText
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+exclude_patterns = ['_build', 'online', 'Thumbs.db', '.DS_Store']
 
 highlight_language = 'python'
 pygments_dark_style = 'github-dark'
@@ -152,5 +153,12 @@ def _keep_layout(app, what, name, obj, options, lines):
         lines[:] = []
     lines += fields
 
+def _build_online(app, exception):
+    """Qsun Online: the page of docs/online with the current package, in the folder online/ of the website"""
+    if exception is None and app.builder.name == 'html':
+        from build_online import build_online
+        build_online(app.outdir)
+
 def setup(app):
+    app.connect('build-finished', _build_online)
     app.connect('autodoc-process-docstring', _keep_layout)

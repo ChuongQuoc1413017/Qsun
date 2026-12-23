@@ -1,7 +1,7 @@
 Example notebooks
 =================
 
-Every notebook states the problem, why it matters, the data and formulas, and how Qsun solves it. Each has a workflow figure and references. The notebooks are in the ``examples/`` folder of the repository; the cards open them on GitHub with their outputs.
+Every notebook states the problem, why it matters, the data and formulas, and how Qsun solves it. Each has a workflow figure and references. The notebooks are in the ``examples/`` folder of the repository; the cards open them on GitHub with their outputs. To run and change them without installation, open them in `Qsun Online <https://chuongquoc1413017.github.io/Qsun/online/#notebook=Tutorial_Qsun>`__ (all except the comparison notebook).
 
 Getting started
 ---------------

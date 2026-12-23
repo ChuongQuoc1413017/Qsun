@@ -419,7 +419,7 @@ def test_z2_gauge_theory():
         assert np.allclose(H @ G, G @ H)
     psi = Z.state([1, 3])
     r = Z.observables(psi)
-    assert np.allclose(r['density'], [0, 1, 0, 1, 0]) and np.allclose(r['string'], [0, 1, 1, 0]) and Z.distance(psi) == 2
+    assert np.allclose(r['density'], [0, 1, 0, 1, 0]) and np.allclose(r['string'], [0, 1, 1, 0]) and np.isclose(Z.distance(psi), 2)
     assert np.isclose(np.vdot(psi, H @ psi).real, 0.6 - 0.6*(2 - 2))       # two masses, two flipped and two unflipped links
     r = Z.observables(time_evolution(Z.hamiltonian(), psi, 2.0))
     assert np.allclose(r['gauss'], 1) and np.isclose(r['density'].sum(), 2)

@@ -11,6 +11,8 @@
 
 **Version** 2.0.0 · **Paper** [doi:10.1088/2632-2153/ac5997](https://doi.org/10.1088/2632-2153/ac5997) · **Documentation** [chuongquoc1413017.github.io/Qsun](https://chuongquoc1413017.github.io/Qsun/)
 
+**Try it now, without installation: [Qsun Online](https://chuongquoc1413017.github.io/Qsun/online/)**, a circuit composer, a Python editor and the example notebooks, all running Qsun in your browser.
+
 [![Introduction video of Qsun: click to play](docs/_static/video_preview.jpg)](https://chuongquoc1413017.github.io/Qsun/Qsun_introduction.mp4)
 
 **Watch the introduction** (3 min 45 s, with music): circuits, noise, simulators, compiler, applications, networks and verification.

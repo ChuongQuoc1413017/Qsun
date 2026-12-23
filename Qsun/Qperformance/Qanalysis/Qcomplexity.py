@@ -96,14 +96,18 @@ def simulation_cost(wavefunction, epsilon=1e-3, max_memory=8*2**30, max_bond=256
             'cheapest_any_method': choose(ops, max_memory, exact=False)}
 
 def query_complexity(algorithm, n=None, N=None, marked=1, epsilon=None):
-    """quantum vs classical number of oracle queries (or samples / gates for Shor) -> dict"""
+    """quantum vs classical number of oracle queries (or samples / gates for Shor) -> dict
+    Updated on Friday Dec 25, 2026: n, N and marked can be NumPy integers (2**n overflowed silently from 63 bits, or from 31
+    bits where the integers of NumPy have 32 bits), and the Grover iterations are computed without a loop over sqrt(N) values"""
+    n, N, marked = [None if v is None else int(v) for v in (n, N, marked)]
     a = algorithm.lower().replace('-', '_').replace(' ', '_')
     if a == 'grover':
         N = N if N is not None else 2**n
         if not 1 <= marked <= N:
             raise ValueError("the number of marked items must be between 1 and N")
         theta = math.asin(math.sqrt(min(marked/N, 1.0)))       # iterations maximizing sin^2((2k+1) theta)
-        q = max(range(int(math.pi/(4*theta)) + 2), key=lambda k: (math.sin((2*k + 1)*theta)**2, -k))
+        top, peak = int(math.pi/(4*theta)) + 1, int((math.pi/(2*theta) - 1)/2)      # the maximum is next to (2k+1) theta = pi/2
+        q = max(range(max(0, peak - 1), min(top, peak + 2) + 1), key=lambda k: (math.sin((2*k + 1)*theta)**2, -k))
         c = (N + 1)/(marked + 1)
         return {'quantum': q, 'classical': c, 'speedup': c/max(q, 1), 'type': 'quadratic, optimal (BBBV 1997)',
                 'classical_model': 'expected queries of random search without replacement'}
