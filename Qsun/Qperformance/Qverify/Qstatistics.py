@@ -171,8 +171,9 @@ def direct_fidelity_estimation(state, target, epsilon=0.05, delta=0.05, n_paulis
                                stabilizers=None, max_shots=10**6, seed=None):
     """estimate F = <psi|rho|psi> of the prepared state (rho: Wavefunction, vector, density matrix) with the pure target
     epsilon, delta : |estimate - F| <= 2 epsilon with probability >= 1 - 2 delta (with the default n_paulis, shots)
-    stabilizers    : generators of the target's stabilizer group (stabilizer targets, any n): then every sampled
-                     Pauli has <W>_target = +-1 and a fixed number of shots
+    stabilizers    : the n independent generators of the target's stabilizer group (stabilizer targets, any n): then every
+                     sampled Pauli has <W>_target = +-1 and a fixed number of shots. They are checked against the target
+                     (Updated on Wednesday Dec 23, 2026: incomplete lists accepted other states)
     n_paulis       : number of sampled Pauli operators l (default ceil(1/(epsilon^2 delta)))
     shots          : shots per Pauli (default from the paper: ceil(2 ln(2/delta)/(d chi^2 l epsilon^2)))"""
     if not epsilon > 0 or not 0 < delta < 0.5:
@@ -181,6 +182,12 @@ def direct_fidelity_estimation(state, target, epsilon=0.05, delta=0.05, n_paulis
     l = int(math.ceil(1/(epsilon**2*delta))) if n_paulis is None else int(n_paulis)
     if stabilizers is not None:
         n = len(stabilizers[0].lstrip('+-'))
+        if len(stabilizers) != n or _symplectic_rank(stabilizers) != n:
+            raise ValueError(f"n = {n} independent generators of the stabilizer group are needed")
+        for g in stabilizers if target is not None else []:
+            sign = -1 if g.startswith('-') else 1
+            if abs(sign*pauli_expectation(target, g.lstrip('+-')) - 1) > 1e-6:
+                raise ValueError(f"{g} does not stabilize the target")
         picks = []
         for _ in range(l):
             sign, p = stabilizer_group_element(stabilizers, rng.integers(0, 2, len(stabilizers)))
@@ -289,10 +296,12 @@ def _median_of_means(values, n_groups):
 
 def shadow_expectation(shadow, pauli, n_groups=10):
     """estimate of <P>: each snapshot gives prod_q 3 (-1)^b_q if its bases match P on the support of P, else 0"""
+    bases, bits = shadow['bases'], shadow['bits']
+    if len(pauli) != bases.shape[1] or set(pauli) - set('IXYZ'):       # Updated on Wednesday Dec 23, 2026: 'zz' gave 0
+        raise ValueError(f"the Pauli string needs {bases.shape[1]} letters I, X, Y or Z")
     support = [q for q, c in enumerate(pauli) if c != 'I']
     if not support:
         return 1.0
-    bases, bits = shadow['bases'], shadow['bits']
     match = np.all(bases[:, support] == np.array([pauli[q] for q in support]), axis=1)
     values = np.where(match, 3.0**len(support)*np.prod(1 - 2*bits[:, support], axis=1), 0.0)
     return _median_of_means(values, n_groups)

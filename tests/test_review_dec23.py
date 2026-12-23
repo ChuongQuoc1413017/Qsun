@@ -494,9 +494,8 @@ def test_quantum_price_with_a_large_volatility(sigma, T_):
 
 def test_quantum_price_warns_when_it_is_wrong():
     from Qsun.Qapplication.Qfinance.Qoption_pricing import SchrodingerisedOption
-    option = SchrodingerisedOption(100, 100, 0.05, lambda S: min(20/S, 1.0), 1.0)
-    with pytest.warns(RuntimeWarning, match='not accurate'):
-        option.quantum_price()
+    with pytest.warns(RuntimeWarning, match='too coarse'):
+        SchrodingerisedOption(100, 100, 0.05, 1.5, 2, n_qubits=5).quantum_price()
 
 def test_heston_digital_option_and_small_parameters():
     from Qsun.Qapplication.Qfinance.Qoption_pricing import HestonOption, black_scholes

@@ -14,11 +14,11 @@ Option pricing with the Fokker-Planck equation as a Hamiltonian simulation (Schr
     here the unitaries are applied exactly (matrix exponentials of the 2^n x 2^n blocks): no Trotter error. `density` can be
     compared with `density_classical` (matrix exponential of A), and with Black-Scholes when sigma is constant; time O(2^{n_xi} 8^n): use n_qubits <= 6
     Updated on Wednesday Dec 23, 2026: the grid covers the drift (r - sigma^2/2) T, and for a local volatility it is widened
-        until the density is negligible at its ends. Before, the density could cross an end of the periodic grid (0.14 instead
+        until the density is negligible at its ends (or the lowest price is far below the strike), with no flow through them. Before, the density could cross an end of the periodic grid (0.14 instead
         of 18.13 for r = 0.1, sigma = 0.02, T = 2)
     a large volatility needs a finer grid of xi, because the payoff amplifies the small errors of the density: `quantum_price`
         halves xi_step (one more qubit) until the price agrees with the discretized equation, and warns when it cannot
-        (added on Wednesday Dec 23, 2026: 58.2 instead of 80.1 for sigma = 1.5, T = 2)
+        (added on Wednesday Dec 23, 2026). The grid itself can be too coarse for a large sigma^2 T: `quantum_price` warns too
     the overlap is small for a density much narrower than the payoff, so the swap test needs many runs
 
 References: N. Guseynov et al., arXiv:2511.04942 (2025) (local volatility, forward equation, swap test);
@@ -73,18 +73,29 @@ class SchrodingerisedOption:
         """(step, log-prices, generator) on N points of [ln S0 - width, ln S0 + width)"""
         dx = 2*width/N
         x = np.log(self.S0) + dx*(np.arange(N) - N//2)                                       # S0 is a grid point
-        vol = np.array([float(self.sigma(s)) for s in np.exp(x)]) if callable(self.sigma) else np.full(N, float(self.sigma))
+        # below 2 % of S0 and K the price no longer matters: the volatility is frozen (it can grow without limit there)
+        floor = 0.02*min(self.S0, self.K)
+        vol = np.array([float(self.sigma(max(s, floor))) for s in np.exp(x)]) if callable(self.sigma) else \
+            np.full(N, float(self.sigma))
         shift = np.roll(np.eye(N), 1, axis=0)                                                 # |j> -> |j + 1>
         first = (shift.T - shift)/(2*dx)
         second = (shift + shift.T - 2*np.eye(N))/dx**2
-        return dx, x, -first*(self.r - vol**2/2) + second*(vol**2/2)                          # acts on p: d/dx (drift p)
+        generator = -first*(self.r - vol**2/2) + second*(vol**2/2)                            # acts on p: d/dx (drift p)
+        if callable(self.sigma):                             # reflecting ends: no jump from the lowest to the highest price
+            generator[0, -1] = generator[-1, 0] = 0.0
+            generator[[0, -1], [0, -1]] -= generator[:, [0, -1]].sum(axis=0)
+        return dx, x, generator
 
     def _local_volatility_width(self, width, N=64, tol=1e-4, growth=1.2):
         """widen the grid until the density on 1/16 of the points at each end is below tol (the volatility can be much larger
-        away from S0 than at S0)"""
+        away from S0 than at S0); the lower end does not matter once its prices are below 2 % of S0 and K"""
         for _ in range(40):
-            p = np.abs(_expm(self._grid(width, N)[2]*self.T)[:, N//2])
-            if p[:N//16].sum() + p[-(N//16):].sum() < tol*p.sum():
+            _, x, generator = self._grid(width, N)
+            if not np.all(np.isfinite(generator)):           # the volatility is not defined so far from S0
+                return width/growth
+            p = np.abs(_expm(generator*self.T)[:, N//2])
+            low = 0.0 if np.exp(x[N//16]) < 0.02*min(self.S0, self.K) else p[:N//16].sum()
+            if low + p[-(N//16):].sum() < tol*p.sum():
                 break
             width *= growth
         return width
@@ -105,6 +116,8 @@ class SchrodingerisedOption:
         # the left-moving part must not come back on the periodic grid, and the window must fit on the right
         length = max(max(-speeds[0], 0.0)*T + start + 24.0, 2*start + 28.0)
         n_xi = int(np.ceil(np.log2(length/step)))
+        if n_xi + self.n_qubits > 23:
+            raise MemoryError(f"the evolution needs {n_xi + self.n_qubits} qubits: use fewer n_qubits, or a smaller volatility or T")
         M = 2**n_xi
         xi = step*(np.arange(M) - M//2)
         psi = _warped_phase(xi)
@@ -135,7 +148,12 @@ class SchrodingerisedOption:
         scale = max(abs(exact), 1e-3*self.S0 if self.kind != 'digital' else 1e-3)
         best, error = None, np.inf
         for k in range(halvings + 1):
-            r = self.evolve(None if k == 0 else self.xi_step/2**k)
+            try:
+                r = self.evolve(None if k == 0 else self.xi_step/2**k)
+            except MemoryError:
+                if best is None:
+                    raise
+                break
             new = abs(float(r['density'] @ self.payoffs) - exact)/scale
             previous = error
             if new < error:
@@ -162,6 +180,11 @@ class SchrodingerisedOption:
         """price from the overlap of the states |p(T)> and |payoff>: exact, or estimated by a swap test with `shots` runs
         (P(0) = (1 + |overlap|^2)/2; the norms of p and of the payoff are known classically here)"""
         r = self._refined()
+        if not callable(self.sigma):
+            reference, grid = self.black_scholes_price(), self.exact_price()
+            if abs(grid - reference) > 0.05*max(abs(reference), 0.01*self.S0 if self.kind != 'digital' else 0.01):
+                warnings.warn(f"the grid of 2^{self.n_qubits} prices is too coarse for this volatility and maturity: {grid:.4g} instead "
+                              f"of {reference:.4g} (Black-Scholes). Use more n_qubits", RuntimeWarning, stacklevel=2)
         p, g = r['density'], self.payoffs
         norm = float(np.linalg.norm(p)*np.linalg.norm(g))
         square = min(float((p @ g)/norm)**2, 1.0) if norm > 0 else 0.0

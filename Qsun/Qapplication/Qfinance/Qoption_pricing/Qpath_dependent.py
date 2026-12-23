@@ -137,6 +137,10 @@ class BermudanOption:
 
     def binomial_price(self, tree_steps=1000):
         """Cox-Ross-Rubinstein tree with exercise at the same dates (continuous prices; reference)"""
+        # Updated on Wednesday Dec 23, 2026: with sigma < r sqrt(dt) the probability q of the tree is above 1
+        tree_steps = max(tree_steps, int(np.ceil(1.1*self.T*(self.r/self.sigma)**2)))
+        if tree_steps > 20000:
+            raise ValueError("the volatility is too small for the tree")
         tree_steps = int(np.ceil(tree_steps/self.n_steps))*self.n_steps
         dt = self.T/tree_steps
         u = np.exp(self.sigma*np.sqrt(dt))

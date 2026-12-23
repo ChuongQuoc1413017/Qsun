@@ -721,7 +721,8 @@ def estimated_logical_error_rate(code, exposed, q, p=0.0, loss=0.0, extraction=N
     extraction : syndromes measured by noisy circuits: dict with fault_rate (Lambda of extraction_plan) and the
               constants A, B, C of calibrate_extraction; adds
                   Lambda (A Lambda + B sum_{v: Q(v) correctable} q_v + C sum_j p_j)
-              (two faults in the circuits; one fault with one node failure; one fault with one Pauli error)
+              (two faults in the circuits; one fault with one node failure; one fault with one Pauli error), and
+              Lambda D when one fault is enough (D of calibrate_extraction: 'bare' circuits, codes of distance 1)
     used as the objective of optimize_placement (a Monte Carlo inside a local search is too slow and noisy)
     Updated on Wednesday Dec 09, 2026: loss; Thursday Dec 10, 2026: extraction"""
     code = get_code(code)
@@ -752,7 +753,7 @@ def estimated_logical_error_rate(code, exposed, q, p=0.0, loss=0.0, extraction=N
     if extraction is not None:
         lam = extraction['fault_rate']
         single = sum(prob(v) for v, lost in exposed.items() if lost and code.erasure_correctable(lost))
-        total += lam*(extraction['A']*lam + extraction['B']*single + extraction['C']*float(p.sum()))
+        total += lam*(extraction.get('D', 0.0) + extraction['A']*lam + extraction['B']*single + extraction['C']*float(p.sum()))
     return float(total)
 
 def _node_erasures(n, exposed, q, n_shots, loss, rng):
@@ -789,21 +790,22 @@ def correlated_logical_error_rate(code, exposed, q, p=0.0, n_shots=100000, loss=
     out['erasure_rate'] = float(erased.any(axis=1).mean())
     return out
 
-def qubit_pauli_noise(network, source, placement, mode='teleport', storage_time=0.0):
+def qubit_pauli_noise(network, source, placement, mode='teleport', storage_time=0.0, routes=None):
     """depolarizing probability of every physical qubit sent from source to its storage node
     mode = 'teleport' : teleported with the end-to-end pair of the best-fidelity route (swaps included):
                         a depolarizing channel with p = 1 - w_pair (Bowen and Bose 2001)
-    mode = 'direct'   : sent along the links of the best-fidelity route (path_pauli_channel)
+    mode = 'direct'   : sent along the links of its route (path_pauli_channel); routes: one per qubit, default the
+                        best-fidelity routes
     then memory decay w -> w exp(-storage_time/T_node) at the storage node"""
     from Qsun.Qnetwork.Qrouting import path_fidelity
     from Qsun.Qnetwork.Qstates import werner_parameter
     if mode not in ('teleport', 'direct'):
         raise ValueError("mode must be 'teleport' or 'direct'")
     p = []
-    for v in placement:
+    for j, v in enumerate(placement):
         w = 1.0
         if v != source:
-            path = network.shortest_path(source, v, 'fidelity')
+            path = network.shortest_path(source, v, 'fidelity') if routes is None or mode == 'teleport' else routes[j]
             if path is None:
                 raise ValueError(f"no path between {source} and {v}")
             w = werner_parameter(path_fidelity(network, path)) if mode == 'teleport' else 1 - 4*path_pauli_channel(network, path)['p_x']
@@ -839,7 +841,7 @@ def _waiting_noise(network, source, placement, T, w, storage_time=0.0):
     return 1 - w*np.exp(-T/T_source)*np.exp(-(end[:, None] - T + storage_time)/T_node[None, :]), end
 
 def delivery_noise(network, source, placement, q=0.0, mode='teleport', n_runs=10000, cutoff=None, storage_time=0.0,
-                   seed=None):
+                   seed=None, routes=None):
     """per-run noise of the physical qubits of one block delivered from source to their storage nodes
     mode = 'teleport' : every qubit has its own pair, built in parallel along the best-fidelity route (RepeaterChain:
                         links retry, early pairs decay in memory, optional cutoff); when a relay fails during a build
@@ -849,15 +851,17 @@ def delivery_noise(network, source, placement, q=0.0, mode='teleport', n_runs=10
                             w_j = w_pair_j exp(-T_j/T_source) exp(-(T_end - T_j + storage_time)/T_node)
     mode = 'direct'   : the qubit travels along the links (path_pauli_channel): no waiting for pairs, but a heralded
                         loss 1 - prod eta and exposure to the relays (see placement_exposure); flight time neglected
+                        routes: one per qubit, default the ones of placement_exposure (Updated on Wednesday Dec 23, 2026:
+                        the losses and the noise were the ones of the best routes, the failures the ones of these routes)
     q  : relay failure probability per build (number or {node: probability}), teleport mode only
     returns dict: p (n_runs, n) depolarizing probabilities 1 - w_j, loss (n,), time (n_runs,) delivery time T_end,
                   mean_time, rebuilds (mean number of builds per qubit)"""
     rng = np.random.default_rng(seed)
     n = len(placement)
     if mode == 'direct':
-        p = qubit_pauli_noise(network, source, placement, 'direct', storage_time)
-        loss = np.array([0.0 if v == source else path_pauli_channel(network, network.shortest_path(source, v, 'fidelity'))['loss']
-                         for v in placement])
+        routes = placement_exposure(network, source, placement, 'direct')[1] if routes is None else routes
+        p = qubit_pauli_noise(network, source, placement, 'direct', storage_time, routes)
+        loss = _route_losses(network, source, placement, routes)
         return {'p': np.tile(p, (n_runs, 1)), 'loss': loss, 'time': np.zeros(n_runs), 'mean_time': 0.0, 'rebuilds': 1.0}
     if mode != 'teleport':
         raise ValueError("mode must be 'teleport' or 'direct'")
@@ -872,6 +876,9 @@ def delivery_noise(network, source, placement, q=0.0, mode='teleport', n_runs=10
     return {'p': p, 'loss': np.zeros(n), 'time': end, 'mean_time': float(end.mean()),
             'rebuilds': float(np.mean(builds)) if builds else 1.0}
 
+def _route_losses(network, source, placement, routes):
+    return np.array([0.0 if v == source else path_pauli_channel(network, r)['loss'] for v, r in zip(placement, routes)])
+
 def block_error_rate(code, network, source, placement, q=0.0, mode='teleport', n_shots=100000, cutoff=None,
                      storage_time=0.0, reliable=None, rounds=0, scheme='ghz', seed=None):
     """logical error rate of one block delivered and stored on the network (Monte Carlo): node failures of the exposed
@@ -884,8 +891,9 @@ def block_error_rate(code, network, source, placement, q=0.0, mode='teleport', n
     Updated on Wednesday Dec 09, 2026: rounds"""
     code = get_code(code)
     rng = np.random.default_rng(seed)
-    exposed, _ = placement_exposure(network, source, placement, mode, reliable)
-    noise = delivery_noise(network, source, placement, q, mode, n_shots, cutoff, storage_time, seed=int(rng.integers(2**32)))
+    exposed, routes = placement_exposure(network, source, placement, mode, reliable)
+    noise = delivery_noise(network, source, placement, q, mode, n_shots, cutoff, storage_time, seed=int(rng.integers(2**32)),
+                           routes=routes)
     if rounds > 0:
         erased = _node_erasures(code.n, exposed, q, n_shots, noise['loss'], rng)
         out = circuit_logical_error_rate(code, network, placement, noise['p'], erased, n_shots, rounds, scheme,
@@ -917,7 +925,8 @@ def nearest_placement(network, code, source, candidates=None, capacity=None):
     code = get_code(code)
     candidates = [v for v in (network.node_list() if candidates is None else candidates) if v != source]
     cap = {v: (network.nodes[v]['n_qubits'] if capacity is None else capacity) for v in candidates}
-    order = sorted(candidates, key=lambda v: -path_fidelity(network, network.shortest_path(source, v, 'fidelity')))
+    paths = {v: network.shortest_path(source, v, 'fidelity') for v in candidates}
+    order = sorted((v for v in candidates if paths[v] is not None), key=lambda v: -path_fidelity(network, paths[v]))
     placement = []
     for v in order:
         placement += [v]*min(cap[v], code.n - len(placement))
@@ -950,22 +959,27 @@ def optimize_placement(network, code, source, q=0.01, candidates=None, capacity=
     rng = np.random.default_rng(seed)
     candidates = [v for v in (network.node_list() if candidates is None else candidates) if v != source]
     cap = {v: (network.nodes[v]['n_qubits'] if capacity is None else capacity) for v in candidates}
+    candidates = [v for v in candidates if cap[v] > 0]       # relays without memory store nothing
+    if initial is not None and (len(initial) != code.n or any(list(initial).count(v) > cap.get(v, 0) for v in initial)):
+        raise ValueError("initial needs one candidate node per physical qubit, within the capacity of the nodes")
     if sum(cap.values()) < code.n:
         raise ValueError("not enough memory on the candidate nodes")
     if objective not in ('estimate', 'nodes'):
         raise ValueError("objective must be 'estimate' or 'nodes'")
     if extraction is True:
         extraction = calibrate_extraction(code)
+    if mode not in ('teleport', 'direct'):
+        raise ValueError("mode must be 'teleport' or 'direct'")
     p_node = dict(zip(candidates, qubit_pauli_noise(network, source, candidates, mode, storage_time)))
-    loss_node = {v: (path_pauli_channel(network, network.shortest_path(source, v, 'fidelity'))['loss']
-                     if mode == 'direct' else 0.0) for v in candidates}
     samples = {}
     if waiting and mode == 'teleport':
         for v in candidates:                                   # one independent pair per qubit stored on v
             draws = [_route_samples(network, source, v, q, n_samples, cutoff, rng) for _ in range(cap[v])]
             samples[v] = (np.stack([d[0] for d in draws]), np.stack([d[1] for d in draws]))
 
-    def noise(placement):
+    def noise(placement, routes):
+        if mode == 'direct':                                   # the routes depend on the whole placement
+            return qubit_pauli_noise(network, source, placement, mode, storage_time, routes)
         if not samples:
             return np.array([p_node[v] for v in placement])
         slot = {}
@@ -983,15 +997,16 @@ def optimize_placement(network, code, source, q=0.01, candidates=None, capacity=
             exposed, routes = placement_exposure(network, source, placement, mode)
             r = node_erasure_distance(code, exposed, count=True)
             leading = leading_failure_rate(r['fatal_sets'], q) if r['fatal_sets'] else 0.0
-            pauli = noise(placement)
+            pauli = noise(placement, routes)
+            loss = _route_losses(network, source, placement, routes) if mode == 'direct' else 0.0
             terms = None
             if extraction is not None:
                 plan = extraction_plan(code, network, placement, scheme=extraction['scheme'])
                 terms = dict(extraction, fault_rate=plan['fault_rate'])
-            estimate = estimated_logical_error_rate(code, exposed, q, pauli, [loss_node[v] for v in placement], terms)
+            estimate = estimated_logical_error_rate(code, exposed, q, pauli, loss, terms)
             first = estimate if objective == 'estimate' else leading
             cache[key] = (first, float(pauli.sum()), exposed, routes, r, leading, estimate,
-                          terms['fault_rate'] if terms else None)
+                          terms['fault_rate'] if terms else None, pauli)
         return cache[key][:2]
 
     def random_placement():
@@ -1021,9 +1036,9 @@ def optimize_placement(network, code, source, q=0.01, candidates=None, capacity=
                 current, current_score = trial, trial_score
         if best is None or current_score < score(best):
             best = current
-    _, _, exposed, routes, r, leading, estimate, fault_rate = cache[tuple(best)]
+    _, _, exposed, routes, r, leading, estimate, fault_rate, pauli = cache[tuple(best)]
     return {'placement': best, 'routes': routes, 'exposed': exposed, 'd_node': r['distance'], 'n_fatal': r.get('n_fatal', 0),
-            'leading': leading, 'estimate': estimate, 'pauli': noise(best), 'fault_rate': fault_rate}
+            'leading': leading, 'estimate': estimate, 'pauli': pauli, 'fault_rate': fault_rate}
 
 
 """
@@ -1077,6 +1092,8 @@ def extraction_plan(code, network, placement, ancilla_nodes=None, scheme='bare')
         for stab in code.stabilizers:
             support = [placement[j] for j, c in enumerate(stab) if c != 'I']
             ancilla_nodes.append(max(dict.fromkeys(support), key=support.count))
+    if len(ancilla_nodes) != len(code.stabilizers):
+        raise ValueError(f"ancilla_nodes needs one node for each of the {len(code.stabilizers)} stabilizers")
     if scheme not in ('bare', 'ghz'):
         raise ValueError("scheme must be 'bare' or 'ghz'")
     gates, n_remote, n_local, pair_error, fault_rate = [], 0, 0, 0.0, 0.0
@@ -1258,13 +1275,16 @@ def circuit_logical_error_rate(code, network, placement, p=0.0, erased=None, n_s
 
 def calibrate_extraction(code, scheme='ghz', rounds=6, n_shots=50000, seed=0):
     """constants A, B, C of the extraction term of estimated_logical_error_rate, fitted to circuit-level Monte Carlo
-        P(circuits) - P(perfect measurement) ~ Lambda (A Lambda + B Q + C sum_j p_j)
+        P(circuits) - P(perfect measurement) ~ Lambda (D + A Lambda + B Q + C sum_j p_j)
+    D = 0 for the fault-tolerant scheme 'ghz' with a code of distance 3 or more. With 'bare', or a repetition code (its other
+    errors are never corrected), one fault can be fatal (added on Wednesday Dec 23, 2026: the estimate was 10 times too low
+    for a fault probability of 1e-4)
     Lambda = fault_rate of extraction_plan, Q = sum of the failure probabilities of the nodes whose own failure is
     correctable. Reference settings: 4x4 grid, source 5, 4 placements (nearest, spread, 2 random), circuit error
     eps in {3e-4, 1e-3} (gates, readout, links), q in {0, 0.03}, p in {0, 0.01}; both runs share their random
     numbers, so their difference has little noise. Weighted least squares (relative errors). The constants depend on
     the code and the scheme, much less on the network (one fault pair is fatal or not whatever the pair quality).
-    returns dict: A, B, C, scheme, rounds, median_error, max_error (relative, on the calibration points), n_points
+    returns dict: A, B, C, D, scheme, rounds, median_error, max_error (relative, on the calibration points), n_points
     (cached on the code)
     Created on Thursday Dec 10, 2026"""
     from Qsun.Qnetwork.Qgraph import grid_network
@@ -1279,6 +1299,7 @@ def calibrate_extraction(code, scheme='ghz', rounds=6, n_shots=50000, seed=0):
     others = [v for v in range(16) if v != 5]
     placements = [[[1, 4, 6, 9][j % 4] for j in range(code.n)], others[::max(1, 15//code.n)][:code.n]]
     placements += [list(rng.choice(others, code.n, replace=False)) for _ in range(2)]
+    linear = scheme == 'bare' or code.distance is None or code.distance < 3
     X, y = [], []
     for eps in (3e-4, 1e-3):
         net = grid_network(4, 4, length=2, fidelity=1 - 0.75*eps, gate_fidelity=1 - eps, measurement_fidelity=1 - eps)
@@ -1293,14 +1314,14 @@ def calibrate_extraction(code, scheme='ghz', rounds=6, n_shots=50000, seed=0):
                                                        gate_noise=noisy, pair_noise=noisy, measurement_noise=noisy,
                                                        seed=seed + 2)['logical_error_rate'] for noisy in (True, False)]
                     lam = plan['fault_rate']
-                    X.append([lam**2, lam*single, lam*code.n*p])
+                    X.append([lam**2, lam*single, lam*code.n*p] + [lam]*linear)
                     y.append(runs[0] - runs[1])
     X, y = np.array(X), np.array(y)
     weight = 1/np.maximum(y, 10/n_shots)
     coef = np.maximum(np.linalg.lstsq(X*weight[:, None], y*weight, rcond=None)[0], 0.0)
     big = y > 20/n_shots
     rel = np.abs(X @ coef - y)[big]/y[big]
-    out = {'A': float(coef[0]), 'B': float(coef[1]), 'C': float(coef[2]), 'scheme': scheme, 'rounds': rounds,
+    out = {'A': float(coef[0]), 'B': float(coef[1]), 'C': float(coef[2]), 'D': float(coef[3]) if linear else 0.0, 'scheme': scheme, 'rounds': rounds,
            'median_error': float(np.median(rel)) if big.any() else np.nan,
            'max_error': float(rel.max()) if big.any() else np.nan, 'n_points': int(len(y))}
     cache[key] = out

@@ -140,8 +140,8 @@ class MPSLoader:
             if any(s[1] != 2 for s in shapes) or shapes[0][0] != 1 or shapes[-1][2] != 1 or \
                     any(a[2] != b[0] for a, b in zip(shapes, shapes[1:])):
                 raise ValueError("the tensors must have the shapes (left bond, 2, right bond), with matching bonds")
-            self._data = [np.asarray(t) for t in data]
-            self.tensors = compress_tensors(self._data, max_bond, cutoff)
+            self._data = [np.asarray(t)/(np.max(np.abs(t)) or 1.0) for t in data]
+            self.tensors = compress_tensors([np.asarray(t) for t in data], max_bond, cutoff)
         else:
             self._data = np.asarray(data)
             self.tensors = vector_tensors(data, max_bond, cutoff)
@@ -194,7 +194,7 @@ class MPSLoader:
         if isinstance(self._data, list):
             norm = abs(mps_overlap(self._data, self._data))
             return float(abs(mps_overlap(self._data, out))**2/norm)
-        x = self._data.reshape(-1)
+        x = self._data.reshape(-1)/np.max(np.abs(self._data))                    # the squares could overflow or vanish
         x = np.concatenate([x, np.zeros(2**self.qubit_num - len(x))])
         rest = x.conj().reshape(1, -1)/np.linalg.norm(x)     # contraction from the first qubit
         for t in out:

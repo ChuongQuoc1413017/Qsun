@@ -17,6 +17,7 @@ References: K. Fujii and K. Nakajima, Phys. Rev. Applied 8, 024030 (2017);
             L. Innocenti et al., Commun. Phys. 6, 118 (2023) (quantum extreme learning machines)
 """
 import numpy as np
+from Qsun.Qapplication.Qml.Qkernel_methods import flat_targets
 from Qsun.Qwave import basis_bits
 from Qsun.Qcircuit import Qubit
 from Qsun.Qgates import RY, Unitary
@@ -92,7 +93,7 @@ class QuantumReservoir:
     def fit(self, X, y, sequence=False, washout=0):
         """train the linear readout; sequence=True: X is a 1D input sequence, y the target sequence"""
         F = self.transform_sequence(X) if sequence else self.transform(X)
-        self.weights_ = self._ridge(F[washout:], np.asarray(y)[washout:])
+        self.weights_ = self._ridge(F[washout:], flat_targets(y, len(F))[washout:])
         return self
 
     def predict(self, X, sequence=False):
@@ -101,6 +102,6 @@ class QuantumReservoir:
 
     def score(self, X, y, sequence=False, washout=0):
         """R^2"""
-        y = np.asarray(y, dtype=float)[washout:]
-        p = self.predict(X, sequence)[washout:]
+        p = self.predict(X, sequence)
+        y, p = np.asarray(flat_targets(y, len(p)), dtype=float)[washout:], p[washout:]
         return float(1 - np.sum((y - p)**2)/np.sum((y - y.mean())**2))

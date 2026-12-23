@@ -131,4 +131,4 @@ Next steps
       :link: examples
       :link-type: doc
 
-      Fifteen notebooks, from VQE to quantum networks.
+      Sixteen notebooks, from VQE to quantum networks.

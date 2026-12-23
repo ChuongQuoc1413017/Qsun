@@ -64,12 +64,14 @@ def quantum_greeks(S0, K, r, sigma, T, kind='call', n_qubits=6, edge=0.1, order=
     """delta, vega and rho of a European option from one quantum gradient (3 n_qubits qubits)
     parameters: ln S0, sigma, r;  the price is the expectation over a normal variable on 2^price_qubits points, smoothed
     over its cells, and it is divided by a bound of the derivatives so that they fit in (-1/2, 1/2)
+    edge: at most sigma/order is used, so that the difference formula stays at positive volatilities (Updated on Wednesday
+    Dec 23, 2026: vega was wrong for sigma below 0.05: 13.8 instead of 39.9 for 0.02); a smaller edge needs more queries
     Updated on Wednesday Dec 23, 2026: |rho| <= K T exp(-rT), which is larger than K T for a negative rate (wrong sign before)"""
     if kind not in ('call', 'put'):
         raise ValueError("kind must be 'call' or 'put'")
     z = np.linspace(-5, 5, 2**price_qubits)
     p = _interval_masses(z, NormalDist().cdf)
-    sign = 1 if kind == 'call' else -1
+    sign, edge = 1 if kind == 'call' else -1, min(edge, sigma/order)
     # Updated on Wednesday Dec 23, 2026: with 2 or 3 qubits the largest derivative was rounded to N/2, which is read as -N/2
     bound = max(2.2, 2/(1 - 1.5/2**n_qubits))*max(S0, 0.4*S0*np.sqrt(T), K*T*max(1.0, np.exp(-r*T)))
     def price(x):

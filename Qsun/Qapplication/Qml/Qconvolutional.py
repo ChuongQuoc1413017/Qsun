@@ -16,6 +16,7 @@ References: I. Cong, S. Choi, M. D. Lukin, Nat. Phys. 15, 1273 (2019); A. Pesah 
             barren plateau); P. Bermejo et al., PRX Quantum 7, 020304 (2026) (classical simulation)
 """
 import numpy as np
+from Qsun.Qapplication.Qml.Qkernel_methods import flat_targets
 from Qsun.Qapplication.Qoptimization.Qansatz import PauliCircuit, PauliOperator
 from Qsun.Qapplication.Qoptimization.Qoptimizers import bfgs
 
@@ -78,7 +79,7 @@ class QCNN:
 
     def fit(self, states, labels):
         """states: rows of 2^n amplitudes; labels: two classes"""
-        states, labels = np.asarray(states, dtype=complex), np.asarray(labels)
+        states, labels = np.asarray(states, dtype=complex), flat_targets(labels, len(states))
         self.classes_ = np.unique(labels)
         if len(self.classes_) != 2:
             raise ValueError("classification is binary")
@@ -91,4 +92,4 @@ class QCNN:
         return np.where(self.decision_function(states) >= 0, self.classes_[1], self.classes_[0])
 
     def score(self, states, labels):
-        return float(np.mean(self.predict(states) == np.asarray(labels)))
+        return float(np.mean(self.predict(states) == flat_targets(labels, len(states))))

@@ -16,7 +16,7 @@ References: P. Rebentrost, M. Mohseni, S. Lloyd, Phys. Rev. Lett. 113, 130503 (2
 import warnings
 import numpy as np
 from Qsun.Qencodes import ZZFeatureMap_encode
-from Qsun.Qapplication.Qml.Qkernel_methods import feature_states
+from Qsun.Qapplication.Qml.Qkernel_methods import feature_states, flat_targets
 
 def smo(K, y, C=1.0, tol=1e-6, max_iterations=100000):
     """solve the C-SVM dual, return (alpha, b)"""
@@ -105,7 +105,7 @@ class QSVC:
         self.gamma = gamma
 
     def fit(self, X, y):
-        y = np.asarray(y)
+        y = flat_targets(y, len(X))
         self.classes_ = np.unique(y)
         if len(self.classes_) != 2:
             raise ValueError("QSVC is a binary classifier")
@@ -135,4 +135,4 @@ class QSVC:
 
     def score(self, X, y):
         """accuracy"""
-        return float(np.mean(self.predict(X) == np.asarray(y)))
+        return float(np.mean(self.predict(X) == flat_targets(y, len(X))))

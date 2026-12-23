@@ -135,4 +135,4 @@ Analysis and verification
 
 .. note::
 
-   The comparison notebook needs more packages: ``pip install qiskit qiskit-aer pennylane cirq qulacs``. The others need ``matplotlib``.
+   The comparison notebook needs more packages: ``pip install qiskit qiskit-aer pennylane cirq qulacs``. The others need ``matplotlib``, ``Quantum_Network_Qsun`` also ``networkx``, and ``Quantum_Finance_Advanced_Qsun`` also ``scikit-learn``.

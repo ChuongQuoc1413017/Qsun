@@ -82,7 +82,7 @@ Example
    T(c, 0)
 
    result = simulate(c)                 # method='auto': cheapest exact simulator from Qanalysis.simulation_cost
-   print(result.chosen_method)          # 'mps': bond dimension 2 (clifford_t, with 2 stabilizer terms, is close)
+   print(result.chosen_method)          # 'mps': bond dimension 2 (clifford_t, with 2 stabilizer terms, also works)
    print(result.expectation('X'*300))   # 0.7071... = cos(pi/4)
    print(result.sample(5, seed=0))      # (['000...0', '111...1'], counts)
    print({m: v['operations'] for m, v in result.cost['methods'].items() if v.get('applicable')})
@@ -139,6 +139,6 @@ Notes
 
 - **Global phase.** The stabilizer and Clifford+T simulators are exact up to a global phase. Clifford+T sampling enumerates the support of the state, so it is limited when the support is huge; amplitudes and Pauli expectations work for any n.
 
-- **Reviews of these methods.** Xu et al., Sci. Bull. 70, 4104 (2025) and Young, Scese, Ebnenasir, arXiv:2311.16505 (2023). Neural-network states and quasi-probability methods are not implemented.
+- **Reviews of these methods.** Xu et al., Sci. Bull. 70, 4104 (2025) and Young, Scese, Ebnenasir, arXiv:2311.16505 (2023).
 
 - **Cost of the recording hook.** Gates on ordinary circuits are about 0.25 µs slower per call (about 6% on 4 qubits), because each one checks whether its circuit is lazy.

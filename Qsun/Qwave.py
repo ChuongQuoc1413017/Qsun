@@ -34,6 +34,7 @@ class Wavefunction(object):
         self._pending = {}             # fused single-qubit gates not applied yet {qubit: 2x2 matrix}
         self._amp = amplitude_vector
         self.visual = []
+        self.collapses = 0             # measurements and resets that changed the state: they are not in the gate log
         self.noise = None              # a Qsun.Qnoise.NoiseModel: errors after every gate (trajectories)
 
     @property
@@ -75,7 +76,7 @@ class Wavefunction(object):
         amplitude = self.amplitude                     # applies the pending fused gates first
         new = Wavefunction(None if self._state is None else self._state.copy(), array_module(amplitude).array(amplitude))
         new.visual = [list(entry) for entry in self.visual]
-        new.noise = self.noise
+        new.noise, new.collapses = self.noise, self.collapses
         return new
 
     def probabilities(self):

@@ -15,6 +15,7 @@ References: L. Schatzki et al., npj Quantum Inf. 10, 12 (2024) (permutation-equi
 """
 from itertools import combinations
 import numpy as np
+from Qsun.Qapplication.Qml.Qkernel_methods import flat_targets
 from Qsun.Qapplication.Qoptimization.Qansatz import PauliCircuit, PauliOperator
 from Qsun.Qapplication.Qoptimization.Qoptimizers import bfgs
 
@@ -89,7 +90,7 @@ class QuantumGraphClassifier:
 
     def fit(self, graphs, labels):
         """graphs: list of adjacency matrices (sizes may differ, n >= 2), labels: two classes"""
-        labels = np.asarray(labels)
+        labels = flat_targets(labels, len(graphs))
         self.classes_ = np.unique(labels)
         if len(self.classes_) != 2:
             raise ValueError("classification is binary")
@@ -112,4 +113,4 @@ class QuantumGraphClassifier:
         return np.where(self.decision_function(graphs) >= 0, self.classes_[1], self.classes_[0])
 
     def score(self, graphs, labels):
-        return float(np.mean(self.predict(graphs) == np.asarray(labels)))
+        return float(np.mean(self.predict(graphs) == flat_targets(labels, len(graphs))))

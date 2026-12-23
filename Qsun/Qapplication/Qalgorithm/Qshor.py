@@ -59,6 +59,10 @@ def order_finding(a, N, n_count=None, n_samples=10):
     candidates.add(math.lcm(*denominators))
     for r in sorted(candidates):
         if pow(a, r, N) == 1:
+            # Updated on Wednesday Dec 23, 2026: with few counting qubits r can be a multiple of the order
+            for p in range(2, r + 1):
+                while r % p == 0 and pow(a, r//p, N) == 1:
+                    r //= p
             return r
     return None
 

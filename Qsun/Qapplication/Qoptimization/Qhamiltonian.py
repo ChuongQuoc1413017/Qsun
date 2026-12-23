@@ -46,11 +46,11 @@ def is_diagonal(hamiltonian):
 
 def optimal_mask(cost):
     """True for the bitstrings with the lowest cost, up to rounding errors (infinite costs are never optimal)
-    Created on Wednesday Dec 23, 2026: np.isclose accepted other bitstrings when the costs have a large offset or are small"""
+    Created on Wednesday Dec 23, 2026: np.isclose accepted other bitstrings when the costs have a large offset or are small.
+    The tolerance is only the rounding error of the largest cost, so a large penalty does not hide small differences"""
     cost = np.asarray(cost, dtype=float)
     finite = cost[np.isfinite(cost)]
-    low = finite.min()
-    return cost <= low + 1e-9*np.ptp(finite) + 1e-14*np.abs(finite).max()
+    return cost <= finite.min() + 1e-14*np.abs(finite).max()
 
 def diagonal(hamiltonian):
     """energies of all basis states for a Hamiltonian made of I and Z only (vectorized)"""

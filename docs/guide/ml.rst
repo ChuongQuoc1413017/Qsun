@@ -78,7 +78,7 @@ Recent models
    X = rng.uniform(-1, 1, (60, 2)); y = (X[:, 0]*X[:, 1] > 0).astype(int)
    K = projected_quantum_kernel(X)                                    # from the one-qubit reduced states
    rbf = np.exp(-((X[:, None] - X[None])**2).sum(axis=-1))
-   print(geometric_difference(rbf, K))                                # near 1: the classical kernel is enough
+   print(geometric_difference(rbf, K))                                # near 1 would mean: the classical kernel is enough
    kernel = TrainableKernel(n_features=2, n_layers=3).fit(X, y)
    print(kernel.history_[0], kernel.alignment(X, y))
 

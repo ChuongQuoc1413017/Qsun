@@ -24,6 +24,15 @@ def quantum_kernel_matrix(X1, X2=None, feature_map=ZZFeatureMap_encode):
     S2 = S1 if X2 is None else feature_states(X2, feature_map)
     return np.abs(S1.conj() @ S2.T)**2
 
+def flat_targets(y, n=None):
+    """targets as an array of shape (n,); a column (n, 1), as in a data frame, is flattened; several columns are kept
+    Created on Wednesday Dec 23, 2026: a column was broadcast against the outputs, so the training and the scores were wrong"""
+    y = np.asarray(y)
+    y = y[:, 0] if y.ndim == 2 and y.shape[1] == 1 else y
+    if n is not None and len(y) != n:
+        raise ValueError(f"{len(y)} targets for {n} samples")
+    return y
+
 def center_kernel(K):
     """K_c = (I - 1/n) K (I - 1/n)"""
     n = len(K)
@@ -32,7 +41,7 @@ def center_kernel(K):
 
 def kernel_target_alignment(K, y):
     """A(K, yy^T) = <K, yy^T>_F / (||K||_F ||yy^T||_F) in [-1, 1], labels y in {-1, +1}"""
-    y = np.asarray(y, dtype=float)
+    y = np.asarray(flat_targets(y), dtype=float)
     Y = np.outer(y, y)
     return float(np.sum(K*Y)/(np.linalg.norm(K)*np.linalg.norm(Y)))
 
@@ -46,7 +55,7 @@ class QuantumKernelRidge:
         self.X_ = np.asarray(X)
         self.states_ = feature_states(self.X_, self.feature_map)
         K = np.abs(self.states_.conj() @ self.states_.T)**2
-        self.weights_ = np.linalg.solve(K + self.alpha*np.eye(len(K)), np.asarray(y, dtype=float))
+        self.weights_ = np.linalg.solve(K + self.alpha*np.eye(len(K)), np.asarray(flat_targets(y, len(K)), dtype=float))
         return self
 
     def predict(self, X):
@@ -55,6 +64,6 @@ class QuantumKernelRidge:
 
     def score(self, X, y):
         """coefficient of determination R^2"""
-        y = np.asarray(y, dtype=float)
+        y = np.asarray(flat_targets(y, len(X)), dtype=float)
         residual = np.sum((y - self.predict(X))**2)
         return float(1 - residual/np.sum((y - y.mean())**2))

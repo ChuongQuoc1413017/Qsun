@@ -44,6 +44,8 @@ class Circuit:
     @classmethod
     def from_wavefunction(cls, wavefunction):
         """a lazy copy of the gate log of a Qsun circuit (assumed to start from |0...0>), without its noise model"""
+        from Qsun.Qmeas import warn_collapsed
+        warn_collapsed(wavefunction, 'Circuit.from_wavefunction')
         circuit = cls(wavefunction.qubit_num)
         circuit.visual = _copy_log(wavefunction.visual)
         return circuit

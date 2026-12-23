@@ -6,6 +6,7 @@ Created on Thu Jun 17 17:08:42 2021
 """
 import numpy as np
 import math
+import warnings
 from Qsun.Qwave import basis_states
 from Qsun.Qgates import _amplitude, _check, _split, _slice
 from Qsun.Qbackend import to_numpy, array_module, is_jax, is_tracer
@@ -50,6 +51,13 @@ def measure_one(wavefunction, n):
     prob_0 = round(_prob_0(wavefunction, n)[0], 10)
     return np.array([prob_0, 1 - prob_0])
 
+def warn_collapsed(circuit, action):
+    """warning of the functions that replay the gate log: the log has no measurement and no reset
+    Created on Wednesday Dec 23, 2026"""
+    if getattr(circuit, 'collapses', 0):
+        warnings.warn(f"{action} uses the gate log, without the {circuit.collapses} measurement(s) or reset(s) that collapsed this "
+                      "circuit: the result is the one of the gates alone", RuntimeWarning, stacklevel=3)
+
 def collapse_one(wavefunction, n):
     """Measurement operator which make the Nth qubit collapse into |0> or |1>
     Updated on Friday Dec 04, 2026: return the measured value (0 or 1)
@@ -61,6 +69,7 @@ def collapse_one(wavefunction, n):
     weight_1 = float(array_module(a_1).vdot(a_1, a_1).real)
     prob_0 = weight_0/(weight_0 + weight_1)
     result_measure = np.random.choice(['0', '1'], 1, p = [prob_0, 1 - prob_0])[0]
+    wavefunction.collapses = getattr(wavefunction, 'collapses', 0) + 1
     if is_jax(view):
         from Qsun import Qjax
         value = int(result_measure)

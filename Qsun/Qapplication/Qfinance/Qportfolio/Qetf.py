@@ -39,12 +39,16 @@ class ETFOptimizer:
         self.b = np.zeros(0) if b is None else np.atleast_1d(np.asarray(b, dtype=float))
         if len(self.targets) != len(self.W) or self.A.shape != (len(self.b), self.n):
             raise ValueError("the shapes of W, targets, A and b do not match")
+        self._hard = penalty is None                         # default penalty: a feasible selection is wanted
         if penalty is None:
-            # Updated on Wednesday Dec 23, 2026: larger for constraints with small coefficients, and never 0
-            error = float(self.targets @ self.targets)
-            error = error if error > 0 else float(np.sum(np.abs(self.W).sum(axis=1)**2))
+            # Updated on Wednesday Dec 23, 2026: larger for constraints with small coefficients, and at least the largest
+            # possible tracking error (with small targets, breaking the constraint was cheaper)
+            low, high = np.minimum(self.W, 0).sum(axis=1), np.maximum(self.W, 0).sum(axis=1)
+            largest = float(np.sum(np.maximum(np.abs(self.targets - low), np.abs(self.targets - high))**2))
+            error = max(float(self.targets @ self.targets), largest/10)
             size = np.abs(self.A).max(axis=1) if self.A.size else np.ones(len(self.b))
             penalty = 10*error/np.where(size > 0, np.minimum(size, 1.0), 1.0)
+        self._step = 0.0                                     # cost of an infeasible selection, whatever the violation
         self.penalty = np.broadcast_to(np.asarray(penalty, dtype=float), self.b.shape)
 
     def tracking_error(self, x):
@@ -57,7 +61,8 @@ class ETFOptimizer:
     def cost(self, x):
         """f(x) of one bitstring or of the rows of an array"""
         x = np.atleast_2d(np.asarray(x, dtype=float))
-        return self.tracking_error(x) + np.maximum(0.0, (x @ self.A.T - self.b)*self.penalty).sum(axis=1)
+        return self.tracking_error(x) + np.maximum(0.0, (x @ self.A.T - self.b)*self.penalty).sum(axis=1) + \
+            (self._step*~self.feasible(x) if self._step else 0.0)
 
     def _report(self, x, extra):
         x = np.asarray(x, dtype=int)
@@ -67,12 +72,16 @@ class ETFOptimizer:
         return out
 
     def solve_exact(self):
-        """enumeration of the 2^n selections (n <= 20)"""
+        """enumeration of the 2^n selections (n <= 20); with the default penalty, the best feasible one if there is any"""
         if self.n > 20:
             raise ValueError("enumeration is limited to 20 bonds")
         bits = basis_bits(self.n)
-        return self._report(bits[np.argmin(np.concatenate([self.cost(bits[i:i + 2**16]) for i in range(0, len(bits), 2**16)]))],
-                            {'method': 'exact'})
+        blocks = [bits[i:i + 2**16] for i in range(0, len(bits), 2**16)]
+        cost = np.concatenate([self.cost(b) for b in blocks])
+        if self._hard:                                       # a tiny violation can cost less than any fixed penalty
+            allowed = np.concatenate([self.feasible(b) for b in blocks])
+            cost = np.where(allowed, cost, np.inf) if allowed.any() else cost
+        return self._report(bits[np.argmin(cost)], {'method': 'exact'})
 
     def local_search(self, x):
         """best single flip or exchange of two bonds until nothing improves; return (x, cost, evaluations)"""
@@ -95,6 +104,13 @@ class ETFOptimizer:
     def _polish(self, starts):
         results = [self.local_search(x) for x in starts]
         best = min(results, key=lambda r: r[1])
+        if self._hard and not self.feasible(best[0])[0]:     # a tiny violation was cheaper: search again without it
+            self._step = 1.0 + float(np.max(self.penalty)) + abs(best[1])
+            again = [self.local_search(x) for x in starts]
+            self._step = 0.0
+            better = min(again, key=lambda r: r[1])
+            if self.feasible(better[0])[0]:
+                results, best = again, better
         return best[0], {'starts': len(starts), 'evaluations': int(sum(r[2] for r in results)),
                          'mean_cost': float(np.mean([r[1] for r in results]))}
 

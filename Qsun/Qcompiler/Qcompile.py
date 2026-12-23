@@ -153,6 +153,8 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
         raise ValueError("epsilon must be positive for the basis 'clifford+t', and not negative otherwise")
     if getattr(circuit, 'noise', None) is not None:
         raise ValueError("compile the ideal circuit: a noise model depends on the gates")
+    from Qsun.Qmeas import warn_collapsed
+    warn_collapsed(circuit, 'compile_circuit')
     n, original = as_log(circuit)
     if basis == 'clifford+t':
         objective = 't_count'

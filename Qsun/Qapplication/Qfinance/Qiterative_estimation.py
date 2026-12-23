@@ -115,7 +115,9 @@ def iterative_amplitude_estimation(state, good, epsilon=0.01, alpha=0.05, shots=
                                    seed=None, max_rounds=100):
     """estimate a = sum_{x in good} |state[x]|^2 to +-epsilon with confidence 1 - alpha (IQAE)
     state: amplitudes of A|0>, good: indices of the good basis states, shots: measurements per round
-    confidence: 'beta' (Clopper-Pearson, fewer queries) or 'chernoff' (Chernoff-Hoeffding, as in the paper's proof)
+    confidence: 'beta' (Clopper-Pearson, fewer queries) or 'chernoff' (Chernoff-Hoeffding, as in the paper's proof). The rounds
+                reuse their shots, so 'beta' is a heuristic: with 10 shots per round it missed the value in 9 % of the runs
+                instead of 5 % (2 % with 100 shots); 'chernoff' keeps the promise
     return dict: estimate, confidence_interval, oracle_calls (applications of Q, summed over all shots),
                  shots (all circuit runs), rounds (list of (k, shots, good counts)), max_depth (largest k), exact"""
     rng = np.random.default_rng(seed)

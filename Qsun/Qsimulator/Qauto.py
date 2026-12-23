@@ -121,6 +121,8 @@ def simulate(circuit, method='auto', max_memory=8*2**30, max_bond=256, cutoff=1e
     options : arguments of the simulator class, e.g. threshold=1e-6 for 'pauli_propagation'"""
     if task is not None and task not in ('amplitude', 'probability', 'sample', 'expectation'):
         raise ValueError("task must be None, 'amplitude', 'probability', 'sample' or 'expectation'")
+    from Qsun.Qmeas import warn_collapsed
+    warn_collapsed(circuit, 'simulate')
     n = circuit.qubit_num
     # Updated on Tuesday Dec 22, 2026: the noise model of the circuit was ignored
     noise = getattr(circuit, 'noise', None) if noise is None else noise

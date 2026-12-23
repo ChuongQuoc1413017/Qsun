@@ -38,23 +38,41 @@ class QuantumNetwork:
     """
     construction
     """
-    def add_node(self, node, n_qubits=2, coherence_time=np.inf, gate_fidelity=1.0, measurement_fidelity=1.0,
+    def add_node(self, node, n_qubits=None, coherence_time=None, gate_fidelity=None, measurement_fidelity=None,
                  pos=None, **attributes):
-        """add (or update) a node; returns the network so that calls can be chained"""
-        data = self.nodes.setdefault(node, {})
-        data.update({'n_qubits': int(n_qubits), 'coherence_time': float(coherence_time),
-                     'gate_fidelity': float(gate_fidelity), 'measurement_fidelity': float(measurement_fidelity)})
+        """add (or update) a node; returns the network so that calls can be chained
+        defaults of a new node: 2 qubits, infinite coherence time, fidelities 1
+        Updated on Wednesday Dec 23, 2026: an update keeps the attributes that are not given (they were reset)"""
+        data = self.nodes.setdefault(node, {'n_qubits': 2, 'coherence_time': np.inf, 'gate_fidelity': 1.0,
+                                            'measurement_fidelity': 1.0})
+        if n_qubits is not None:
+            data['n_qubits'] = int(n_qubits)
+        for key, value in (('coherence_time', coherence_time), ('gate_fidelity', gate_fidelity),
+                           ('measurement_fidelity', measurement_fidelity)):
+            if value is not None:
+                data[key] = float(value)
         if pos is not None:
             data['pos'] = tuple(pos)
         data.update(attributes)
         self._adj.setdefault(node, set())
         return self
 
-    def add_edge(self, u, v, fidelity=1.0, length=0.0, attenuation=0.2, p_detect=1.0, attempt_time=None,
-                 capacity=1, **attributes):
-        """add (or update) the quantum link u - v (missing nodes are created with default attributes)"""
+    def add_edge(self, u, v, fidelity=None, length=None, attenuation=None, p_detect=None, attempt_time=None,
+                 capacity=None, **attributes):
+        """add (or update) the quantum link u - v (missing nodes are created with default attributes)
+        defaults of a new link: fidelity 1, length 0 km, attenuation 0.2 dB/km, p_detect 1, capacity 1; attempt_time: round
+        trip of the light (at least 1 us)
+        Updated on Wednesday Dec 23, 2026: an update keeps the attributes that are not given (they were reset)"""
         if u == v:
             raise ValueError("a quantum link needs two different nodes")
+        old = self.edges.get(self._key(u, v), {})
+        value = lambda given, key, default: old.get(key, default) if given is None else given
+        round_trip = lambda km: max(2*float(km)/SPEED_OF_LIGHT_FIBRE, 1e-6)
+        if attempt_time is None and old and old['attempt_time'] != round_trip(old['length']):
+            attempt_time = old['attempt_time']               # chosen by the user before
+        fidelity, length = value(fidelity, 'fidelity', 1.0), value(length, 'length', 0.0)
+        attenuation, p_detect = value(attenuation, 'attenuation', 0.2), value(p_detect, 'p_detect', 1.0)
+        capacity = value(capacity, 'capacity', 1)
         if not 0 <= fidelity <= 1:
             raise ValueError("the link fidelity must be in [0, 1]")
         # Updated on Tuesday Dec 22, 2026: a negative length gave a success probability larger than 1
@@ -66,7 +84,7 @@ class QuantumNetwork:
             if node not in self.nodes:
                 self.add_node(node)
         if attempt_time is None:
-            attempt_time = max(2*float(length)/SPEED_OF_LIGHT_FIBRE, 1e-6)
+            attempt_time = round_trip(length)
         data = self.edges.setdefault(self._key(u, v), {})
         data.update({'fidelity': float(fidelity), 'length': float(length), 'attenuation': float(attenuation),
                      'p_detect': float(p_detect), 'attempt_time': float(attempt_time), 'capacity': int(capacity)})

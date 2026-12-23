@@ -228,7 +228,11 @@ def _flush(wavefunction):
     pending, wavefunction._pending = wavefunction._pending, {}
     amplitude = _amplitude(wavefunction)
     for target, m in pending.items():
-        if not np.array_equal(m, np.eye(2)):
+        if Qbackend.is_jax(amplitude):                       # made with the JAX backend, fused after set_backend
+            from Qsun import Qjax
+            amplitude = Qjax.apply_matrix(amplitude, _matrix(m), wavefunction.qubit_num, (target,), ())
+            wavefunction._amp = amplitude
+        elif not np.array_equal(m, np.eye(2)):
             _apply_raw(amplitude, wavefunction.qubit_num, target, m, {})
 
 def _apply_raw(amplitude, qubit_num, target, matrix, controls):
@@ -617,6 +621,7 @@ a real gate, without touching any amplitudes: circuits with too many qubits for 
 with the usual gate functions and run later by a simulator chosen for them (MPS, stabilizer, ...).
 """
 import functools as _functools
+import inspect as _inspect
 
 _LAZY_ENTRIES = {
     'H': lambda n: [n, 'H'], 'X': lambda n: [n, 'X'], 'Y': lambda n: [n, 'Y'], 'Z': lambda n: [n, 'Z'],
@@ -653,10 +658,12 @@ def _lazy_checked(entry, qubit_num):
     return entry
 
 def _lazy(gate):
-    make = _LAZY_ENTRIES[gate.__name__]
+    make, signature = _LAZY_ENTRIES[gate.__name__], _inspect.signature(gate)
     @_functools.wraps(gate)
     def wrapper(wavefunction, *args, **kwargs):
         if getattr(wavefunction, '_lazy', False):
+            if kwargs:                                       # the names of the gate: CNOT(c, control=0, target=1)
+                args, kwargs = tuple(signature.bind(wavefunction, *args, **kwargs).arguments.values())[1:], {}
             entry = _lazy_checked(make(*args, **kwargs), wavefunction.qubit_num)
             wavefunction.visual.append([x if isinstance(x, (int, float, str, dict)) else _plain(x) for x in entry])
             return

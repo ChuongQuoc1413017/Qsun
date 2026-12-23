@@ -222,7 +222,8 @@ def functional_sampling(network, n_nodes, objective, start=None, mode=None, cand
         if not pool:
             pool = [v for v in nodes if v not in chosen]
         scores = [objective(network, network.subnetwork(chosen + [v], mode)) for v in pool]
-        best = np.flatnonzero(np.asarray(scores) >= np.max(scores) - 1e-12*max(1.0, abs(np.max(scores))))      # equal scores
+        top = np.max(scores)                                 # equal scores up to rounding (an objective can be infinite)
+        best = np.flatnonzero(np.asarray(scores) >= (top - 1e-12*max(1.0, abs(top)) if np.isfinite(top) else top))
         chosen.append(pool[best[rng.integers(len(best))]])
     return chosen[:n_nodes]
 

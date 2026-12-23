@@ -89,11 +89,13 @@ def _root(squares, xp):
 
 def load_vector(circuit, qubits, sample, threshold=0.0):
     """prepare the normalized sample on `qubits` (all in |0>), up to a global phase
-    Updated on Wednesday Dec 23, 2026: finite derivatives with jax.grad when the sample has zeros or is padded"""
+    Updated on Wednesday Dec 23, 2026: right derivatives with jax.grad when the sample has zeros or is padded: the angles are
+    not differentiable there, so with JAX (threshold = 0) the derivative is the one of the exact state x"""
     x, n = _normalized(sample)
     if len(qubits) != n:
         raise ValueError(f"the sample needs {n} qubits")
     real, qubits, xp = not np.iscomplexobj(x), list(qubits), _xp(x) if is_jax(x) else np
+    exact = _loaded_state(circuit, qubits, x) if is_jax(sample) and threshold == 0 and circuit.noise is None else None
     levels = [_root(xp.real(x)**2 + xp.imag(x)**2, xp) if not real else x]
     for _ in range(n - 1):                                   # norms of the halves, quarters, ...
         levels.append(_root(xp.sum(levels[-1].reshape(-1, 2)**2, axis=1), xp))
@@ -108,6 +110,20 @@ def load_vector(circuit, qubits, sample, threshold=0.0):
             v = phase.reshape(-1, 2)
             uniformly_controlled_rotation(circuit, 'Z', qubits[:q], qubits[q], v[:, 1] - v[:, 0], threshold)
             phase = v.mean(axis=1)
+    if exact is not None:                                    # value of the gates, derivative of the exact state
+        import jax
+        value = jax.lax.stop_gradient(circuit.amplitude)
+        overlap = jax.lax.stop_gradient(xp.vdot(exact, value))
+        exact = exact*overlap/xp.abs(overlap)                # the gates give the state up to a global phase
+        circuit.amplitude = value + exact - jax.lax.stop_gradient(exact)
+
+def _loaded_state(circuit, qubits, x):
+    """state of the circuit after x is loaded on `qubits` (they are in |0...0> before)
+    Created on Wednesday Dec 23, 2026"""
+    xp, n = _xp(x), circuit.qubit_num
+    order = list(qubits) + [q for q in range(n) if q not in qubits]
+    rest = xp.transpose(circuit.amplitude.reshape((2,)*n), order).reshape(len(x), -1)[0]
+    return xp.transpose(xp.outer(x, rest).reshape((2,)*n), np.argsort(order)).reshape(-1)
 
 def Mottonen_encode(sample, threshold=0.0):
     '''Encode a vector into the amplitudes with RY, RZ and CNOT gates (exact when threshold = 0)'''
@@ -123,7 +139,8 @@ def Sparse_encode(sample, qubit_num=None):
             qubit_num = len(keys[0]) if keys and isinstance(keys[0], str) else int(max(keys, default=0)).bit_length() or 1
         if any(isinstance(k, str) and len(k) != qubit_num for k in keys):
             raise ValueError("the bitstrings must have one bit per qubit")
-        entries = {(int(k, 2) if isinstance(k, str) else int(k)): complex(v) for k, v in sample.items() if v != 0}
+        largest = max((abs(v) for v in sample.values()), default=1) or 1             # the squares could overflow or vanish
+        entries = {(int(k, 2) if isinstance(k, str) else int(k)): complex(v/largest) for k, v in sample.items() if v != 0}
     else:
         x, n = _normalized(sample)
         qubit_num = n if qubit_num is None else qubit_num

@@ -107,18 +107,27 @@ class HestonOption:
         self.parameters = (v0, kappa, theta, xi, rho)
         dt, v = T/n_steps, np.array([float(v0)])
         probability, integral = np.ones(1), np.zeros(1)
+        martingale, rest = np.zeros(1), np.zeros(1)          # int sqrt(v) dW: part known from the variance path, variance left
         for _ in range(n_steps):
             new, p = cir_transition(v, kappa, theta, xi, dt, n_qubits)
-            # Updated on Wednesday Dec 23, 2026: the trapezoid rule has the exact mean of the integral of v given its first
-            # value (its error was divided by xi in the drift: infinite prices for a very small xi)
+            # Updated on Wednesday Dec 23, 2026: I = int v and M = int sqrt(v) dW of a step are replaced by their linear
+            # regressions on the new variance, with the exact conditional moments: E[I], Cov(I, v'), Var(v'), Var(M) = E[I].
+            # Before: trapezoid rule for I, and M = (v' - v - kappa theta dt + kappa I)/xi, which amplifies its error by 1/xi
             decay = np.exp(-kappa*dt)
-            mean_new = theta + (v - theta)*decay
-            shift = theta*dt + (v - theta)*(1 - decay)/kappa - dt*(v + mean_new)/2
-            integral = np.maximum(integral[:, None] + dt*(v[:, None] + new)/2 + shift[:, None], 0.0).reshape(-1)
+            a = (1 - decay)/kappa
+            mean_new, mean_integral = theta + (v - theta)*decay, theta*dt + (v - theta)*a
+            variance = v*decay*a + theta*kappa*a**2/2                                                      # Var(v')/xi^2
+            covariance = (v*decay*(dt - a) + theta/2*(a - 2*dt*decay + decay*a))/kappa                    # Cov(I, v')/xi^2
+            slope = covariance/variance
+            gain = 1 + kappa*slope                           # Cov(M, v')/Var(v') = gain/xi
+            move = new - mean_new[:, None]
+            integral = (integral[:, None] + np.maximum(mean_integral[:, None] + slope[:, None]*move, 0.0)).reshape(-1)
+            martingale = (martingale[:, None] + gain[:, None]*move/xi).reshape(-1)
+            rest = np.repeat(rest + np.maximum(mean_integral - gain**2*variance, 0.0), new.shape[1])
             probability, v = (probability[:, None]*p).reshape(-1), new.reshape(-1)
         z, w = gauss_hermite(price_qubits)
-        drift = r*T - integral/2 + rho/xi*(v - v0 - kappa*theta*T + kappa*integral)
-        logs = drift[:, None] + np.sqrt((1 - rho**2)*integral)[:, None]*z
+        drift = r*T - integral/2 + rho*martingale
+        logs = drift[:, None] + np.sqrt((1 - rho**2)*integral + rho**2*rest)[:, None]*z
         self.variance, self.integrated_variance, self.path_probabilities = v, integral, probability
         self.probabilities = np.outer(probability, w).reshape(-1)
         self.prices = S0*np.exp(logs).reshape(-1)

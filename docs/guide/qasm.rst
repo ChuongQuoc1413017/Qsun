@@ -59,7 +59,7 @@ Import
 - **Gates:** the ``qelib1.inc`` gates (with Qiskit's extensions such as ``rccx``, ``c3x``, ``csx``, ``cu``) and the ``stdgates.inc`` gates.
 - **Definitions:** user ``gate`` definitions are expanded.
 - **Registers:** several registers, broadcasting over whole registers, ``barrier``.
-- **Measurements:** ``measure`` is recorded. A mid-circuit measurement collapses the state when the qubit is used again. ``reset`` is supported.
+- **Measurements:** ``measure`` is recorded. A mid-circuit measurement collapses the state when the qubit is used again. ``reset`` is supported. The gate log of a circuit has only its gates, so ``simulate``, ``density_matrix``, ``to_qasm`` and ``compile_circuit`` warn when a measurement or a reset has changed the state.
 - **Parameters:** expressions with ``pi`` and ``sin``/``cos``/``tan``/``exp``/``ln``/``sqrt``, evaluated safely without ``eval``.
 - **Not supported:** classical control (``if``, ``while``, ...) and ``opaque`` gates.
 

@@ -130,6 +130,8 @@ def to_qasm(circuit, version=2, measure=False, register='q'):
     measure=True adds a measurement of every qubit into the classical register c"""
     if version not in (2, 3):
         raise ValueError("version must be 2 or 3")
+    from Qsun.Qmeas import warn_collapsed
+    warn_collapsed(circuit, 'to_qasm')
     n = circuit.qubit_num
     used, body = set(), []
     for entry in circuit.visual:
@@ -498,6 +500,7 @@ def from_qasm(source, seed=None, noise=None, lazy=False):
             settle(op[2])
             _apply(circuit, op[1], op[2], op[3])
         elif op[0] == 'measure':
+            settle([op[1]])                                    # measured twice: the first outcome is kept
             measured[op[1]] = op[2] if op[2] is not None else ('meas', op[1])
             measurements.append((op[1], op[2]))
         elif op[0] == 'reset':

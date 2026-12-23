@@ -15,6 +15,7 @@ References: K. Mitarai et al., Phys. Rev. A 98, 032309 (2018); M. Schuld et al.,
             A. Perez-Salinas et al., Quantum 4, 226 (2020) (data re-uploading)
 """
 import numpy as np
+from Qsun.Qapplication.Qml.Qkernel_methods import flat_targets
 from Qsun.Qwave import Wavefunction
 from Qsun.Qgates import RY, RZ, CNOT
 
@@ -120,7 +121,7 @@ class QNN:
 
     def fit(self, X, y):
         X = np.asarray(X, dtype=float)
-        y = np.asarray(y)
+        y = flat_targets(y, len(X))
         # Updated on Friday Dec 04, 2026: n_qubits is re-derived on every fit (a refit on data with more
         # features kept the n_qubits of the first fit)
         self.n_qubits = self._n_qubits_requested if self._n_qubits_requested is not None else X.shape[1]
@@ -160,7 +161,7 @@ class QNN:
 
     def score(self, X, y):
         """accuracy (classification) or R^2 (regression)"""
-        y = np.asarray(y)
+        y = flat_targets(y, len(X))
         if self.task == 'classification':
             return float(np.mean(self.predict(X) == y))
         return float(1 - np.sum((y - self.predict(X))**2)/np.sum((y - y.mean())**2))

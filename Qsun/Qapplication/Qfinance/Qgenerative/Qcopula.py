@@ -23,6 +23,8 @@ def rank_transform(data):
     """pseudo-observations u = (rank - 1/2)/T in (0, 1), column by column; equal values get their mean rank
     Updated on Wednesday Dec 23, 2026: they were ranked by row, which created a dependence between the columns"""
     data = np.asarray(data, dtype=float)
+    if data.ndim == 1:
+        return rank_transform(data[:, None])[:, 0]
     out = np.empty_like(data)
     for j in range(data.shape[1]):
         _, inverse, counts = np.unique(data[:, j], return_inverse=True, return_counts=True)

@@ -159,6 +159,8 @@ def density_matrix(circuit, noise_model=None, initial_state=None):
     noise_model   : default circuit.noise, the model of a circuit made with Qubit(n, noise=model); an empty NoiseModel() gives
                     the ideal state (Updated on Tuesday Dec 22, 2026: the noise of the circuit was ignored)
     initial_state : starting state (default |0...0>); give it when the circuit started from a prepared state"""
+    from Qsun.Qmeas import warn_collapsed
+    warn_collapsed(circuit, 'density_matrix')
     noise_model = getattr(circuit, 'noise', None) if noise_model is None else noise_model
     n = circuit.qubit_num
     if n > 13:
