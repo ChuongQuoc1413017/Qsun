@@ -31,9 +31,11 @@ def mixer_pool(qubit_num, two_qubit=True):
 
 class AdaptQAOA:
     def __init__(self, cost, max_layers=6, pool=None, gamma0=0.01, threshold=1e-3, iterations=100):
-        """cost: as in QAOA; pool: lists of commuting Pauli strings (default mixer_pool); gamma0: first value of every new
-        cost angle (at 0 the derivatives can vanish by symmetry)"""
+        """cost: as in QAOA, but finite; pool: lists of commuting Pauli strings (default mixer_pool);
+        gamma0: first value of every new cost angle (at 0 the derivatives can vanish by symmetry)"""
         self._qaoa = QAOA(cost, p=1)
+        if not np.all(np.isfinite(self._qaoa.cost)):         # Updated on Wednesday Dec 23, 2026: <C> was inf
+            raise ValueError("cost must be finite: replace the infinite costs by a penalty larger than the valid costs")
         self.cost, self.qubit_num, self.scaled = self._qaoa.cost, self._qaoa.qubit_num, self._qaoa.scaled
         self.pool = mixer_pool(self.qubit_num) if pool is None else pool
         self.max_layers, self.gamma0, self.threshold, self.iterations = max_layers, gamma0, threshold, iterations

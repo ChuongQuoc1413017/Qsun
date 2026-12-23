@@ -16,6 +16,9 @@ Updated on Tuesday Dec 22, 2026:
                        fields and YZ + ZY on the couplings; 'xy': X_i Y_j - Y_i X_j for the xy mixers)
     linear_ramp      : fixed angles, no optimization (LR-QAOA)
     gradients        : exact, one forward and one backward pass
+Updated on Wednesday Dec 23, 2026: with infinite costs (invalid bitstrings) the objective is the mean over the valid outcomes,
+    <C> = sum_valid p_x C(x)/sum_valid p_x. Before, there was no division, so an invalid bitstring counted as a cost of 0 and
+    the optimizer moved the probability there
 
 Reference: E. Farhi, J. Goldstone, S. Gutmann, arXiv:1411.4028 (2014);
            L. Zhou et al., Phys. Rev. X 10, 021067 (2020) (linear-ramp initialization);
@@ -79,17 +82,23 @@ class QAOA:
         Parameters:
         -----------
         cost : vector of C(x) for all 2**n bitstrings (e.g. Qqubo.qubo_diagonal(Q)) or a diagonal Hamiltonian
+            np.inf marks an invalid bitstring: the objective is the mean over the valid outcomes, so it does not lower the
+            probability of the invalid ones (valid_probability_). A finite penalty, larger than the valid costs, or a mixer
+            with a feasible set does
         p : int, number of QAOA layers
         iterations, lr : Adam optimizer settings
         n_restarts : the first start is a linear ramp, the others are random
         mixer : name of Qmixers.MIXERS with its options (e.g. 'xy_ring', ones=3) or a Qmixers.Mixer; for a mixer with a
             feasible set, the infeasible bitstrings have an infinite cost
         cvar : fraction in (0, 1] of the best outcomes in the objective (1: the expectation value)
-        counterdiabatic : add the first-order counterdiabatic unitary to every layer (one more angle per layer)
+        counterdiabatic : add the first-order counterdiabatic unitary to every layer (one more angle per layer); not with
+            the mixers 'xy_blocks', 'grover' and 'independent_set', whose constraints it breaks
         """
         self.cost = cost_vector(cost)
         if len(self.cost) < 2 or len(self.cost) & (len(self.cost) - 1):
             raise ValueError("cost must have 2**n entries (one per bitstring)")
+        if np.any(np.isnan(self.cost)) or np.any(self.cost == -np.inf):
+            raise ValueError("cost must be finite, or +inf for an invalid bitstring")
         self.qubit_num = len(self.cost).bit_length() - 1
         self._rescale()
         self.p = p
@@ -106,6 +115,10 @@ class QAOA:
             self._rescale()
         self.counterdiabatic = counterdiabatic
         if counterdiabatic:
+            # Updated on Wednesday Dec 23, 2026: the term flips single qubits, so it left the feasible set of these mixers
+            if self.mixer.feasible is not None and not isinstance(self.mixer, XYMixer):
+                raise ValueError("counterdiabatic=True does not keep the constraints of this mixer: use 'xy_ring', "
+                                 "'xy_complete' or a mixer without a feasible set")
             self._counterdiabatic_generator()
         self._order = np.argsort(self.cost, kind='stable')
         self._mixer_factors = None
@@ -196,10 +209,15 @@ class QAOA:
         """mean cost of the best fraction `cvar` of the outcomes (cvar = 1: the expectation value)"""
         if self.cvar == 1:
             return self.expectation(params)
-        probs = self.circuit(params).probabilities()[self._order]
+        probs, cost = self.circuit(params).probabilities()[self._order], self.cost[self._order]
+        valid = np.isfinite(cost)                            # the valid outcomes come first
+        if not valid.all():
+            probs, cost = probs[valid], cost[valid]
+            if probs.sum() < 1e-12:
+                return float(cost[-1])
+            probs = probs/probs.sum()
         taken = np.clip(self.cvar - (np.cumsum(probs) - probs), 0, probs)
-        valid = np.isfinite(self.cost[self._order])
-        return float(taken[valid] @ self.cost[self._order][valid]/self.cvar)
+        return float(taken @ cost/self.cvar)
 
     def _factors(self):
         """factors of the mixer on plain arrays, or None"""
@@ -224,17 +242,27 @@ class QAOA:
                 psi = self._evolve_cd(psi, params[p*(1 + m) + k])
             for f in factors:
                 psi = f.evolve(psi, params[p + k*m + f.parameter])
+        valid = np.isfinite(self.cost)
         probs = np.abs(psi)**2
-        cost = np.where(np.isfinite(self.cost), self.cost, 0.0)
+        if not valid.all():
+            total = probs[valid].sum()                       # probability of the valid outcomes
+            if total < 1e-12:
+                return float(self.cost[valid].max()), np.zeros(len(params))
+            probs = np.where(valid, probs, 0.0)/total
+        cost = np.where(valid, self.cost, 0.0)
         if self.cvar < 1:                                    # CVaR = v + sum_x p_x min(C_x - v, 0)/cvar, v = quantile
             order = self._order
             last = min(int(np.searchsorted(np.cumsum(probs[order]), self.cvar - 1e-12)), len(order) - 1)
+            last = min(last, int(valid.sum()) - 1)
             v = self.cost[order[last]]
-            v = v if np.isfinite(v) else cost.max()
-            value, weight = v, np.minimum(np.where(np.isfinite(self.cost), self.cost, v) - v, 0)/self.cvar
-            value = float(v + probs @ weight)
+            weight = np.minimum(np.where(valid, self.cost, v) - v, 0)/self.cvar
+            mean = probs @ weight
+            value = float(v + mean)
         else:
-            value, weight = float(probs @ cost), cost
+            mean = probs @ cost
+            value, weight = float(mean), cost
+        if not valid.all():                                  # derivative of the ratio (sum p w)/(sum p)
+            weight = np.where(valid, weight - mean, 0.0)/total
         lam, gradient = weight*psi, np.zeros(len(params))
         for k in range(p - 1, -1, -1):                       # d/dt <O> = 2 Im <lambda|G psi> for a factor exp(-i t G)
             for f in reversed(factors):
@@ -272,7 +300,10 @@ class QAOA:
         """<C> (in the original units of the cost, over the valid solutions: infinite cost = infeasible)"""
         probs = self.circuit(params).probabilities()
         valid = np.isfinite(self.cost)
-        return float(probs[valid] @ self.cost[valid])
+        if valid.all():
+            return float(probs @ self.cost)
+        total = probs[valid].sum()
+        return float(probs[valid] @ self.cost[valid]/total) if total > 1e-12 else float(self.cost[valid].max())
 
     def _initial_params(self, restart):
         # Updated on Tuesday Dec 22, 2026: the mixer angles are negative. The start is the highest state of the mixer, so
@@ -313,6 +344,7 @@ class QAOA:
         best, worst = np.min(self.cost[valid]), np.max(self.cost[valid])
         optimal = valid & np.isclose(self.cost, best)
         self.success_probability_ = float(np.sum(self.probabilities_[optimal]))
+        self.valid_probability_ = float(np.sum(self.probabilities_[valid]))
         # approximation ratio for a minimization: 1 = optimum, 0 = worst bitstring
         self.approximation_ratio_ = float((worst - self.expectation_)/(worst - best)) if worst - best > 1e-12 else 1.0
         return self

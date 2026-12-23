@@ -13,6 +13,9 @@ Option pricing with the Fokker-Planck equation as a Hamiltonian simulation (Schr
     price = exp(-rT) sum_x p(x, T) payoff(exp x): an overlap, estimated by a swap test
     here the unitaries are applied exactly (matrix exponentials of the 2^n x 2^n blocks): no Trotter error. `density` can be
     compared with `density_classical` (matrix exponential of A), and with Black-Scholes when sigma is constant; time O(2^{n_xi} 8^n): use n_qubits <= 6
+    Updated on Wednesday Dec 23, 2026: the grid covers the drift (r - sigma^2/2) T, and for a local volatility it is widened
+        until the density is negligible at its ends. Before, the density could cross an end of the periodic grid (0.14 instead
+        of 18.13 for r = 0.1, sigma = 0.02, T = 2)
     the overlap is small for a density much narrower than the payoff, so the swap test needs many runs
 
 References: N. Guseynov et al., arXiv:2511.04942 (2025) (local volatility, forward equation, swap test);
@@ -52,18 +55,35 @@ class SchrodingerisedOption:
         self.S0, self.K, self.r, self.sigma, self.T, self.kind = S0, K, r, sigma, T, kind
         self.n_qubits, self.xi_step = n_qubits, xi_step
         N = 2**n_qubits
-        width = n_std*(float(sigma(S0)) if callable(sigma) else sigma)*np.sqrt(T)
-        self.dx = 2*width/N
-        self.log_prices = np.log(S0) + self.dx*(np.arange(N) - N//2)                         # S0 is a grid point
+        vol = float(sigma(S0)) if callable(sigma) else sigma
+        width = n_std*vol*np.sqrt(T) + abs(r - vol**2/2)*T
+        if callable(sigma):
+            width = self._local_volatility_width(width)
+        self.dx, self.log_prices, self.generator = self._grid(width, N)
         self.prices = np.exp(self.log_prices)
-        vol = np.array([float(sigma(s)) for s in self.prices]) if callable(sigma) else np.full(N, float(sigma))
-        shift = np.roll(np.eye(N), 1, axis=0)                                                 # |j> -> |j + 1>
-        first = (shift.T - shift)/(2*self.dx)
-        second = (shift + shift.T - 2*np.eye(N))/self.dx**2
-        self.generator = -first*(r - vol**2/2) + second*(vol**2/2)                           # acts on p: d/dx (drift p)
         self.payoffs = payoff(self.prices, K, kind)
         self.discount = float(np.exp(-r*T))
         self._result = None
+
+    def _grid(self, width, N):
+        """(step, log-prices, generator) on N points of [ln S0 - width, ln S0 + width)"""
+        dx = 2*width/N
+        x = np.log(self.S0) + dx*(np.arange(N) - N//2)                                       # S0 is a grid point
+        vol = np.array([float(self.sigma(s)) for s in np.exp(x)]) if callable(self.sigma) else np.full(N, float(self.sigma))
+        shift = np.roll(np.eye(N), 1, axis=0)                                                 # |j> -> |j + 1>
+        first = (shift.T - shift)/(2*dx)
+        second = (shift + shift.T - 2*np.eye(N))/dx**2
+        return dx, x, -first*(self.r - vol**2/2) + second*(vol**2/2)                          # acts on p: d/dx (drift p)
+
+    def _local_volatility_width(self, width, N=64, tol=1e-4, growth=1.2):
+        """widen the grid until the density on 1/16 of the points at each end is below tol (the volatility can be much larger
+        away from S0 than at S0)"""
+        for _ in range(40):
+            p = np.abs(_expm(self._grid(width, N)[2]*self.T)[:, N//2])
+            if p[:N//16].sum() + p[-(N//16):].sum() < tol*p.sum():
+                break
+            width *= growth
+        return width
 
     def density_classical(self):
         """p(x, T) from the matrix exponential of the same discretized equation"""

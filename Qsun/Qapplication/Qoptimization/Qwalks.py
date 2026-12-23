@@ -13,20 +13,24 @@ from Qsun.Qbackend import is_jax
 def ctqw_complete(wavefunction, t, feasible=None):
     """exp(-i t |s_F><s_F|) with |s_F> the uniform superposition of the feasible states (all states if None)
     Updated on Wednesday Dec 09, 2026: a state listed twice in feasible was counted twice in the mean but updated
-    once, so the walk was not unitary (the probabilities no longer summed to 1); the set is now made unique"""
+    once, so the walk was not unitary (the probabilities no longer summed to 1); the set is now made unique
+    Updated on Wednesday Dec 23, 2026: also with JAX, and for a state given by a negative index and by a positive one"""
     amplitude = _amplitude(wavefunction)
+    if feasible is not None:
+        feasible, N = np.asarray(feasible, dtype=np.int64), len(amplitude)
+        if np.any((feasible < -N) | (feasible >= N)):        # JAX does not check the indices
+            raise IndexError(f"the feasible states must be between 0 and {N - 1}")
+        feasible = np.unique(feasible % N)
     if is_jax(amplitude):                      # JAX arrays are immutable: store the new array
         import jax.numpy as jnp
         phase = jnp.exp(-1j*t) - 1                 # Updated on Wednesday Dec 09, 2026: t may be traced (jax.grad)
         if feasible is None:
             wavefunction.amplitude = amplitude + phase*amplitude.mean()
         else:
-            feasible = np.asarray(feasible)           # JAX indexes with arrays, not lists
             wavefunction.amplitude = amplitude.at[feasible].add(phase*amplitude[feasible].mean())
     elif feasible is None:
         amplitude += (np.exp(-1j*t) - 1)*np.mean(amplitude)
     else:
-        feasible = np.unique(np.asarray(feasible, dtype=np.int64))
         amplitude[feasible] += (np.exp(-1j*t) - 1)*np.mean(amplitude[feasible])
 
 def ctqw_hypercube(wavefunction, t):

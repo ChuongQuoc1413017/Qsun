@@ -116,7 +116,7 @@ The optimizers are ``'adam'``, ``'spsa'``, ``'bfgs'``, ``'natural'`` (quantum na
 Mixers of QAOA
 --------------
 
-Choose one with ``QAOA(cost, mixer=name, ...)``. A mixer for constraints starts inside the feasible set and never leaves it, so no penalty term is needed.
+Choose one with ``QAOA(cost, mixer=name, ...)``. A mixer for constraints starts inside the feasible set and never leaves it, so no penalty term is needed. Without such a mixer, give the invalid bitstrings a finite penalty, larger than the valid costs. ``np.inf`` is accepted too: the objective is then the mean over the valid outcomes, which does not lower the probability of the invalid ones (see ``valid_probability_``).
 
 .. list-table::
    :header-rows: 1
@@ -147,7 +147,7 @@ Choose one with ``QAOA(cost, mixer=name, ...)``. A mixer for constraints starts 
      - independent sets of a graph
      - ``edges``
 
-``QAOA`` also has ``cvar=alpha`` (mean of the best fraction alpha [16]_), ``counterdiabatic=True`` (one more term per layer [17]_) and ``linear_ramp()`` (fixed angles, no training [18]_). ``AdaptQAOA`` [19]_, ``recursive_qaoa`` [20]_ and ``PauliCorrelationMaxCut`` [21]_ are separate.
+``QAOA`` also has ``cvar=alpha`` (mean of the best fraction alpha [16]_), ``counterdiabatic=True`` (one more term per layer [17]_; with constraints, only for the mixers ``'xy_ring'`` and ``'xy_complete'``) and ``linear_ramp()`` (fixed angles, no training [18]_). ``AdaptQAOA`` [19]_, ``recursive_qaoa`` [20]_ and ``PauliCorrelationMaxCut`` [21]_ are separate.
 
 .. code:: python
 

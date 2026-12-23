@@ -63,13 +63,14 @@ def black_scholes_greeks(S0, K, r, sigma, T, kind='call'):
 def quantum_greeks(S0, K, r, sigma, T, kind='call', n_qubits=6, edge=0.1, order=2, price_qubits=7, shots=100, seed=None):
     """delta, vega and rho of a European option from one quantum gradient (3 n_qubits qubits)
     parameters: ln S0, sigma, r;  the price is the expectation over a normal variable on 2^price_qubits points, smoothed
-    over its cells, and it is divided by a bound of the derivatives so that they fit in (-1/2, 1/2)"""
+    over its cells, and it is divided by a bound of the derivatives so that they fit in (-1/2, 1/2)
+    Updated on Wednesday Dec 23, 2026: |rho| <= K T exp(-rT), which is larger than K T for a negative rate (wrong sign before)"""
     if kind not in ('call', 'put'):
         raise ValueError("kind must be 'call' or 'put'")
     z = np.linspace(-5, 5, 2**price_qubits)
     p = _interval_masses(z, NormalDist().cdf)
     sign = 1 if kind == 'call' else -1
-    bound = 2.2*max(S0, 0.4*S0*np.sqrt(T), K*T)
+    bound = 2.2*max(S0, 0.4*S0*np.sqrt(T), K*T*max(1.0, np.exp(-r*T)))
     def price(x):
         x = np.atleast_2d(x)
         out = np.empty(len(x))

@@ -25,7 +25,8 @@ References: M. A. Nielsen and I. L. Chuang, Section 4.5.3 (errors add); K. Matsu
             M. G. Davis et al., IEEE QCE (2020) (QSearch: circuits grown by CNOTs)
 """
 import numpy as np
-from Qsun.Qcompiler.Qgate_tools import Gate, clifford_words, entry_info, one_qubit_gates, rotation_cost
+from Qsun.Qcompiler.Qgate_tools import (Gate, axis_angle, axis_gate, clifford_words, entry_info, one_qubit_gates,
+                                         rotation_cost)
 from Qsun.Qcompiler.Qgridsynth import approximate_rz
 from Qsun.Qqasm import zyz_angles
 
@@ -225,6 +226,26 @@ def clifford_t(log, epsilon):
         out += [[g.qubits[0]] + list(e[1:]) for e in word]
         bound += error
     return out, bound
+
+def expand_rotations(log):
+    """RX, RY, RZ and sqrt(X) by multiples of pi/4 written with H and phase gates (S, T, Z, and P(angle) for the inverses):
+    RX = H RZ H, RY = S RX S^dagger (up to a global phase; same number of T gates)
+    Created on Wednesday Dec 23, 2026: compile_circuit left these rotations in the basis 'clifford+t'"""
+    out = []
+    for entry in log:
+        g = Gate(entry)
+        if g.name not in ('RX', 'RY', 'RZ', 'XS'):
+            out.append(entry)
+            continue
+        axis, angle = axis_angle(g.name, g.extras)
+        q = g.qubits[0]
+        core = axis_gate('Z', angle, q)
+        if axis != 'Z' and core:
+            core = [[q, 'H']] + core + [[q, 'H']]
+        if axis == 'Y' and core:
+            core = [[q, 'P', -np.pi/2]] + core + [[q, 'S']]
+        out += core
+    return out
 
 """
 variational compilation

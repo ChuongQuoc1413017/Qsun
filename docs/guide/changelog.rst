@@ -4,6 +4,20 @@ Changelog
 Qsun 2.0.0 (December 2026)
 --------------------------
 
+23 December 2026: fixes from a bug report
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- ``QAOA`` and ``QWOA`` with infinite costs (invalid bitstrings) minimize the mean cost of the valid outcomes, also with ``cvar`` and in ``linear_ramp``. Before, an invalid bitstring counted as a cost of 0, so the probability moved there. **Results with infinite costs must be computed again.** The new attribute ``valid_probability_`` gives the probability of the valid bitstrings. To lower the probability of the invalid ones, a finite penalty works better than an infinite cost. Costs equal to ``NaN`` or ``-inf`` raise an error, and so does an infinite cost in ``AdaptQAOA``.
+- ``QAOA(counterdiabatic=True)`` raises an error with the mixers ``'xy_blocks'``, ``'grover'`` and ``'independent_set'``: the extra term broke their constraints.
+- ``SchrodingerisedOption``: the price grid covers the drift, and it is widened for a local volatility that grows away from ``S0``. Before, a price could be very wrong when the drift is large compared with the volatility (0.14 instead of 18.13 for r = 0.1, sigma = 0.02, T = 2) or with a local volatility (4.37 instead of 7.6 in one test). **Such results must be computed again.** Other prices change slightly.
+- ``quantum_greeks`` gives the right rho for a negative rate. Before, the sign could be wrong for a long maturity.
+- ``QuantumOneClassSVM.predict`` no longer flags the training points on the boundary: at most a fraction ``nu`` of them.
+- ``brickwork`` has RZ gates on one qubit too, so ``Variational_encode`` and ``VQE(ansatz='brickwork')`` reach complex states of one qubit.
+- ``PauliCorrelationMaxCut`` accepts a matrix given as nested lists. Before, it was read as a list of edges.
+- ``compile_circuit(basis='clifford+t')`` leaves no RX, RY or RZ gate.
+- ``cross_check`` runs the gates of Qsun. Before, it used the matrices of the gate log, so it could not see a mistake in a gate.
+- ``ctqw_complete`` with JAX counts a repeated feasible state once and rejects invalid indices. On all backends, a state given by a negative and by a positive index counts once.
+
 22 December 2026: compiler, new simulators, equivalence checking
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

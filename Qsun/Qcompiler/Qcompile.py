@@ -11,6 +11,7 @@ compile_circuit: a cheaper circuit with the same unitary (up to a global phase),
     objective   'two_qubit' (CNOT-equivalent count), 't_count' (arbitrary rotations, then T gates), 'depth', 'gates'
     basis       None (any Qsun gate), 'cx', 'cz', 'zyz' (CNOT, RZ, RY) or 'clifford+t' (needs epsilon > 0)
                 (Updated on Tuesday Dec 22, 2026: SWAP gates could be left in 'cx' and 'clifford+t')
+                (Updated on Wednesday Dec 23, 2026: 'clifford+t' has only CNOT, H, X, Y, Z, S, T and P(k pi/4))
     coupling_map: edges of the device: SWAPs are inserted (Qmapping) and `layout` tells where the qubits start and end
     epsilon     : total operator-norm error allowed; the result carries the rigorous bound `error_bound`
     zero_input  : the circuit always starts in |0...0>, which allows more simplifications
@@ -28,7 +29,7 @@ from Qsun.Qcompiler.Qphase_folding import fold_phases
 from Qsun.Qcompiler.Qblocks import resynthesize_blocks
 from Qsun.Qcompiler.Qclifford import resynthesize_clifford
 from Qsun.Qcompiler.Qdecompose import decompose, unitary_circuit
-from Qsun.Qcompiler.Qapproximate import clifford_t, drop_small_gates
+from Qsun.Qcompiler.Qapproximate import clifford_t, drop_small_gates, expand_rotations
 from Qsun.Qcompiler.Qmapping import _relabel, route_circuit, undo_layout
 
 OBJECTIVES = {'two_qubit': ('cx', 'rotations', 'gates', 'depth'), 't_count': ('rotations', 't', 'cx', 'gates'),
@@ -202,6 +203,7 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
         for f in (lambda l: fold_phases(l, size), fuse_one_qubit, cancel_gates):
             new = f(log)
             log = new if cost(new) <= cost(log) else log
+        log = expand_rotations(log)
     elif basis in ('cz', 'zyz'):
         log = decompose(log, basis)
     if wires is not None:                          # the wires of the routed circuit are the ones of `original`

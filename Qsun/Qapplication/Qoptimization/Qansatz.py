@@ -318,8 +318,13 @@ def hardware_efficient(qubit_num, n_layers=2, rotation='RY', entanglement='linea
     return a
 
 def brickwork(qubit_num, n_layers=2):
-    """alternating layers: blocks RY RZ (x) RY RZ, CZ on the pairs (0,1)(2,3)..., then (1,2)(3,4)..., and a last RY layer"""
+    """alternating layers: blocks RY RZ (x) RY RZ, CZ on the pairs (0,1)(2,3)..., then (1,2)(3,4)..., and a last RY layer
+    Updated on Wednesday Dec 23, 2026: RY RZ in every layer on one qubit too (only RY before: no complex states)"""
     a = PauliCircuit(qubit_num)
+    if qubit_num == 1:
+        for _ in range(n_layers):
+            a.rotation({0: 'Y'})
+            a.rotation({0: 'Z'})
     for layer in range(n_layers):
         for start in (0, 1):
             for i in range(start, qubit_num - 1, 2):

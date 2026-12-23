@@ -65,11 +65,20 @@ def _spanning_tree_weight(W):
                     distance[j] = W[i, j]
     return total
 
+def _is_matrix(W):
+    """nested lists: a matrix (square, symmetric, zero diagonal; edges have 2 or 3 entries) or a list of edges?
+    Created on Wednesday Dec 23, 2026: a matrix given as nested lists was read as a list of edges"""
+    size = {len(row) for row in W}
+    if size != {len(W)}:
+        return False
+    A = np.asarray(W, dtype=float)
+    return len(A) > 3 or np.array_equal(A, A.T) and not np.any(np.diag(A))
+
 class PauliCorrelationMaxCut:
     def __init__(self, W, n_qubits=None, k=2, n_layers=None, alpha=None, beta=0.5, iterations=150, n_restarts=2, seed=0):
-        """W: symmetric matrix of weights (or list of edges (i, j[, w])); n_qubits: default the smallest possible;
-        n_layers: brickwork layers (default n_qubits); alpha: default 1.5 n^floor(k/2)"""
-        if not isinstance(W, np.ndarray):
+        """W: symmetric matrix of weights (array or nested lists) or list of edges (i, j[, w]);
+        n_qubits: default the smallest possible; n_layers: brickwork layers (default n_qubits); alpha: default 1.5 n^floor(k/2)"""
+        if not isinstance(W, np.ndarray) and not _is_matrix(W):
             edges, m = W, 1 + max(max(e[0], e[1]) for e in W)
             W = np.zeros((m, m))
             for e in edges:

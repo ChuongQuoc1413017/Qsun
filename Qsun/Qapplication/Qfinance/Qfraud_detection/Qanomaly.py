@@ -108,8 +108,10 @@ class QuantumOneClassSVM:
         return self.rho_ - self._gram(self._features(X), self.support_) @ self.weights_
 
     def predict(self, X):
-        """1: anomaly (possible fraud), 0: normal"""
-        return (self.score_samples(X) > 1e-9).astype(int)
+        """1: anomaly (possible fraud), 0: normal
+        Updated on Wednesday Dec 23, 2026: the scores of the support vectors on the boundary are 0 within the tolerance of
+        one_class_smo (1e-6), and a threshold of 1e-9 flagged them: more than a fraction nu of the training data"""
+        return (self.score_samples(X) > 1e-6).astype(int)
 
     def score(self, X, labels):
         """average precision (1 = fraud)"""
