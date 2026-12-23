@@ -145,5 +145,6 @@ def finite_data(X):
 def pairwise_distances(X):
     """Euclidean distance matrix of the rows of X"""
     X = finite_data(X)
+    X = X - X.mean(axis=0)                                   # a large offset would cancel the digits of the distances
     sq = np.sum(X**2, axis=1)
     return np.sqrt(np.maximum(sq[:, None] + sq[None, :] - 2*X @ X.T, 0.0))

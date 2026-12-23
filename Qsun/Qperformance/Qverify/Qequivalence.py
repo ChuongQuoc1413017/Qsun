@@ -50,8 +50,40 @@ def equivalence_rewriting(reference, implementation, max_rounds=5):
             break
     raise Undecided(f"{len(log)} gates of the miter are left")
 
-def equivalence_stabilizer(reference, implementation, zero_input=False):
-    """exact decision for two Clifford circuits (estimate: fraction of equal generators)"""
+def _clifford_deviation(log):
+    """sum over the gates of the distance to the Clifford gate that the tableau uses instead"""
+    from Qsun.Qcompiler.Qgate_tools import Gate
+    total, seen = 0.0, {}
+    for entry in log:
+        g = Gate(entry)
+        if g.name in ('RX', 'RY', 'RZ', 'P', 'CRX', 'CRY', 'CRZ', 'CP'):
+            step = np.pi/2 if len(g.qubits) == 1 else np.pi
+            x = float(np.real(g.extras[0]))
+            total += abs(x - step*round(x/step))
+        elif g.name == 'U' and g.matrix is not None and not isinstance(g.matrix, tuple):
+            key = g.matrix.tobytes()
+            if key not in seen:                    # images of the Pauli matrices: largest coefficient against 1, i, -1, -i
+                M, worst = g.matrix, 0.0
+                for name in ('X', 'Z'):
+                    P = {'X': np.array([[0, 1], [1, 0]]), 'Z': np.diag([1, -1])}[name]
+                    for j in range(len(g.qubits)):
+                        full = np.kron(np.kron(np.eye(2**j), P), np.eye(2**(len(g.qubits) - 1 - j)))
+                        image = M @ full @ M.conj().T
+                        worst = max(worst, float(np.linalg.norm(image - _nearest_pauli(image))/np.sqrt(len(M))))
+                seen[key] = worst
+            total += seen[key]
+    return total
+
+def _nearest_pauli(M):
+    """the Pauli matrix with a phase 1, i, -1 or -i with the largest overlap with M"""
+    from Qsun.Qsimulator.Qpauli import pauli_decomposition, pauli_matrix
+    x, z, alpha = pauli_decomposition(M, 1e-6)
+    k = int(np.argmax(np.abs(alpha)))
+    return 1j**int(round(np.angle(alpha[k])/(np.pi/2)))*pauli_matrix(x[k], z[k])
+
+def equivalence_stabilizer(reference, implementation, zero_input=False, tolerance=1e-8):
+    """exact decision for two Clifford circuits (estimate: fraction of equal generators)
+    Updated on Wednesday Dec 23, 2026: undecided when rotations close to Clifford gates add up to more than the tolerance"""
     from Qsun.Qcompiler.Qclifford import clifford_tableau
     n, a, b = _logs(reference, implementation)
     try:
@@ -63,11 +95,14 @@ def equivalence_stabilizer(reference, implementation, zero_input=False):
             good = (x == x2).all(axis=1) & (z == z2).all(axis=1) & ((k - k2) % 4 == 0)
     except ValueError as error:
         raise Undecided(str(error))
+    if _clifford_deviation(a) + _clifford_deviation(b) > tolerance:
+        raise Undecided("small rotations next to Clifford gates add up to more than the tolerance")
     return VerificationResult(good.all(), 'stabilizer', good.mean(), generators=len(good))
 
 def equivalence_decision_diagram(reference, implementation, tolerance=1e-8, max_nodes=200000, zero_input=False):
     """exact decision with matrix (or, for zero_input, vector) decision diagrams
-    estimate: ||U - e^{i phi} V||_F/2^(n/2) (or the distance of the output states); details: process (state) fidelity"""
+    estimate: ||U - e^{i phi} V||_F/2^(n/2) (or the distance of the output states); details: process (state) fidelity
+    Updated on Wednesday Dec 23, 2026: undecided when the rounding of the weights could change the verdict"""
     from Qsun.Qsimulator.Qdecision import DecisionDiagram
     from Qsun.Qsimulator.Qgates_log import entry_matrix
     n, a, b = _logs(reference, implementation)
@@ -86,6 +121,7 @@ def equivalence_decision_diagram(reference, implementation, tolerance=1e-8, max_
         for log in (a, b):
             e = dd.basis_state([0]*n)
             for entry in log:
+                dd.cache.clear()                   # dd.lost must count the rounding of every product
                 e = dd.multiply(dd.gate(*entry_matrix(entry)), e)
                 if len(dd.level) > max_nodes:
                     raise Undecided(f"the decision diagram has more than {max_nodes} nodes")
@@ -97,6 +133,7 @@ def equivalence_decision_diagram(reference, implementation, tolerance=1e-8, max_
         E = (1 + 0j, dd.identity[0])
         i = j = 0
         while i < len(a) or j < len(b):            # both circuits advance at the same relative speed
+            dd.cache.clear()                       # dd.lost must count the rounding of every product
             if j >= len(b) or i < len(a) and i*len(b) <= j*len(a):
                 E = dd.multiply(dd.gate(*entry_matrix(a[i])), E)
                 i += 1
@@ -109,6 +146,8 @@ def equivalence_decision_diagram(reference, implementation, tolerance=1e-8, max_
         largest = dd.size(E)
         fidelity = abs(dd.trace(E))**2
         distance = dd.distance(E, (1 + 0j, dd.identity[0]))
+    if dd.lost > tolerance and distance <= tolerance + dd.lost:
+        raise Undecided(f"the rounding of the weights of the decision diagram ({dd.lost:.1g}) is above the tolerance")
     return VerificationResult(distance <= tolerance, 'decision_diagram', distance, threshold=tolerance,
                               fidelity=float(fidelity), nodes=largest)
 
@@ -125,19 +164,26 @@ def _bool_product(f, g):
             out ^= {a | b}
     return out
 
+class _Phase(dict):
+    """phase polynomial; lost: sum of the small coefficients that were dropped
+    Created on Wednesday Dec 23, 2026: many small rotations were dropped one by one, and different circuits were accepted"""
+    lost = 0.0
+
 def _add_phase(phase, monomial, c):
     c = (phase.get(monomial, 0.0) + c) % 1.0
     if c < _EPS or c > 1 - _EPS:
         phase.pop(monomial, None)
+        phase.lost += min(c, 1 - c)
     else:
         phase[monomial] = c
 
 def _lift(f, c, times=0, limit=4096):
     """c * (value of the boolean polynomial f as 0 or 1) * (monomial `times`), modulo 1:
     a XOR b = a + b - 2ab, so the products of k monomials appear with c (-2)^(k-1)"""
-    out = {}
+    out = _Phase()
     for m in f:
-        new = dict(out)
+        new = _Phase(out)
+        new.lost = out.lost
         _add_phase(new, m | times, c)
         for p, v in out.items():
             _add_phase(new, p | m, -2*v)
@@ -154,7 +200,7 @@ class PathSum:
         self.n, self.max_terms = n, max_terms
         self.out = [set() if zero_input else {1 << q} for q in range(n)]
         self.goal = [set(f) for f in self.out]
-        self.phase = {}
+        self.phase = _Phase()
         self.fresh = n
         self.paths = set()
         try:
@@ -199,9 +245,13 @@ class PathSum:
         if axis == 'Y':
             self._z(q, np.pi/2)
 
-    def _z(self, q, angle):
-        for m, c in _lift(self.out[q], angle/(2*np.pi)).items():
+    def _add(self, terms):
+        self.phase.lost += terms.lost
+        for m, c in terms.items():
             _add_phase(self.phase, m, c)
+
+    def _z(self, q, angle):
+        self._add(_lift(self.out[q], angle/(2*np.pi)))
 
     def _hadamard(self, q):
         y = 1 << self.fresh
@@ -219,8 +269,7 @@ class PathSum:
                 self.out[q] = (self.out[q] - with_y) ^ _bool_product({m & ~y for m in with_y}, f)
         for m in [m for m in self.phase if m & y]:
             c = self.phase.pop(m)
-            for p, v in _lift(f, c, m & ~y).items():
-                _add_phase(self.phase, p, v)
+            self._add(_lift(f, c, m & ~y))
         self.paths.discard(y)
 
     def reduce(self):
@@ -255,8 +304,7 @@ class PathSum:
                     for m in [m for m in self.phase if m & y]:
                         del self.phase[m]
                     sign = 1 if single < 0.5 else -1
-                    for m, c in _lift(others, -0.25*sign).items():
-                        _add_phase(self.phase, m, c)
+                    self._add(_lift(others, -0.25*sign))
                     self.paths.discard(y)
                     changed = True
                     break
@@ -277,7 +325,7 @@ class PathSum:
             if len(self.phase) > self.max_terms:
                 raise Undecided("the path sum has too many terms")
 
-    def is_identity(self):
+    def is_identity(self, tolerance=1e-8):
         """True or False when every path variable is eliminated, else None (also when the only difference is a phase below
         1e-6: it can be rounding or a real small rotation, a numerical method has to decide)"""
         if self.paths:
@@ -285,12 +333,14 @@ class PathSum:
         if self.out != self.goal:
             return False
         left = [min(c, 1 - c) for m, c in self.phase.items() if m]
+        if 2*np.pi*self.phase.lost > tolerance and (not left or max(left) < 1e-6):
+            return None
         return True if not left else (None if max(left) < 1e-6 else False)
 
-def equivalence_path_sum(reference, implementation, zero_input=False, max_terms=20000):
+def equivalence_path_sum(reference, implementation, zero_input=False, max_terms=20000, tolerance=1e-8):
     """symbolic decision for any number of qubits (best for Clifford+T, Toffoli and QFT-like circuits)"""
     n, log = miter(reference, implementation)
-    answer = PathSum(log, n, zero_input, max_terms).is_identity()
+    answer = PathSum(log, n, zero_input, max_terms).is_identity(tolerance)
     if answer is None:
         raise Undecided("some path variables or very small phases are left")
     return VerificationResult(answer, 'path_sum', float(answer))
@@ -312,7 +362,7 @@ def equivalence_auto(reference, implementation, tolerance=1e-8, seed=None, zero_
     from Qsun.Qperformance.Qverify.Qcircuit_verify import circuit_equivalence
     n = _logs(reference, implementation)[0]
     small = 16 if zero_input else 8
-    steps = [lambda: equivalence_stabilizer(reference, implementation, zero_input),
+    steps = [lambda: equivalence_stabilizer(reference, implementation, zero_input, tolerance),
              lambda: equivalence_rewriting(reference, implementation)]
     if n <= small:
         steps.append(lambda: circuit_equivalence(reference, implementation, method='unitary', tolerance=tolerance,
@@ -326,7 +376,7 @@ def equivalence_auto(reference, implementation, tolerance=1e-8, seed=None, zero_
                     raise Undecided("3 random inputs agree")
                 return result
             steps.append(stimuli)
-        steps += [lambda: equivalence_path_sum(reference, implementation, zero_input),
+        steps += [lambda: equivalence_path_sum(reference, implementation, zero_input, tolerance=tolerance),
                   lambda: equivalence_decision_diagram(reference, implementation, tolerance, max_nodes, zero_input)]
     tried = []
     for step in steps:

@@ -279,7 +279,8 @@ _CONTROLLED_COST = {}
 
 def controlled_cnots(M, k):
     """number of CNOTs of controlled_gate"""
-    key = (k, abs(M[0, 0]*M[1, 1] - M[0, 1]*M[1, 0] - 1) < 1e-12, bool(np.abs(M - M[0, 0]*np.eye(2)).max() < 1e-12))
+    key = (k, abs(M[0, 0]*M[1, 1] - M[0, 1]*M[1, 0] - 1) < 1e-12, bool(np.abs(M - M[0, 0]*np.eye(2)).max() < 1e-12),
+           bool(np.abs(M - np.eye(2)).max() < 1e-12))        # I and -I have different costs
     if key not in _CONTROLLED_COST:
         _CONTROLLED_COST[key] = sum(g[-1] == 'CX' for g in controlled_gate(M, range(k), k))
     return _CONTROLLED_COST[key]

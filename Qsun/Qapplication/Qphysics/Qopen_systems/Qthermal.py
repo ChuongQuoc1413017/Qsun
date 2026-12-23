@@ -76,7 +76,7 @@ class ThermalPreparation:
         rng, H = np.random.default_rng(seed), PauliOperator(self.hamiltonian)
         psi = np.asarray(psi, dtype=complex)
         circuit = Wavefunction(None, np.kron(psi/np.linalg.norm(psi), [1.0, 0.0]).astype(complex))
-        energies = []
+        energies, v = [], psi/np.linalg.norm(psi)
         for _ in range(cycles):
             w = self.max_frequency*rng.random()
             if rng.random() < self.excited_probability(w):

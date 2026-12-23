@@ -64,11 +64,13 @@ class AdaptVQE:
             derivative = np.array([2*np.imag(np.vdot(Hpsi, g.apply(psi))) for g in generators])
             self.gradients_.append(float(np.abs(derivative).max()))
             if self.gradients_[-1] < self.threshold:
-                room = len(self.operators_) + 2 <= self.max_operators and len(generators) > 1
-                j, k, curvature, direction = self._best_pair(H, generators, psi, Hpsi) if self.escape and room else \
+                room = len(self.operators_) + 2 <= self.max_operators
+                j, k, curvature, direction = self._best_pair(H, generators, psi, Hpsi) if self.escape and len(generators) > 1 else \
                     (0, 0, 0.0, None)
                 if curvature > -self.threshold:
                     self.converged_ = True
+                    break
+                if not room:                                 # Updated on Wednesday Dec 23, 2026: a pair would lower the energy
                     break
                 ansatz = ansatz.extended()
                 for i in (j, k):

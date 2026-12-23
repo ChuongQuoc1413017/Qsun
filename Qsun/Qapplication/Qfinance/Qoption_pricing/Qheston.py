@@ -26,10 +26,15 @@ from Qsun.Qapplication.Qfinance.Qoption_pricing.Qeuropean import black_scholes, 
 from Qsun.Qapplication.Qfinance.Qoption_pricing.Qpath_dependent import gauss_hermite
 
 def heston_price(S0, K, r, v0, kappa, theta, xi, rho, T, kind='call'):
-    """semi-analytical price; K: number or array"""
+    """semi-analytical price; K: number or array; kind: 'call', 'put' or 'digital' (pays 1 when S_T > K)
+    Updated on Wednesday Dec 23, 2026: digital options (they had the price of a put), very small variances"""
+    if kind not in ('call', 'put', 'digital'):
+        raise ValueError("kind must be 'call', 'put' or 'digital'")
     K = np.asarray(K, dtype=float)
-    u, w = np.polynomial.legendre.leggauss(400)
-    limit = 200/np.sqrt(max(theta, v0)*T)**0.5
+    deviation = np.sqrt((theta + (v0 - theta)*(1 - np.exp(-kappa*T))/(kappa*T))*T)          # of ln S_T
+    limit, wide = 200/np.sqrt(max(theta, v0)*T)**0.5, 12/deviation                          # the integrand ends near `wide`
+    u, w = np.polynomial.legendre.leggauss(400 if wide <= limit else 3000)
+    limit = max(limit, wide)
     u, w = (u + 1)*limit/2, w*limit/2
     z = u - 0.5j
     d = np.sqrt((rho*xi*1j*z - kappa)**2 + xi**2*(1j*z + z**2))
@@ -40,6 +45,10 @@ def heston_price(S0, K, r, v0, kappa, theta, xi, rho, T, kind='call'):
     phi = np.exp(C + D*v0)
     k = np.log(S0/K) + r*T
     integral = np.real(np.exp(1j*np.multiply.outer(k, u))*phi) @ (w/(u**2 + 0.25))
+    if kind == 'digital':                                    # minus the derivative of the call with respect to K
+        slope = np.real(1j*u*np.exp(1j*np.multiply.outer(k, u))*phi) @ (w/(u**2 + 0.25))
+        price = np.sqrt(S0/K)*np.exp(-r*T/2)/np.pi*(integral/2 - slope)
+        return float(price) if price.ndim == 0 else price
     call = S0 - np.sqrt(S0*K)*np.exp(-r*T/2)/np.pi*integral
     price = call if kind == 'call' else call - S0 + K*np.exp(-r*T)
     return float(price) if price.ndim == 0 else price
@@ -100,7 +109,12 @@ class HestonOption:
         probability, integral = np.ones(1), np.zeros(1)
         for _ in range(n_steps):
             new, p = cir_transition(v, kappa, theta, xi, dt, n_qubits)
-            integral = (integral[:, None] + dt*(v[:, None] + new)/2).reshape(-1)
+            # Updated on Wednesday Dec 23, 2026: the trapezoid rule has the exact mean of the integral of v given its first
+            # value (its error was divided by xi in the drift: infinite prices for a very small xi)
+            decay = np.exp(-kappa*dt)
+            mean_new = theta + (v - theta)*decay
+            shift = theta*dt + (v - theta)*(1 - decay)/kappa - dt*(v + mean_new)/2
+            integral = np.maximum(integral[:, None] + dt*(v[:, None] + new)/2 + shift[:, None], 0.0).reshape(-1)
             probability, v = (probability[:, None]*p).reshape(-1), new.reshape(-1)
         z, w = gauss_hermite(price_qubits)
         drift = r*T - integral/2 + rho/xi*(v - v0 - kappa*theta*T + kappa*integral)

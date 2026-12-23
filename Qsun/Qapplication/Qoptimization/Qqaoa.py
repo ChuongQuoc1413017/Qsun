@@ -29,7 +29,7 @@ Reference: E. Farhi, J. Goldstone, S. Gutmann, arXiv:1411.4028 (2014);
 import numpy as np
 from Qsun.Qwave import basis_states
 from Qsun.Qgates import Diagonal, Unitary
-from Qsun.Qapplication.Qoptimization.Qhamiltonian import diagonal
+from Qsun.Qapplication.Qoptimization.Qhamiltonian import diagonal, optimal_mask
 from Qsun.Qapplication.Qoptimization.Qoptimizers import finite_difference_gradient, adam
 from Qsun.Qapplication.Qoptimization.Qmixers import XYMixer, build_mixer
 
@@ -342,7 +342,7 @@ class QAOA:
         self.best_cost_ = float(self.cost[index])
         valid = np.isfinite(self.cost)
         best, worst = np.min(self.cost[valid]), np.max(self.cost[valid])
-        optimal = valid & np.isclose(self.cost, best)
+        optimal = optimal_mask(self.cost)
         self.success_probability_ = float(np.sum(self.probabilities_[optimal]))
         self.valid_probability_ = float(np.sum(self.probabilities_[valid]))
         # approximation ratio for a minimization: 1 = optimum, 0 = worst bitstring

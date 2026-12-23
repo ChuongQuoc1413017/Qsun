@@ -27,7 +27,7 @@ def expressibility(circuit_fn, n_params, n_samples=500, bins=75, seed=None):
         a = np.asarray(circuit_fn(rng.uniform(0, 2*np.pi, n_params)).amplitude)
         b = np.asarray(circuit_fn(rng.uniform(0, 2*np.pi, n_params)).amplitude)
         d = len(a)
-        fidelities[s] = abs(np.vdot(a, b))**2
+        fidelities[s] = min(abs(np.vdot(a, b))**2, 1.0)                # 1 + 1e-16 fell outside the histogram
     edges = np.linspace(0, 1, bins + 1)
     p = np.histogram(fidelities, bins=edges)[0]/n_samples
     q = (1 - edges[:-1])**(d - 1) - (1 - edges[1:])**(d - 1)          # Haar probability of each bin

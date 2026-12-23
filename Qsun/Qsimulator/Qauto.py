@@ -88,6 +88,25 @@ def make_simulator(method, n, max_bond=256, cutoff=1e-12, max_terms=2**20, **opt
         return _CLASSES[method](n, **options)
     raise ValueError(f"method must be 'auto' or one of {METHODS + NOISY_METHODS[:-2]}")
 
+def _run_or_raise(circuit, n, max_bond, cutoff, max_terms, cost, options, tolerance=1e-8):
+    """sparse simulator or MPS for a circuit without any method that is exact for sure; MemoryError when both fail"""
+    simulator, method = None, 'sparse'
+    if n <= 62 and not options:
+        try:
+            simulator = make_simulator('sparse', n, max_terms=max_terms).run(circuit.visual)
+        except MemoryError:
+            simulator = None
+    if simulator is None:
+        method = 'mps'
+        simulator = make_simulator('mps', n, max_bond, cutoff, **options)
+        simulator.run(circuit.visual)
+        if simulator.truncation_error > tolerance:
+            raise MemoryError(f"no exact method fits: a matrix product state with max_bond = {max_bond} loses a weight of "
+                              f"{simulator.truncation_error:.2g}. Increase max_memory, max_terms or max_bond, or accept the "
+                              "approximation with exact=False")
+    simulator.cost, simulator.chosen_method = cost, method
+    return simulator
+
 def simulate(circuit, method='auto', max_memory=8*2**30, max_bond=256, cutoff=1e-12, max_terms=2**20, exact=True,
              task=None, noise=None, optimize=False, **options):
     """run the gate log of a circuit (a lazy Qsimulator.Circuit, or any Qsun circuit, assumed to start in |0...0>)
@@ -121,6 +140,10 @@ def simulate(circuit, method='auto', max_memory=8*2**30, max_bond=256, cutoff=1e
     cost = None
     if method == 'auto':
         method, cost = choose_method(circuit, max_memory, max_bond, max_terms, exact, task)
+        # Updated on Wednesday Dec 23, 2026: when no method is certainly exact, the bounds may be pessimistic: try the sparse
+        # simulator, then the MPS, and check that nothing was truncated (before, a truncated MPS was returned)
+        if exact and noise is None and method == 'mps' and not cost['methods']['mps'].get('exact', True):
+            return _run_or_raise(circuit, n, max_bond, cutoff, max_terms, cost, options)
     simulator = make_simulator(method, n, max_bond, cutoff, max_terms, **options)
     simulator.run(circuit.visual)
     simulator.cost = cost

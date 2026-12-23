@@ -69,8 +69,9 @@ def stabilizer_renyi_entropy(wavefunction, alpha=2, max_qubits=12):
     psi, n = _psi(wavefunction)
     d = 2**n
     xi = pauli_spectrum(wavefunction, max_qubits)**2/d        # Xi_P = <P>^2 / 2^n, sum_P Xi_P = 1
-    if alpha == 1:
+    if alpha <= 1:                                           # Updated on Wednesday Dec 23, 2026: alpha = 0 counted the zeros
         xi = xi[xi > 1e-15]
+    if alpha == 1:
         value = -np.sum(xi*np.log2(xi)) - n
     else:
         value = np.log2(np.sum(xi**alpha))/(1 - alpha) - n

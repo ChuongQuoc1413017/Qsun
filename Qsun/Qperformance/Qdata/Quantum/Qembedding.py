@@ -93,7 +93,8 @@ def prepare_features(X, n_components, mean=None, components=None):
     if mean is None:
         mu, sd = X.mean(axis=0), np.maximum(X.std(axis=0), 1e-12)
         Z = (X - mu)/sd
-        axes = np.linalg.svd(Z - Z.mean(axis=0), full_matrices=False)[2][:n_components].T \
+        # Updated on Wednesday Dec 23, 2026: with fewer samples than components, the other axes complete the basis
+        axes = np.linalg.svd(Z - Z.mean(axis=0), full_matrices=len(Z) < n_components)[2][:n_components].T \
             if Z.shape[1] > n_components else None
     else:
         if isinstance(mean, tuple) and len(mean) == 3:

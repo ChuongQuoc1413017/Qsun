@@ -57,6 +57,8 @@ def benchmark_methods(target, noise_levels, threshold=0.9, methods=('dfe', 'shad
 
 def cross_check(circuit, tolerance=1e-8):
     """compare the final state of a Qsun circuit with Qiskit's (via OpenQASM 2); needs qiskit
+    two states of Qsun are compared, and the lowest fidelity is returned: the gates of the circuit (so a mistake of the
+    export is seen), and the exported program read again by Qsun
     returns dict: fidelity (|<psi_qsun|psi_qiskit>|^2), agree (bool), qasm (the exported program)"""
     from Qsun.Qqasm import from_qasm, to_qasm
     try:
@@ -69,10 +71,11 @@ def cross_check(circuit, tolerance=1e-8):
     reference = np.asarray(Statevector.from_instruction(qc).reverse_qargs().data)
     # Updated on Wednesday Dec 09, 2026: the QASM program starts from |0...0>, so Qsun's gates are replayed from
     # |0...0> too (a circuit started from a prepared state was reported as disagreeing with Qiskit)
-    # Updated on Wednesday Dec 23, 2026: with the gates of Qgates (before, with the matrices of the gate log, so a mistake
-    # in a gate was not seen)
-    psi = np.asarray(from_qasm(text).amplitude)
-    F = float(abs(np.vdot(psi, reference))**2)
+    # Updated on Wednesday Dec 23, 2026: with the functions of Qgates (before, with the matrices of the gate log, so a
+    # mistake in a gate was not seen)
+    from Qsun.Qsimulator.Qstatevector import StateVectorSimulator
+    states = [StateVectorSimulator(circuit.qubit_num).run(circuit.visual).wavefunction, from_qasm(text)]
+    F = min(float(abs(np.vdot(np.asarray(w.amplitude), reference))**2) for w in states)
     return {'fidelity': F, 'agree': F >= 1 - tolerance, 'qasm': text}
 
 def report(results):

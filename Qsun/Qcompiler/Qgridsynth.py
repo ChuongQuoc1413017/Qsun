@@ -419,6 +419,8 @@ def approximate_rz(theta, epsilon=1e-3):
     are both approximated, and the word with fewer T gates is kept"""
     if not 1e-14 <= epsilon:
         raise ValueError("epsilon must be at least 1e-14")
+    if abs(theta) > 4*np.pi:                                 # Updated on Wednesday Dec 23, 2026: the series fails above 1e5
+        theta = 2*np.arctan2(np.sin(theta/2), np.cos(theta/2))
     max_k = int(1.5*np.log2(1/min(epsilon, 1))) + 20
     words = []
     for shift in (0, 1):

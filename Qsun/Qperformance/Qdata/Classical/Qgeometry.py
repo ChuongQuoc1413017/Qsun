@@ -44,6 +44,7 @@ def intrinsic_dim_twonn(X, fraction=0.9):
         return float('nan')                          # discrete data (duplicate points): no valid ratio
     mu = mu[:max(int(np.floor(fraction*N)), 1)]
     F = np.arange(1, len(mu) + 1)/N                   # empirical CDF over all N ratios, then the largest are dropped
+    mu, F = mu[F < 1], F[F < 1]                       # fraction = 1: the last ratio has an infinite logarithm
     x, y = np.log(mu), -np.log(1 - F)
     return float(np.sum(x*y)/max(np.sum(x*x), 1e-30))
 

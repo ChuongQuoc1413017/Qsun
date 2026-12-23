@@ -66,13 +66,14 @@ def _spanning_tree_weight(W):
     return total
 
 def _is_matrix(W):
-    """nested lists: a matrix (square, symmetric, zero diagonal; edges have 2 or 3 entries) or a list of edges?
+    """nested lists: a matrix (square; edges have 2 or 3 entries) or a list of edges?
     Created on Wednesday Dec 23, 2026: a matrix given as nested lists was read as a list of edges"""
     size = {len(row) for row in W}
     if size != {len(W)}:
         return False
     A = np.asarray(W, dtype=float)
-    return len(A) > 3 or np.array_equal(A, A.T) and not np.any(np.diag(A))
+    # a row (i, i[, w]) is not an edge
+    return len(A) > 3 or bool(np.any(A[:, 0] == A[:, 1])) or np.array_equal(A, A.T) and not np.any(np.diag(A))
 
 class PauliCorrelationMaxCut:
     def __init__(self, W, n_qubits=None, k=2, n_layers=None, alpha=None, beta=0.5, iterations=150, n_restarts=2, seed=0):

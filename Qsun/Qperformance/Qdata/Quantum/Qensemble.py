@@ -9,7 +9,7 @@ Complexity of an ensemble of quantum states E = {|psi_1>, ..., |psi_N>} on n qub
     - ensemble_entanglement      : mean and variance of the half-cut entanglement entropy (nats)
     - ensemble_total_correlation : mean multi-information I_multi (nats)
     - ensemble_magic             : mean stabilizer Renyi-2 entropy (bits)
-    - ensemble_qfi               : mean normalized collective-spin quantum Fisher information F-bar in [1/n, 1]
+    - ensemble_qfi               : mean normalized collective-spin quantum Fisher information F-bar in [0, 1]
     - ensemble_bond_dimension    : mean MPS bond dimension, and its log2 (bits)
     - fubini_study_persistence   : quantum topological complexity
                                    C_top^(q)(E) = sum_{k >= 1} sum_i (l_{k,i} / (pi/2))^2, l = lifetimes of the
@@ -88,7 +88,7 @@ def ensemble_expressibility(states, n_pairs=2000, bins=75, seed=0):
     rng = np.random.default_rng(seed)
     i = rng.integers(0, N, n_pairs)
     j = (i + rng.integers(1, N, n_pairs)) % N
-    F = np.abs(np.sum(psi[i].conj()*psi[j], axis=1))**2
+    F = np.minimum(np.abs(np.sum(psi[i].conj()*psi[j], axis=1))**2, 1.0)      # 1 + 1e-16 fell outside the histogram
     edges = np.linspace(0, 1, bins + 1)
     P = np.histogram(F, bins=edges)[0]/n_pairs
     Q = (1 - edges[:-1])**(D - 1) - (1 - edges[1:])**(D - 1)

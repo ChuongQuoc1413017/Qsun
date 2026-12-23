@@ -42,12 +42,16 @@ class AdvectionDiffusionEquation(_GridEquation):
 
     def classical(self, u0, t):
         """solution of the same discretized equation by a fast Fourier transform"""
-        return np.fft.ifftn(np.exp(self.symbol()*t)*np.fft.fftn(self._field(u0))).real
+        u0 = self._field(u0)
+        u = np.fft.ifftn(np.exp(self.symbol()*t)*np.fft.fftn(u0))
+        return u if np.iscomplexobj(u0) else u.real          # Updated on Wednesday Dec 23, 2026: complex data are kept
 
     def solve(self, u0, t, n_steps=None, order=2, load=False):
         """dict: u at time t, success_probability, qubits, nodes, circuit (None if n_steps=None: exact unitaries)"""
-        out = self.lchs.solve(self._field(u0).ravel(), t, n_steps, order, load)
-        out['u'] = out['u'].reshape(self.shape).real
+        u0 = self._field(u0)
+        out = self.lchs.solve(u0.ravel(), t, n_steps, order, load)
+        out['u'] = out['u'].reshape(self.shape)
+        out['u'] = out['u'] if np.iscomplexobj(u0) else out['u'].real
         return out
 
 class HeatEquation(AdvectionDiffusionEquation):

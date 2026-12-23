@@ -130,6 +130,7 @@ def _two_site_overlap(a, b, q):
 class MPSLoader:
     def __init__(self, data, qubit_num=None, n_layers=2, sweeps=10, degree=24, max_bond=32, cutoff=1e-14, tol=1e-10):
         """data: a vector, a function of t in [0, 1] (with qubit_num), or a list of MPS tensors"""
+        self._data = None                                    # what `fidelity` compares with, before the truncation
         if callable(data):
             if qubit_num is None:
                 raise ValueError("qubit_num is needed for a function")
@@ -139,8 +140,10 @@ class MPSLoader:
             if any(s[1] != 2 for s in shapes) or shapes[0][0] != 1 or shapes[-1][2] != 1 or \
                     any(a[2] != b[0] for a, b in zip(shapes, shapes[1:])):
                 raise ValueError("the tensors must have the shapes (left bond, 2, right bond), with matching bonds")
-            self.tensors = compress_tensors([np.asarray(t) for t in data], max_bond, cutoff)
+            self._data = [np.asarray(t) for t in data]
+            self.tensors = compress_tensors(self._data, max_bond, cutoff)
         else:
+            self._data = np.asarray(data)
             self.tensors = vector_tensors(data, max_bond, cutoff)
         self.qubit_num = n = len(self.tensors)
         if n < 2 or n_layers < 1:
@@ -183,7 +186,20 @@ class MPSLoader:
         return psi.tensors
 
     def fidelity(self):
-        return float(abs(mps_overlap(self.tensors, self.output()))**2)
+        """|<data|circuit>|^2 with the given vector or tensors (for a function: with its tensors)
+        Updated on Wednesday Dec 23, 2026: it compared with the data truncated to max_bond"""
+        out = self.output()
+        if self._data is None:
+            return float(abs(mps_overlap(self.tensors, out))**2)
+        if isinstance(self._data, list):
+            norm = abs(mps_overlap(self._data, self._data))
+            return float(abs(mps_overlap(self._data, out))**2/norm)
+        x = self._data.reshape(-1)
+        x = np.concatenate([x, np.zeros(2**self.qubit_num - len(x))])
+        rest = x.conj().reshape(1, -1)/np.linalg.norm(x)     # contraction from the first qubit
+        for t in out:
+            rest = np.einsum('asr,asb->br', rest.reshape(t.shape[0], 2, -1), t)
+        return float(abs(rest.item())**2)
 
     def circuit(self, lazy=None):
         """Qsun circuit; lazy: gate log only (default for more than 20 qubits), to be run with Qsimulator.simulate"""

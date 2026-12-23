@@ -6,7 +6,7 @@ Resource-type complexity of a pure quantum state |psi> on n qubits
     - stabilizer_magic       : stabilizer Renyi-2 entropy M_2 = -log2( sum_P <psi|P|psi>^4 / 2^n ) (bits):
                                0 for stabilizer states, log2(4/3) for |T> = T|+>
     - collective_spin_qfi    : normalized quantum Fisher information of the collective spin,
-                               max_n F_Q[psi, J_n] / n^2 in [1/n, 1], F_Q = 4 Var_psi(J_n), J_n = 1/2 sum_i n . sigma_i
+                               max_n F_Q[psi, J_n] / n^2 in [0, 1] (1/n: product states), F_Q = 4 Var_psi(J_n), J_n = 1/2 sum_i n . sigma_i
                                (1/n product states, (3n-2)/n^2 W states, 1 GHZ states): multipartite entanglement
     - mps_bond_dimension     : smallest bond dimension of a matrix-product state with discarded weight < epsilon
                                at every cut (maximum over the cuts): the cost of a tensor-network simulation
@@ -58,7 +58,7 @@ def mps_bond_dimension(state, epsilon=1e-2):
     for cut in range(1, n):
         s = np.linalg.svd(psi.reshape(2**cut, -1), compute_uv=False)**2
         tail = np.concatenate([np.cumsum(s[::-1])[::-1][1:], [0.0]])    # weight discarded when keeping i + 1 values
-        bond = max(bond, int(np.argmax(tail < epsilon)) + 1)
+        bond = max(bond, int(np.argmax(tail < max(epsilon, 1e-14))) + 1)
     return bond
 
 def mps_bond_entropy(state, epsilon=1e-2):

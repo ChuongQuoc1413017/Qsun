@@ -40,9 +40,11 @@ def _normalized(sample):
         return xp.concatenate([x, xp.zeros(2**n - len(x), x.dtype)])/xp.linalg.norm(x), n
     x = np.asarray(sample).reshape(-1)
     x = x.astype(complex) if np.iscomplexobj(x) else x.astype(float)
-    if len(x) == 0 or not np.all(np.isfinite(x)) or np.linalg.norm(x) == 0:
+    if len(x) == 0 or not np.all(np.isfinite(x)) or not np.any(x):
         raise ValueError("the sample must be a finite non-zero vector")
     n = max(int(np.ceil(np.log2(len(x)))), 1)
+    if not 1e-150 < np.linalg.norm(x) < 1e150:               # the squares would overflow or vanish
+        x = x/np.max(np.abs(x))
     return np.concatenate([x, np.zeros(2**n - len(x), dtype=x.dtype)])/np.linalg.norm(x), n
 
 def encoding_fidelity(circuit, sample):
@@ -80,20 +82,28 @@ def uniformly_controlled_rotation(circuit, axis, controls, target, angles, thres
     move(0)
     return cnots
 
+def _root(squares, xp):
+    """square root with the derivative 0 (not NaN) at 0, for jax.grad"""
+    positive = squares > 0
+    return xp.where(positive, xp.sqrt(xp.where(positive, squares, 1.0)), 0.0)
+
 def load_vector(circuit, qubits, sample, threshold=0.0):
-    """prepare the normalized sample on `qubits` (all in |0>), up to a global phase"""
+    """prepare the normalized sample on `qubits` (all in |0>), up to a global phase
+    Updated on Wednesday Dec 23, 2026: finite derivatives with jax.grad when the sample has zeros or is padded"""
     x, n = _normalized(sample)
     if len(qubits) != n:
         raise ValueError(f"the sample needs {n} qubits")
     real, qubits, xp = not np.iscomplexobj(x), list(qubits), _xp(x) if is_jax(x) else np
-    levels = [xp.abs(x) if not real else x]
+    levels = [_root(xp.real(x)**2 + xp.imag(x)**2, xp) if not real else x]
     for _ in range(n - 1):                                   # norms of the halves, quarters, ...
-        levels.append(xp.sqrt(xp.sum(xp.abs(levels[-1].reshape(-1, 2))**2, axis=1)))
+        levels.append(_root(xp.sum(levels[-1].reshape(-1, 2)**2, axis=1), xp))
     for q in range(n):
         v = levels[n - 1 - q].reshape(-1, 2)                 # real data: the last level holds the signs
-        uniformly_controlled_rotation(circuit, 'Y', qubits[:q], qubits[q], 2*xp.arctan2(v[:, 1], v[:, 0]), threshold)
+        empty = (v[:, 0] == 0) & (v[:, 1] == 0)              # no weight: any angle, here 0
+        angles = 2*xp.arctan2(v[:, 1], xp.where(empty, 1.0, v[:, 0]))
+        uniformly_controlled_rotation(circuit, 'Y', qubits[:q], qubits[q], angles, threshold)
     if not real:
-        phase = xp.where(xp.abs(x) > 0, xp.angle(x), 0.0)
+        phase = xp.angle(xp.where(x == 0, 1.0, x))
         for q in range(n - 1, -1, -1):
             v = phase.reshape(-1, 2)
             uniformly_controlled_rotation(circuit, 'Z', qubits[:q], qubits[q], v[:, 1] - v[:, 0], threshold)

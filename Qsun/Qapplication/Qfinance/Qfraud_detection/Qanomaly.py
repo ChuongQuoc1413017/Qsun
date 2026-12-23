@@ -89,18 +89,18 @@ class QuantumOneClassSVM:
         return np.asarray(feature_states(self.scale*X, self.feature_map)) if self.kernel == 'quantum' else X
 
     def _gram(self, F1, F2):
-        return np.abs(F1.conj() @ F2.T)**2 if self.kernel == 'quantum' else rbf_kernel(F1, F2, self.gamma)
+        return np.abs(F1.conj() @ F2.T)**2 if self.kernel == 'quantum' else rbf_kernel(F1, F2, self.gamma_)
 
     def fit(self, X):
         """X: transactions (mostly normal), no labels"""
         X = np.asarray(X, dtype=float)
         self.mean_, self.std_ = X.mean(axis=0), np.maximum(X.std(axis=0), 1e-12)
         F = self._features(X)
+        # Updated on Wednesday Dec 23, 2026: a second fit kept the default gamma of the first data
+        self.gamma_ = 1/(X.shape[1]*max(F.var(), 1e-12)) if self.kernel == 'rbf' and self.gamma is None else self.gamma
         self.alpha_, self.rho_ = one_class_smo(self._gram(F, F), self.nu)
         keep = self.alpha_ > 1e-12
         self.support_, self.weights_ = F[keep], self.alpha_[keep]
-        if self.kernel == 'rbf' and self.gamma is None:
-            self.gamma = 1/(X.shape[1]*max(F.var(), 1e-12))
         return self
 
     def score_samples(self, X):

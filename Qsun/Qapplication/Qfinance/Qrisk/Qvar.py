@@ -56,6 +56,8 @@ class RiskAnalysis:
         return float(self.levels[np.argmax(cumulative >= alpha - 1e-12)])
 
     def cvar(self, alpha=0.95):
+        """mean loss from VaR on, E[L | L >= VaR] (tail conditional expectation). For a discrete loss it can be below
+        VaR + E[(L - VaR)^+]/(1 - alpha), the definition of DerivativePortfolioRisk and CVaROptimizer"""
         v = self.var(alpha)
         tail = self.values >= v
         return float(self.probabilities[tail] @ self.values[tail]/self.probabilities[tail].sum())

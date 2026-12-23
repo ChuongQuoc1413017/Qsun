@@ -15,7 +15,7 @@ References: F. Baez et al., Proc. Natl. Acad. Sci. 117, 26123 (2020) (dynamical 
 import numpy as np
 from Qsun.Qwave import Wavefunction
 from Qsun.Qgates import H
-from Qsun.Qapplication.Qoptimization.Qansatz import pauli_action
+from Qsun.Qapplication.Qoptimization.Qansatz import PauliOperator, pauli_action
 from Qsun.Qapplication.Qphysics.Qmany_body.Qdynamics import time_evolution, trotter_circuit
 from Qsun.Qapplication.Qphysics.Qmany_body.Qscrambling import _controlled_pauli
 
@@ -39,7 +39,9 @@ def correlation_circuit(hamiltonian, psi, A, B, t, n_steps=10):
 
 def structure_factor(hamiltonian, psi, momenta, frequencies, operator='Z', eta=0.1, n_steps=None):
     """array S(q, w) (momenta, frequencies); operator: one-qubit Pauli letter O_j; eta: width of the peaks
-    n_steps: Trotter steps per time step (default: exact evolution)"""
+    n_steps: Trotter steps per time step (default: exact evolution)
+    Updated on Wednesday Dec 23, 2026: also right for a state that is not an eigenstate (real part of the formula): the
+    negative times are computed too"""
     psi = np.asarray(psi, dtype=complex)
     n, w = int(np.log2(len(psi))), np.asarray(frequencies, dtype=float)
     norm = 2*sum(abs(c) for c, _ in hamiltonian)
@@ -48,12 +50,19 @@ def structure_factor(hamiltonian, psi, momenta, frequencies, operator='Z', eta=0
     actions = [pauli_action('I'*j + operator + 'I'*(n - 1 - j)) for j in range(n)]
     def apply(v, q):
         return sum(np.exp(1j*q*j)*(v*phase)[target] for j, (target, phase) in enumerate(actions))
-    states = np.array([psi] + [apply(psi, q) for q in momenta])
-    C = np.zeros((len(momenta), len(times)), dtype=complex)
-    for k in range(len(times)):
-        if k:
-            states = time_evolution(hamiltonian, states, dt, n_steps)
-        for i, q in enumerate(momenta):                      # <psi|O_q(t)^dag O_q|psi>
-            C[i, k] = np.vdot(apply(states[0], q), states[i + 1])
+    def correlations(step):                                  # <psi|O_q(t)^dag O_q|psi>, t = 0, step, 2 step, ...
+        states = np.array([psi] + [apply(psi, q) for q in momenta])
+        C = np.zeros((len(momenta), len(times)), dtype=complex)
+        for k in range(len(times)):
+            if k:
+                states = time_evolution(hamiltonian, states, step, n_steps)
+            for i, q in enumerate(momenta):
+                C[i, k] = np.vdot(apply(states[0], q), states[i + 1])
+        return C
+    C = correlations(dt)
+    Hpsi = PauliOperator(hamiltonian).apply(psi)
+    energy = np.vdot(psi, Hpsi)/np.vdot(psi, psi)
+    if np.linalg.norm(Hpsi - energy*psi) > 1e-6*max(norm, 1e-300)*np.linalg.norm(psi):      # not an eigenstate
+        C = (C + correlations(-dt).conj())/2
     weight = np.exp(-(eta*times)**2/2)*np.where(times == 0, 0.5, 1.0)*dt
     return (np.exp(1j*np.outer(w, times)) @ (weight*C).T).T.real/(np.pi*n)       # t < 0: complex conjugate

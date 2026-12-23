@@ -174,6 +174,8 @@ def route_objective(terminal_pairs, mode='contracted'):
     from Qsun.Qnetwork.Qrouting import path_fidelity
     cache = {}
     def best(net, u, v):
+        if u == v:                                          # nothing to send
+            return 1.0 if u in net else 0.0
         path = net.shortest_path(u, v, 'fidelity') if (u in net and v in net) else None
         return path_fidelity(net, path) if path else 0.0
     def objective(original, sub):
@@ -216,7 +218,7 @@ def functional_sampling(network, n_nodes, objective, start=None, mode=None, cand
         if not pool:
             pool = [v for v in nodes if v not in chosen]
         scores = [objective(network, network.subnetwork(chosen + [v], mode)) for v in pool]
-        best = np.flatnonzero(np.isclose(scores, np.max(scores)))
+        best = np.flatnonzero(np.asarray(scores) >= np.max(scores) - 1e-12*max(1.0, abs(np.max(scores))))      # equal scores
         chosen.append(pool[best[rng.integers(len(best))]])
     return chosen[:n_nodes]
 

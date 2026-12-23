@@ -371,7 +371,10 @@ class DynamicalLieAlgebra:
     def contains(self, operator, tol=1e-8):
         """True if the traceless part of the Hamiltonian (or of the state / density matrix) belongs to i g"""
         t, norm2 = _traces(operator, self.qubit_num, self._keys)
-        return bool(np.sum((self._Q @ t)**2)/2**self.qubit_num >= (1 - tol)*norm2 - tol)
+        # Updated on Wednesday Dec 23, 2026: relative to the size of the operator (every operator with coefficients of 1e-5 was
+        # accepted); the traceless part of a state or density matrix has a rounding error
+        text = isinstance(operator, (str, tuple)) or (isinstance(operator, list) and operator and isinstance(operator[0], tuple))
+        return bool(np.sum((self._Q @ t)**2)/2**self.qubit_num >= (1 - tol)*norm2 - (0.0 if text else 1e-13))
 
     def adjoint_representation(self):
         """antisymmetric matrices of ad_{i H_k} for the generators in the orthonormal basis: column j holds the

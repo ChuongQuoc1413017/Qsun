@@ -4,6 +4,29 @@ Changelog
 Qsun 2.0.0 (December 2026)
 --------------------------
 
+23 December 2026: fixes from a review of all the packages
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Wrong results without an error. **Results of these kinds must be computed again:**
+
+- Numba backend, 12 qubits or more: rotations below about 2·10⁻⁵ were dropped by the gate fusion (for example many small time steps). Trajectories of a noise model dropped such small coherent errors on all backends.
+- ``simulate`` with the state vector ignored an angle given as a JAX value or a 0-d NumPy array. ``to_qasm`` and ``density_matrix`` stopped with an error. Such angles are now stored as numbers.
+- ``simulate(exact=True)`` could return a truncated matrix product state for large circuits. It now raises ``MemoryError``; ``exact=False`` accepts the approximation. The sparse simulator is no longer chosen above ``max_terms``.
+- ``SchrodingerisedOption.quantum_price`` was wrong for very large volatilities (58.2 instead of 80.1 for sigma = 1.5, T = 2). The grid is refined, and a warning is given when that is not enough.
+- Error correction with erasures: the decoder corrected at most one other error. Codes of larger distance were decoded wrongly; for the Steane and Shor codes the error rates change by about 1 %.
+- ``NoiseModel``: the gates can be given as one string, such as ``'CX'`` or ``'all'``. Before, this gave no noise.
+
+Other fixes:
+
+- Core: OpenQASM programs with ``reset`` after ``measure``, ``bit a = measure q[0];`` and custom gates with a name such as ``xgate``; ``collapse_one`` for states that are not exactly normalized; qubit indices of type ``np.int8``.
+- Networks and encodings: ``purification_rounds`` rejects unknown protocols, ``expected_time`` for links of a few centimetres, ``functional_sampling`` with large objectives, ``route_objective`` with equal terminals. ``jax.grad`` of ``Mottonen_encode`` is finite with zeros in the data, ``MPSLoader.fidelity`` compares with the given data, and ``dense_encode`` rejects an odd number of features.
+- Compiler: correct circuits are no longer rejected on a device with spare qubits, the basis ``'clifford+t'`` also rewrites gates given as matrices, ``approximate_rz`` works for very large angles, and ``absorb_swaps`` does not increase the cost.
+- Verification: ``circuit_equivalence`` counts the small rotations that the exact methods round, so many of them no longer pass as equal, and it rejects circuits of different sizes with every method. ``cross_check`` compares both the gates of the circuit and the exported program with Qiskit. ``samples_to_distinguish`` holds for a threshold at the midpoint, not for a majority vote.
+- Analysis and data: ``expressibility`` of circuits with few different states (0 instead of 12.95), ``stabilizer_renyi_entropy(alpha=0)``, ``contains`` for operators with small coefficients, ``encode_dataset`` with fewer samples than qubits, distances of data with a very large offset.
+- Algorithms and learning: ``hhl`` and ``qsvt_linear_solver`` for matrices with very small entries, optimal solutions of costs with a large offset or a small scale, ``converged_`` of ``AdaptVQE``, a warning when the support vector machine does not converge.
+- Physics: complex data in the heat, advection–diffusion, wave and Maxwell equations, ``krylov_diagonalization`` with few shots, ``structure_factor`` for states that are not eigenstates, a negative ``shift`` in ``LCHS``.
+- Finance: ``reference_price`` of digital Heston options (it was the price of a put), and Heston prices with about half the discretization error; ``quantum_greeks`` with 2 or 3 qubits; a second ``fit`` of ``QuantumOneClassSVM``; ``rank_transform`` with equal values; the CVaR of ``nested_monte_carlo``; dates such as ``2024-10-1`` in ``load_prices``; the default penalty of ``ETFOptimizer``; ``gauss_hermite`` with 9 qubits or more.
+
 23 December 2026: fixes from a bug report
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

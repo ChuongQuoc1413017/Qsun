@@ -119,7 +119,7 @@ class RepeaterChain:
         vanish (Monte Carlo when the attempt times differ or the sum needs more than max_slots slots)
         Updated on Wednesday Dec 09, 2026: the sum stopped silently after 10^6 slots (600 km, 2 links: 2634 s
         instead of 5625 s)"""
-        if np.allclose(self.tau, self.tau[0]):
+        if np.allclose(self.tau, self.tau[0], rtol=1e-6, atol=0):         # relative: the times can be nanoseconds
             # E[max K] = sum_{k >= 0} (1 - prod_i (1 - (1 - p_i)^k))
             q = 1 - self.p
             total, step = 0.0, min(max(4096, int(1/self.p.min())), 2**20)

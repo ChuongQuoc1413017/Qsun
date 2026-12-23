@@ -140,8 +140,9 @@ def estimate_costs(log, n, max_bond=256, max_terms=2**20, task=None):
                 'max_bond_bound': max(chi_bound, default=1), 'exact': max(chi_bound, default=1) <= max_bond,
                 'operations': mps_ops, 'memory': 16*n*2*min(max(chi_bound, default=1), max_bond)**2,
                 'reason': None if max_block <= 6 else f'gates on {max_block} > 6 qubits'},
-        'sparse': {'applicable': n <= 62, 'nonzeros_bound': _pow2(log_nnz), 'operations': sparse_ops,
-                   'memory': 24*_pow2(log_nnz), 'reason': None if n <= 62 else 'more than 62 qubits'},
+        'sparse': {'applicable': n <= 62 and _pow2(log_nnz) <= max_terms, 'nonzeros_bound': _pow2(log_nnz), 'operations': sparse_ops,
+                   'memory': 24*_pow2(log_nnz), 'reason': 'more than 62 qubits' if n > 62 else
+                                                         (None if _pow2(log_nnz) <= max_terms else f'more than {max_terms} terms')},
     }
     methods.update(_new_methods(log, n, info, _pow2(log_nnz), task))
     for name, m in methods.items():                 # a method must compute what is asked for
@@ -235,7 +236,8 @@ def _sv(n, gates):
     return {'applicable': True, 'memory': 16.0*_pow2(n), 'operations': 4.0*gates*_pow2(n)}
 
 def choose(methods, max_memory=8*2**30, exact=True):
-    """cheapest applicable method (exact ones only when exact=True) with memory <= max_memory"""
+    """cheapest applicable method (exact ones only when exact=True) with memory <= max_memory
+    when nothing fits: 'mps' (truncated: simulate checks its error) or 'state_vector'"""
     best, best_cost = None, np.inf
     for name, m in methods.items():
         if not isinstance(m, dict) or not m.get('applicable', False):

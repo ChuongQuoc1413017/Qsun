@@ -131,14 +131,18 @@ def circuit_equivalence(reference, implementation, qubit_num=None, method='unita
         'decision_diagram', 'rewriting' and 'auto' (the cheapest method that decides). ValueError when a method cannot decide
         epsilon    : approximate equivalence, accept min_phi ||U - e^{i phi} V|| <= epsilon ('unitary' or 'auto', n <= 10)
         zero_input : compare the output states for the input |0...0> only"""
+    sizes = {c.qubit_num if hasattr(c, 'qubit_num') else len(c).bit_length() - 1 for c in (reference, implementation)
+             if hasattr(c, 'qubit_num') or isinstance(c, np.ndarray)}
+    if len(sizes) > 1:                             # Updated on Wednesday Dec 23, 2026: 'random' and zero_input ignored it
+        raise ValueError("the two circuits act on different numbers of qubits")
     if method in ('auto', 'stabilizer', 'path_sum', 'decision_diagram', 'rewriting') and epsilon is None:
         from Qsun.Qperformance.Qverify import Qequivalence as eq
         if method == 'auto':
             return eq.equivalence_auto(reference, implementation, tolerance, seed, zero_input, **options)
         if method == 'stabilizer':
-            return eq.equivalence_stabilizer(reference, implementation, zero_input)
+            return eq.equivalence_stabilizer(reference, implementation, zero_input, tolerance)
         if method == 'path_sum':
-            return eq.equivalence_path_sum(reference, implementation, zero_input, **options)
+            return eq.equivalence_path_sum(reference, implementation, zero_input, tolerance=tolerance, **options)
         if method == 'rewriting':
             return eq.equivalence_rewriting(reference, implementation, **options)
         return eq.equivalence_decision_diagram(reference, implementation, tolerance, zero_input=zero_input, **options)

@@ -251,7 +251,7 @@ def qasm_operations(source):
             source = f.read()
     text = _strip_comments(source)
     gates = {}
-    pattern = re.compile(r'gate\s+([A-Za-z_]\w*)\s*(\(([^)]*)\))?\s*([^{]*)\{([^}]*)\}', re.S)
+    pattern = re.compile(r'\bgate\s+([A-Za-z_]\w*)\s*(\(([^)]*)\))?\s*([^{]*)\{([^}]*)\}', re.S)
     for m in list(pattern.finditer(_LIBRARY)) + list(pattern.finditer(text)):
         name = m.group(1)
         params = [p.strip() for p in (m.group(3) or '').split(',') if p.strip()]
@@ -334,6 +334,12 @@ def qasm_operations(source):
         if m or m3:
             qarg, carg = (m.group(1), m.group(2)) if m else (m3.group(2), m3.group(1))
             qubits = resolve(qarg, qregs)
+            declared = re.fullmatch(r'bit\s*(\[\s*(\d+)\s*\])?\s+([A-Za-z_]\w*)', carg.strip())
+            if declared:                                       # bit c = measure q[0];  (OpenQASM 3)
+                carg = declared.group(3)
+                if carg in cregs:
+                    raise ValueError(f"the classical register '{carg}' is declared twice")
+                cregs[carg] = int(declared.group(2) or 1)
             cname = re.match(r'\s*([A-Za-z_]\w*)', carg).group(1)
             cm = re.fullmatch(r'\s*[A-Za-z_]\w*\s*\[\s*(\d+)\s*\]\s*', carg)
             cbits = [int(cm.group(1))] if cm else list(range(len(qubits)))
@@ -495,8 +501,9 @@ def from_qasm(source, seed=None, noise=None, lazy=False):
             measured[op[1]] = op[2] if op[2] is not None else ('meas', op[1])
             measurements.append((op[1], op[2]))
         elif op[0] == 'reset':
-            collapse_one(circuit, op[1])
-            measured.pop(op[1], None)
+            value = collapse_one(circuit, op[1])
+            if op[1] in measured:                              # measured before the reset: the outcome is kept
+                outcomes[measured.pop(op[1])] = value
             if measure_one(circuit, op[1])[1] > 0.5:
                 X(circuit, op[1])
     circuit.qasm = {'registers': registers, 'measurements': measurements, 'mid_circuit_outcomes': outcomes}

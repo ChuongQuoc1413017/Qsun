@@ -230,10 +230,14 @@ def clifford_t(log, epsilon):
 def expand_rotations(log):
     """RX, RY, RZ and sqrt(X) by multiples of pi/4 written with H and phase gates (S, T, Z, and P(angle) for the inverses):
     RX = H RZ H, RY = S RX S^dagger (up to a global phase; same number of T gates)
-    Created on Wednesday Dec 23, 2026: compile_circuit left these rotations in the basis 'clifford+t'"""
+    Created on Wednesday Dec 23, 2026: compile_circuit left these rotations in the basis 'clifford+t', and the gates given
+    as a matrix that are exact products of Clifford and T gates"""
     out = []
     for entry in log:
         g = Gate(entry)
+        if g.name == 'U' and len(g.qubits) == 1:
+            out += expand_rotations(one_qubit_gates(g.matrix, g.qubits[0]))
+            continue
         if g.name not in ('RX', 'RY', 'RZ', 'XS'):
             out.append(entry)
             continue

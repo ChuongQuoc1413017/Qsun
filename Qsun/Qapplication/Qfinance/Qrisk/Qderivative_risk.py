@@ -33,6 +33,8 @@ class DerivativePortfolioRisk:
         """positions: list of (quantity, 'call' | 'put' | 'stock', strike, maturity) on one underlying (stock: strike and
         maturity None; quantity < 0: sold); horizon in years, before all the maturities; mu: real-world drift (default r)
         n_qubits: 2^n scenarios; degree: even degree of the polynomials = uses of the pricing circuit"""
+        if any(p[1] not in ('call', 'put', 'stock') for p in positions):
+            raise ValueError("a position is a 'call', a 'put' or a 'stock'")
         if any(p[1] != 'stock' and p[3] <= horizon for p in positions):
             raise ValueError("the options must expire after the horizon")
         if degree < 2 or degree % 2:
@@ -157,7 +159,7 @@ class DerivativePortfolioRisk:
 
     def nested_monte_carlo(self, alpha=0.95, n_scenarios=1000, n_paths=100, seed=None):
         """classical baseline: every scenario is priced with n_paths simulated final prices; dict: var, cvar, pricing_calls"""
-        check_confidence(alpha)
+        check_confidence(alpha, 1 - 1e-12)
         rng = np.random.default_rng(seed)
         S = rng.choice(self.prices, n_scenarios, p=self.probabilities)
         total = np.zeros(n_scenarios)
@@ -170,5 +172,8 @@ class DerivativePortfolioRisk:
             final = S[:, None]*np.exp((self.r - self.sigma**2/2)*tau + self.sigma*np.sqrt(tau)*z)
             sign = 1 if kind == 'call' else -1
             total += q*np.exp(-self.r*tau)*np.maximum(sign*(final - K), 0).mean(axis=1)
-        r = RiskAnalysis(self.value_today - total, np.ones(n_scenarios))
-        return {'var': r.var(alpha), 'cvar': r.cvar(alpha), 'pricing_calls': n_scenarios*n_paths}
+        losses = self.value_today - total
+        v = RiskAnalysis(losses, np.ones(n_scenarios)).var(alpha)
+        # Updated on Wednesday Dec 23, 2026: same definition as `cvar` (the scenarios can have equal losses)
+        cvar = float(v + np.maximum(losses - v, 0).mean()/(1 - alpha))
+        return {'var': v, 'cvar': cvar, 'pricing_calls': n_scenarios*n_paths}

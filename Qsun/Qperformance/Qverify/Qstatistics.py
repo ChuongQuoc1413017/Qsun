@@ -120,8 +120,10 @@ def wilson_interval(successes, n, confidence=0.95):
     return lower, upper
 
 def samples_to_distinguish(trace_distance, delta):
-    """copies so that the Helstrom measurement on each copy + majority vote errs with probability <= delta
-    (each copy is right with probability (1 + D)/2; Hoeffding: N >= 2 ln(1/delta)/D^2)"""
+    """copies so that the Helstrom measurement {P, 1 - P} on each copy errs with probability <= delta, whatever the state
+    decide for rho when the outcome P appears more than N (p + q)/2 times, p = tr(P rho), q = tr(P sigma), p - q = D
+    (Hoeffding: N >= 2 ln(1/delta)/D^2)
+    Updated on Wednesday Dec 23, 2026: the text promised it for a majority vote, which is right only when p + q = 1"""
     _check_eps_delta(trace_distance, delta)
     return int(math.ceil(2*math.log(1/delta)/trace_distance**2))
 

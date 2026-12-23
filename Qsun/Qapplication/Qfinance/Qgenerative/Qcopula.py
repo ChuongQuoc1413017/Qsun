@@ -20,9 +20,14 @@ from Qsun.Qgates import CNOT, H, RX, RZ, Unitary
 from Qsun.Qapplication.Qoptimization.Qoptimizers import adam
 
 def rank_transform(data):
-    """pseudo-observations u = (rank - 1/2)/T in (0, 1), column by column"""
+    """pseudo-observations u = (rank - 1/2)/T in (0, 1), column by column; equal values get their mean rank
+    Updated on Wednesday Dec 23, 2026: they were ranked by row, which created a dependence between the columns"""
     data = np.asarray(data, dtype=float)
-    return (np.argsort(np.argsort(data, axis=0, kind='stable'), axis=0) + 0.5)/len(data)
+    out = np.empty_like(data)
+    for j in range(data.shape[1]):
+        _, inverse, counts = np.unique(data[:, j], return_inverse=True, return_counts=True)
+        out[:, j] = (np.cumsum(counts) - counts/2)[np.ravel(inverse)]/len(data)
+    return out
 
 def copula_histogram(u, n_qubits):
     """probabilities of the 2^n_qubits cells per variable (first variable = most significant)"""

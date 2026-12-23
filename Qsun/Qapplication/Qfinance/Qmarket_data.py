@@ -11,6 +11,7 @@ Real data from CSV or ARFF files (standard library and NumPy only; nothing is do
 lines that start with # (or %, ARFF) are comments
 """
 import csv
+import re
 from array import array
 import numpy as np
 
@@ -59,7 +60,9 @@ def load_prices(path, columns, date='Date'):
     keep = np.all(prices > 0, axis=1)
     dates, prices = dates[keep], prices[keep]
     if len(dates) and all(d[:4].isdigit() for d in dates):
-        order = np.argsort(dates, kind='stable')
+        # Updated on Wednesday Dec 23, 2026: by the numbers of the date (2024-10-1 came before 2024-2-1)
+        numbers = [tuple(int(x) for x in re.findall(r'\d+', d)) for d in dates]
+        order = sorted(range(len(dates)), key=lambda i: numbers[i])
         dates, prices = dates[order], prices[order]
     return dates, prices[:, 0] if isinstance(columns, str) else prices
 

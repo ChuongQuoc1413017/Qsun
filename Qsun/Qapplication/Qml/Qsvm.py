@@ -13,6 +13,7 @@ References: P. Rebentrost, M. Mohseni, S. Lloyd, Phys. Rev. Lett. 113, 130503 (2
             V. Havlicek et al., Nature 567, 209 (2019);
             R.-E. Fan, P.-H. Chen, C.-J. Lin, J. Mach. Learn. Res. 6, 1889 (2005) (SMO working-set selection)
 """
+import warnings
 import numpy as np
 from Qsun.Qencodes import ZZFeatureMap_encode
 from Qsun.Qapplication.Qml.Qkernel_methods import feature_states
@@ -69,15 +70,18 @@ def smo(K, y, C=1.0, tol=1e-6, max_iterations=100000):
             elif alpha[i] < 0:
                 alpha[i], alpha[j] = 0, total
         G += y*(y[i]*K[:, i]*(alpha[i] - a_i) + y[j]*K[:, j]*(alpha[j] - a_j))
+    else:                                           # Updated on Wednesday Dec 23, 2026
+        warnings.warn(f"the SVM did not converge in {max_iterations} iterations: use a smaller C", RuntimeWarning, stacklevel=2)
+    small = 1e-9*min(C, 1.0)
     # bias from the free support vectors (0 < alpha < C), as in LIBSVM
-    free = (alpha > 1e-9) & (alpha < C - 1e-9)
+    free = (alpha > small) & (alpha < C - small)
     if free.any():
         rho = np.mean(y[free]*G[free])
     else:
         # no free support vector: middle of the feasible interval of rho
         yG = y*G
-        upper = ((alpha >= C - 1e-9) & (y < 0)) | ((alpha <= 1e-9) & (y > 0))
-        lower = ((alpha >= C - 1e-9) & (y > 0)) | ((alpha <= 1e-9) & (y < 0))
+        upper = ((alpha >= C - small) & (y < 0)) | ((alpha <= small) & (y > 0))
+        lower = ((alpha >= C - small) & (y > 0)) | ((alpha <= small) & (y < 0))
         ub = np.min(yG[upper]) if upper.any() else np.inf
         lb = np.max(yG[lower]) if lower.any() else -np.inf
         rho = (ub + lb)/2 if np.isfinite(ub + lb) else (ub if np.isfinite(ub) else lb)
@@ -117,7 +121,7 @@ class QSVC:
         else:
             alpha, self.bias_ = smo(K, t, self.C)
             self.coef_ = alpha*t
-            self.support_ = np.flatnonzero(alpha > 1e-9)
+            self.support_ = np.flatnonzero(alpha > 1e-9*min(self.C, 1.0))
         return self
 
     def decision_function(self, X):

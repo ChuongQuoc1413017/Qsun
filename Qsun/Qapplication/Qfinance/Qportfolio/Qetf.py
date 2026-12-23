@@ -40,7 +40,11 @@ class ETFOptimizer:
         if len(self.targets) != len(self.W) or self.A.shape != (len(self.b), self.n):
             raise ValueError("the shapes of W, targets, A and b do not match")
         if penalty is None:
-            penalty = 10*float(self.targets @ self.targets)
+            # Updated on Wednesday Dec 23, 2026: larger for constraints with small coefficients, and never 0
+            error = float(self.targets @ self.targets)
+            error = error if error > 0 else float(np.sum(np.abs(self.W).sum(axis=1)**2))
+            size = np.abs(self.A).max(axis=1) if self.A.size else np.ones(len(self.b))
+            penalty = 10*error/np.where(size > 0, np.minimum(size, 1.0), 1.0)
         self.penalty = np.broadcast_to(np.asarray(penalty, dtype=float), self.b.shape)
 
     def tracking_error(self, x):

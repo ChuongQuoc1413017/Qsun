@@ -16,6 +16,7 @@ References: L. Zhu et al., Phys. Rev. Research 4, 033029 (2022) (ADAPT-QAOA); S.
 import numpy as np
 from Qsun.Qwave import basis_states
 from Qsun.Qapplication.Qoptimization.Qansatz import PauliOperator, pauli_action
+from Qsun.Qapplication.Qoptimization.Qhamiltonian import optimal_mask
 from Qsun.Qapplication.Qoptimization.Qoptimizers import bfgs
 from Qsun.Qapplication.Qoptimization.Qqaoa import QAOA
 
@@ -100,7 +101,7 @@ class AdaptQAOA:
         index = int(np.argmax(self.probabilities_))
         self.best_bitstring_, self.best_cost_ = basis_states(self.qubit_num, [index])[0], float(self.cost[index])
         low, high = self.cost.min(), self.cost.max()
-        self.success_probability_ = float(self.probabilities_[np.isclose(self.cost, low)].sum())
+        self.success_probability_ = float(self.probabilities_[optimal_mask(self.cost)].sum())
         self.approximation_ratio_ = float((high - self.expectation_)/(high - low)) if high - low > 1e-12 else 1.0
         return self
 

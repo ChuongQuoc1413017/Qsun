@@ -35,7 +35,8 @@ def krylov_states(hamiltonian, psi, dimension, dt=None, n_steps=None):
 def krylov_diagonalization(hamiltonian, psi, dimension=8, dt=None, n_steps=None, shots=None, threshold=None, seed=None):
     """dict: energy, energies (dimensions 1, 2, ..., D), rank (kept directions), dt
     shots: runs per matrix element (Gaussian noise of the Hadamard tests; default: exact values)
-    threshold: eigenvalues of S below threshold*D are removed; default 1e-12, or 3/sqrt(shots) with noise"""
+    threshold: eigenvalues of S below threshold*D are removed; default 1e-12, or 3/sqrt(shots) with noise
+    (the largest one is always kept)"""
     states, dt = krylov_states(hamiltonian, psi, dimension, dt, n_steps)
     terms = _real_terms(hamiltonian)
     S = states.conj() @ states.T
@@ -51,6 +52,7 @@ def krylov_diagonalization(hamiltonian, psi, dimension=8, dt=None, n_steps=None,
     for d in range(1, dimension + 1):
         w, V = np.linalg.eigh(S[:d, :d])
         keep = w > threshold*d
+        keep[-1] = True                                      # few shots: at least the largest direction
         T = V[:, keep]/np.sqrt(w[keep])
         energies.append(float(np.linalg.eigvalsh(T.conj().T @ M[:d, :d] @ T)[0]))
         rank = int(keep.sum())

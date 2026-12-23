@@ -70,7 +70,8 @@ def quantum_greeks(S0, K, r, sigma, T, kind='call', n_qubits=6, edge=0.1, order=
     z = np.linspace(-5, 5, 2**price_qubits)
     p = _interval_masses(z, NormalDist().cdf)
     sign = 1 if kind == 'call' else -1
-    bound = 2.2*max(S0, 0.4*S0*np.sqrt(T), K*T*max(1.0, np.exp(-r*T)))
+    # Updated on Wednesday Dec 23, 2026: with 2 or 3 qubits the largest derivative was rounded to N/2, which is read as -N/2
+    bound = max(2.2, 2/(1 - 1.5/2**n_qubits))*max(S0, 0.4*S0*np.sqrt(T), K*T*max(1.0, np.exp(-r*T)))
     def price(x):
         x = np.atleast_2d(x)
         out = np.empty(len(x))

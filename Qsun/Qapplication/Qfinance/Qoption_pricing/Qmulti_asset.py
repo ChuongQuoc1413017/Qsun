@@ -77,6 +77,8 @@ class MultiAssetOption:
             c = self.covariance
             s = float(np.sqrt((c[0, 0] + c[1, 1] - 2*c[0, 1])*self.T))
             a, b = self.S0 if self.option == 'call' else self.S0[::-1]
+            if s < 1e-12:                                    # the ratio of the prices is constant
+                return float(max(a - b, 0.0))
             d1 = np.log(a/b)/s + s/2
             N = NormalDist().cdf
             return float(a*N(d1) - b*N(d1 - s))

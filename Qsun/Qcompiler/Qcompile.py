@@ -47,16 +47,19 @@ class CompilationResult:
         self.passes = passes
         self.zero_input = zero_input
         self.verification = None
+        self.spare = {}                            # {physical qubit without a logical qubit: where the SWAPs bring it}
 
     def restored(self):
         """(original, compiled) as circuits on the same qubits: the original is relabelled by the initial layout, and SWAPs
-        bring the qubits of the compiled circuit back from the final layout"""
+        bring the qubits of the compiled circuit back from the final layout
+        Updated on Wednesday Dec 23, 2026: the spare qubits of the device too (correct circuits were rejected)"""
         from Qsun.Qsimulator import Circuit
         if self.initial_layout is None:
             return self.original, self.circuit
         n = self.circuit.qubit_num
         return (Circuit.from_log(n, [_relabel(e, self.initial_layout) for e in self.original.visual]),
-                Circuit.from_log(n, list(self.circuit.visual) + undo_layout(self.initial_layout, self.final_layout)))
+                Circuit.from_log(n, list(self.circuit.visual) + undo_layout(list(self.initial_layout) + list(self.spare),
+                                                                             list(self.final_layout) + list(self.spare.values()))))
 
     def verify(self, method='auto', **options):
         """compare the compiled circuit with the original one (Qsun.Qperformance.Qverify.circuit_equivalence)"""
@@ -159,6 +162,8 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
     given, wires = original, None
     if absorb_swaps:
         original, wires = absorb_swap_gates(original, n)
+        if coupling_map is None and cost(original) > cost(given):
+            original, wires = given, list(range(n))        # an iSWAP costs less than its phase gates for some objectives
         history.append(('absorb_swaps', circuit_metrics(original)))
     log = _optimize(original, n, objective, level, history, zero_input=zero_input)
     fixed = basis is not None or coupling_map is not None          # the gate set is imposed
@@ -189,11 +194,18 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
                 history.append(('approximate_blocks', circuit_metrics(log)))
         log = _optimize(log, n, objective, level, history, zero_input=zero_input, swaps=not fixed)
     first = final = None
+    moved = {}
     size = n
     if coupling_map is not None:
         coupling_map = [tuple(int(q) for q in e) for e in coupling_map]
         size = max([n] + [q + 1 for e in coupling_map for q in e])
         log, first, final = route_circuit(log, n, coupling_map, initial_layout, trials, seed)
+        where = list(range(size))                  # content of every physical qubit after the SWAPs
+        for entry in log:
+            if entry[-1] == 'SWAP':
+                a, b = entry[:2]
+                where[a], where[b] = where[b], where[a]
+        moved = {p: q for q, p in enumerate(where) if p not in first}
         history.append(('route_circuit', circuit_metrics(log)))
         log = _optimize(decompose(log), size, objective, level, history, 'mapped: ', connected=True,
                         zero_input=zero_input)
@@ -211,6 +223,7 @@ def compile_circuit(circuit, level=2, objective='two_qubit', basis=None, couplin
         final = wires if final is None else [final[w] for w in wires]
     result = CompilationResult(Circuit.from_log(n, given), Circuit.from_log(size, log), before, circuit_metrics(log), bound,
                                first, final, history, zero_input)
+    result.spare = moved
     if verify:
         try:
             result.verify()

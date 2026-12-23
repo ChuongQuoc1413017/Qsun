@@ -24,7 +24,11 @@ from Qsun.Qapplication.Qfinance.Qdistributions import check_positive
 from Qsun.Qapplication.Qfinance.Qestimation import classical_expectation, quantum_expectation
 
 def gauss_hermite(n_qubits):
-    """(nodes, probabilities) of the 2^n-point Gauss-Hermite discretization of a standard normal variable"""
+    """(nodes, probabilities) of the 2^n-point Gauss-Hermite discretization of a standard normal variable
+    Updated on Wednesday Dec 23, 2026: eigenvalues of the Jacobi matrix for 9 qubits or more (the polynomials overflowed: NaN)"""
+    if n_qubits > 8:
+        nodes, V = np.linalg.eigh(np.diag(np.sqrt(np.arange(1.0, 2**n_qubits)), 1) + np.diag(np.sqrt(np.arange(1.0, 2**n_qubits)), -1))
+        return nodes, V[0]**2
     nodes, weights = np.polynomial.hermite_e.hermegauss(2**n_qubits)
     return nodes, weights/weights.sum()
 

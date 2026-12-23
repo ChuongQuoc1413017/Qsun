@@ -66,7 +66,7 @@ class LCHS:
                 raise ValueError("L and H must be Hermitian: use LCHS.from_generator(A) for du/dt = A u")
         w = np.linalg.eigvalsh(self.L_matrix)
         self.shift = float(max(-w[0], 0.0) if shift is None else shift)
-        if self.shift < 1e-12*max(abs(w[-1]), 1e-300):
+        if abs(self.shift) < 1e-12*max(abs(w[-1]), 1e-300):   # a negative shift is used too (L > 0: larger probability)
             self.shift = 0.0
         if w[0] + self.shift < -1e-9*max(abs(w[-1]), 1.0):
             raise ValueError("L + shift has a negative eigenvalue")

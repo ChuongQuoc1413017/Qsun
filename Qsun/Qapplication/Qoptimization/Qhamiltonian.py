@@ -44,6 +44,14 @@ def ground_state(hamiltonian):
 def is_diagonal(hamiltonian):
     return all(set(p) <= {'I', 'Z'} for c, p in hamiltonian)
 
+def optimal_mask(cost):
+    """True for the bitstrings with the lowest cost, up to rounding errors (infinite costs are never optimal)
+    Created on Wednesday Dec 23, 2026: np.isclose accepted other bitstrings when the costs have a large offset or are small"""
+    cost = np.asarray(cost, dtype=float)
+    finite = cost[np.isfinite(cost)]
+    low = finite.min()
+    return cost <= low + 1e-9*np.ptp(finite) + 1e-14*np.abs(finite).max()
+
 def diagonal(hamiltonian):
     """energies of all basis states for a Hamiltonian made of I and Z only (vectorized)"""
     if not is_diagonal(hamiltonian):

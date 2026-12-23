@@ -118,8 +118,8 @@ def _bits(qubit_num, targets, controls):
     (qubit q = bit qubit_num - 1 - q of the index), for the compiled kernels"""
     value = 0
     for q, v in controls.items():
-        value |= int(v) << (qubit_num - 1 - q)
-    fixed = sorted(qubit_num - 1 - q for q in list(targets) + list(controls.keys()))
+        value |= int(v) << (qubit_num - 1 - int(q))
+    fixed = sorted(qubit_num - 1 - int(q) for q in list(targets) + list(controls.keys()))
     return np.array(fixed, dtype=np.int64), value
 
 def _use_compiled(amplitude):
@@ -127,10 +127,20 @@ def _use_compiled(amplitude):
 
 _LOG_DATA_LIMIT = 14            # store the data of black-box gates in the log only up to this many qubits
 
+def _plain(x):
+    """Python number of a NumPy, JAX or CuPy scalar (a traced value is kept)
+    Created on Wednesday Dec 23, 2026"""
+    if Qbackend.is_tracer(x) or not hasattr(x, 'item') or getattr(x, 'size', 1) != 1:
+        return x
+    return x.item()
+
 def _record(wavefunction, entry):
     """append the gate to the log; if a noise model is attached (wavefunction.noise),
     apply its errors after the gate (quantum-trajectory simulation, Qsun.Qnoise)
-    Updated on Thursday Dec 03, 2026"""
+    Updated on Thursday Dec 03, 2026
+    Updated on Wednesday Dec 23, 2026: an angle given as a JAX value or a 0-d array is stored as a Python number (simulate
+    dropped it, and to_qasm, density_matrix and the drawings failed)"""
+    entry = [x if isinstance(x, (int, float, str, dict)) else _plain(x) for x in entry]
     (wavefunction.visual).append(entry)
     noise = getattr(wavefunction, 'noise', None)
     if noise is not None:
@@ -145,7 +155,7 @@ def _check(qubit_num, *qubits):
 def _split(amplitude, qubit_num, qubits, shape_only=False):
     """reshape the amplitude (view, no copy) so that every qubit in qubits has its own axis of size 2,
     return the view and a dict {qubit: axis}"""
-    sorted_qubits = sorted(qubits)
+    sorted_qubits = sorted(int(q) for q in qubits)           # np.int8 indices overflow in the powers of 2
     shape = []
     axis = {}
     previous = -1
@@ -180,7 +190,7 @@ def _blocks(shape, block_size=2**16):
 @lru_cache(maxsize=4096)
 def _plan(qubit_num, target, controls):
     """shape of the view and indices of |target=0>, |target=1> (cached, small circuits are called many times)"""
-    controls = dict(controls)
+    target, controls = int(target), {int(q): v for q, v in controls}
     _check(qubit_num, target, *controls.keys())
     shape, axis = _split(None, qubit_num, [target] + list(controls.keys()), shape_only=True)
     index = []
@@ -213,11 +223,12 @@ def _apply(wavefunction, target, matrix, controls={}):
     _apply_raw(amplitude, wavefunction.qubit_num, target, matrix, controls)
 
 def _flush(wavefunction):
-    """apply the pending fused single-qubit gates of a wavefunction"""
+    """apply the pending fused single-qubit gates of a wavefunction
+    Updated on Wednesday Dec 23, 2026: only an exact identity is skipped (np.allclose dropped rotations below about 2e-5)"""
     pending, wavefunction._pending = wavefunction._pending, {}
     amplitude = _amplitude(wavefunction)
     for target, m in pending.items():
-        if not np.allclose(m, np.eye(2)):
+        if not np.array_equal(m, np.eye(2)):
             _apply_raw(amplitude, wavefunction.qubit_num, target, m, {})
 
 def _apply_raw(amplitude, qubit_num, target, matrix, controls):
@@ -646,7 +657,8 @@ def _lazy(gate):
     @_functools.wraps(gate)
     def wrapper(wavefunction, *args, **kwargs):
         if getattr(wavefunction, '_lazy', False):
-            wavefunction.visual.append(_lazy_checked(make(*args, **kwargs), wavefunction.qubit_num))
+            entry = _lazy_checked(make(*args, **kwargs), wavefunction.qubit_num)
+            wavefunction.visual.append([x if isinstance(x, (int, float, str, dict)) else _plain(x) for x in entry])
             return
         return gate(wavefunction, *args, **kwargs)
     return wrapper

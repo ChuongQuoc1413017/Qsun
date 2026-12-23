@@ -30,6 +30,7 @@ class DecisionDiagram:
     """node tables for vectors (2 children) and matrices (4 children: blocks 00, 01, 10, 11) on n qubits"""
     def __init__(self, n, tol=1e-10):
         self.n, self.tol = n, tol
+        self.lost = 0.0                            # sum of the changes of the weights by the rounding
         sys.setrecursionlimit(max(sys.getrecursionlimit(), 20*n + 2000))        # the recursions go n levels deep
         self.clear()
 
@@ -45,15 +46,18 @@ class DecisionDiagram:
     def weight(self, w):
         """representative of all the weights within tol of w"""
         if abs(w) < self.tol:
+            self.lost += abs(w)
             return 0j
         a, b = round(w.real/self.tol), round(w.imag/self.tol)
         found = self.values.get((a, b))
         if found is not None:
+            self.lost += abs(found - w)
             return found
         for i in (-1, 0, 1):
             for j in (-1, 0, 1):
                 found = self.values.get((a + i, b + j))
                 if found is not None and abs(found - w) < self.tol:
+                    self.lost += abs(found - w)
                     return found
         w = complex(w)
         self.values[(a, b)] = w
@@ -61,6 +65,7 @@ class DecisionDiagram:
 
     def node(self, level, edges):
         """normalized edge to the (unique) node with the given children"""
+        self.lost += sum(abs(e[0]) for e in edges if abs(e[0]) < self.tol)
         weights = [e[0] if abs(e[0]) >= self.tol else 0j for e in edges]
         if not any(weights):
             return _ZERO

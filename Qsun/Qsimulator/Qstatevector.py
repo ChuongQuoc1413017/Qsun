@@ -13,10 +13,10 @@ from Qsun.Qbackend import to_numpy
 from Qsun.Qsimulator.Qbase import bit_rows, sub_index
 from Qsun.Qsimulator.Qgates_log import entry_name_qubits, entry_matrix
 
-_REPLAY = {'H': Qgates.H, 'X': Qgates.X, 'Y': Qgates.Y, 'Z': Qgates.Z, 'S': Qgates.S, 'T': Qgates.T, 'XS': Qgates.Xsquare,
-           'RX': Qgates.RX, 'RY': Qgates.RY, 'RZ': Qgates.RZ, 'P': Qgates.Phase, 'CRX': Qgates.CRX, 'CRY': Qgates.CRY,
-           'CRZ': Qgates.CRZ, 'CP': Qgates.CPhase, 'CX': Qgates.CNOT, 'CCX': Qgates.CCNOT, 'OR': Qgates.OR,
-           'SWAP': Qgates.SWAP, 'ISWAP': Qgates.ISWAP, 'SISWAP': Qgates.SISWAP}
+_REPLAY = {'H': 'H', 'X': 'X', 'Y': 'Y', 'Z': 'Z', 'S': 'S', 'T': 'T', 'XS': 'Xsquare',
+           'RX': 'RX', 'RY': 'RY', 'RZ': 'RZ', 'P': 'Phase', 'CRX': 'CRX', 'CRY': 'CRY',
+           'CRZ': 'CRZ', 'CP': 'CPhase', 'CX': 'CNOT', 'CCX': 'CCNOT', 'OR': 'OR',
+           'SWAP': 'SWAP', 'ISWAP': 'ISWAP', 'SISWAP': 'SISWAP'}                    # functions of Qgates
 
 class StateVectorSimulator:
     method = 'state_vector'
@@ -38,8 +38,9 @@ class StateVectorSimulator:
         name, qubits = entry_name_qubits(entry)
         wf = self.wavefunction
         if name in _REPLAY:
-            angles = [x for x in entry[len(qubits) + 1:] if isinstance(x, (int, float, complex, np.number))]
-            _REPLAY[name](wf, *qubits, *[float(np.real(a)) for a in angles[:1]])
+            # Updated on Wednesday Dec 23, 2026: every kind of angle is used (a JAX value or a 0-d array was dropped: angle 0)
+            angles = [x for x in entry[len(qubits) + 1:] if not isinstance(x, dict)]
+            getattr(Qgates, _REPLAY[name])(wf, *qubits, *[float(np.real(a)) for a in angles[:1]])
             return
         if name == 'CSWAP':                                   # log order: target_1, target_2, control
             Qgates.CSWAP(wf, qubits[2], qubits[0], qubits[1])

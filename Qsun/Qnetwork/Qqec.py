@@ -47,6 +47,7 @@ References: D. Gottesman, PhD thesis, arXiv:quant-ph/9705052 (1997); P. W. Shor,
             S. Muralidharan et al., Sci. Rep. 6, 20463 (2016) (QEC-based quantum networks)
 """
 import itertools
+from math import comb
 import numpy as np
 from Qsun.Qnetwork.Qstates import PAULI, bell_coefficients
 from Qsun.Qnetwork.Qmodels import _gf2_rank
@@ -190,11 +191,13 @@ class StabilizerCode:
                 break
         return table_x, table_z
 
-    def _erasure_table(self, free, max_weight=1):
+    def _erasure_table(self, free, max_size=10**6):
         """vectorized minimum-weight table when the qubits in `free` are erased: any Pauli on them costs nothing,
-        up to max_weight errors on the other qubits (fewest first)
+        and the fewest errors on the other qubits, until every syndrome has a correction
         Updated on Wednesday Dec 09, 2026: replaces _build_table(free) for erasures (vectorized: correlated node
-        failures erase whole groups of qubits, so many patterns occur)"""
+        failures erase whole groups of qubits, so many patterns occur)
+        Updated on Wednesday Dec 23, 2026: it stopped after one error on the other qubits, so codes that correct more failed;
+        now it stops only when the next weight has more than max_size errors to try (at least one error is always tried)"""
         n, m = self.n, len(self.stabilizers)
         free = list(free)
         others = [q for q in range(n) if q not in free]
@@ -202,7 +205,9 @@ class StabilizerCode:
         table_x = np.zeros((2**m, n), dtype=np.uint8)
         table_z = np.zeros((2**m, n), dtype=np.uint8)
         found = np.zeros(2**m, dtype=bool)
-        for w in range(0, max_weight + 1):
+        for w in range(len(others) + 1):
+            if w > 1 and comb(len(others), w)*3**w*len(on_free) > max_size:
+                break
             outside = [(support, paulis) for support in itertools.combinations(others, w)
                        for paulis in itertools.product((1, 3, 2), repeat=w)]       # X, Z, Y
             kind = np.zeros((len(outside)*len(on_free), n), dtype=np.uint8)
@@ -249,7 +254,7 @@ class StabilizerCode:
             index = self._syndrome_index(x, z)[0]
             if E:
                 if E not in self._erasure_tables:
-                    self._erasure_tables[E] = self._erasure_table(E, max_weight=1)
+                    self._erasure_tables[E] = self._erasure_table(E)
                 tx, tz = self._erasure_tables[E]
             else:
                 if self._table is None:
@@ -344,7 +349,7 @@ class StabilizerCode:
             for i, mask in enumerate(patterns):
                 pattern = tuple(int(q) for q in np.nonzero(mask)[0])
                 if pattern not in self._erasure_tables:
-                    self._erasure_tables[pattern] = self._erasure_table(pattern, max_weight=1)
+                    self._erasure_tables[pattern] = self._erasure_table(pattern)
                 tx, tz = self._erasure_tables[pattern]
                 shots = rows[inverse == i]
                 cx[shots], cz[shots] = tx[index[shots]], tz[index[shots]]
@@ -1221,7 +1226,7 @@ def circuit_logical_error_rate(code, network, placement, p=0.0, erased=None, n_s
         for i, mask in enumerate(patterns):
             pattern = tuple(int(qb) for qb in np.nonzero(mask)[0])
             if pattern not in code._erasure_tables:
-                code._erasure_tables[pattern] = code._erasure_table(pattern, max_weight=1)
+                code._erasure_tables[pattern] = code._erasure_table(pattern)
             tx, tz = code._erasure_tables[pattern]
             shots = rows[inverse == i]
             cx[shots], cz[shots] = tx[index[shots]], tz[index[shots]]

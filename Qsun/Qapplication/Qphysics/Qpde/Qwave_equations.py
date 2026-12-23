@@ -150,7 +150,8 @@ class WaveEquation(_GridEquation):
         total = np.where(total == 0, 1.0, total)
         u = sum(np.conj(s)*np.fft.fftn(g) for s, g in zip(symbols, gradient))/total
         u.flat[0] = mean*u.size
-        return np.fft.ifftn(u).real
+        u = np.fft.ifftn(u)
+        return u if any(np.iscomplexobj(g) for g in gradient) else u.real
 
     def state(self, u0, v0=0.0):
         """w = (du/dt, c D_1 u, ..., c D_d u, 0, ...)"""
@@ -162,9 +163,9 @@ class WaveEquation(_GridEquation):
         """dict: u and v = du/dt at time t, energy density, energy, circuit (None if n_steps=None), qubits"""
         w0 = self.state(u0, v0)
         w, circuit = self._run(w0, t, n_steps, order, load)
-        w = w.real.reshape((2**self.n_fields,) + self.shape)
+        w = (w if np.iscomplexobj(w0) else w.real).reshape((2**self.n_fields,) + self.shape)      # complex data are kept
         mean = np.mean(self._field(u0)) + t*np.mean(self._field(v0))
-        density = np.sum(w**2, axis=0)/2
+        density = np.sum(np.abs(w)**2, axis=0)/2
         return {'u': self._integrate(w[1:self.dim + 1]/self.speed, mean), 'v': w[0], 'energy_density': density,
                 'energy': float(density.sum()*np.prod(self.dx)), 'circuit': circuit, 'qubits': self.hamiltonian.qubit_num}
 
@@ -181,8 +182,8 @@ class MaxwellEquation(WaveEquation):
         Ez, Hx, Hy = self._field(Ez), self._field(Hx), self._field(Hy)
         w0 = np.concatenate([Ez.ravel(), Hy.ravel(), -Hx.ravel(), np.zeros(Ez.size)])
         w, circuit = self._run(w0, t, n_steps, order, load)
-        w = w.real.reshape((4,) + self.shape)
-        density = np.sum(w**2, axis=0)/2
+        w = (w if np.iscomplexobj(w0) else w.real).reshape((4,) + self.shape)
+        density = np.sum(np.abs(w)**2, axis=0)/2
         return {'Ez': w[0], 'Hx': -w[2], 'Hy': w[1], 'energy_density': density,
                 'energy': float(density.sum()*np.prod(self.dx)), 'circuit': circuit, 'qubits': self.hamiltonian.qubit_num}
 

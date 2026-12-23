@@ -195,7 +195,10 @@ def purify_bell_diagonal(coefficients_1, coefficients_2=None):
 
 def purification_rounds(fidelity, rounds, protocol='dejmps'):
     """fidelity after k recurrence rounds starting from Werner pairs, and the expected number of raw pairs
-    needed for one output pair (2/p per round); returns arrays of length rounds + 1"""
+    needed for one output pair (2/p per round); returns arrays of length rounds + 1
+    protocol: 'dejmps' or 'bbpssw'"""
+    if protocol not in ('dejmps', 'bbpssw'):                 # Updated on Wednesday Dec 23, 2026: any other name ran BBPSSW
+        raise ValueError("protocol must be 'dejmps' or 'bbpssw'")
     coefficients = bell_coefficients(werner_state(fidelity))
     F, cost = [fidelity], [1.0]
     for r in range(rounds):

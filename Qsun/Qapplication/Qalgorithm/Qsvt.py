@@ -170,7 +170,7 @@ def qsvt_linear_solver(A, b, kappa=None, epsilon=1e-3, degree=None):
     n = len(b)
     if A.shape != (n, n):
         raise TypeError("A must be square with the size of b")
-    hermitian = np.allclose(A, A.conj().T)
+    hermitian = np.allclose(A, A.conj().T, rtol=0, atol=1e-8*np.max(np.abs(A)))      # relative to the size of A
     if hermitian:
         M, rhs = A, b
     else:

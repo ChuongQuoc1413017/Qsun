@@ -17,7 +17,7 @@ from Qsun.Qwave import basis_bits, basis_states
 from Qsun.Qcircuit import Qubit
 from Qsun.Qgates import H, RX, Diagonal
 from Qsun.Qapplication.Qalgorithm.Qgrover import phase_oracle, diffusion
-from Qsun.Qapplication.Qoptimization.Qhamiltonian import ising_hamiltonian
+from Qsun.Qapplication.Qoptimization.Qhamiltonian import ising_hamiltonian, optimal_mask
 
 def qubo_cost(Q, x, offset=0.0):
     """C(x) for one bitstring x (string '0101' or array of 0/1)"""
@@ -35,7 +35,7 @@ def qubo_diagonal(Q, offset=0.0):
 def brute_force(Q, offset=0.0):
     """exact minimum by enumeration (classical reference): (best bitstrings, minimum cost)"""
     cost = qubo_diagonal(Q, offset)
-    best = np.nonzero(np.isclose(cost, cost.min()))[0]
+    best = np.nonzero(optimal_mask(cost))[0]
     return basis_states(len(Q), best), float(cost.min())
 
 def qubo_to_ising(Q, offset=0.0):
@@ -136,6 +136,6 @@ def quantum_annealing(Q, offset=0.0, total_time=10.0, steps=100):
         for q in range(n):
             RX(circuit, q, -2*(1 - s)*dt)          # exp(+i(1-s)dt X) = RX(-2(1-s)dt)
     probs = circuit.probabilities()
-    optimal = np.isclose(cost, cost.min())
+    optimal = optimal_mask(cost)
     best = basis_states(n, [int(np.argmax(probs))])[0]
     return circuit, best, float(np.sum(probs[optimal]))

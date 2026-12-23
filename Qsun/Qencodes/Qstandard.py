@@ -63,6 +63,8 @@ def qubit_encode(sample):
 
 def dense_encode(sample):
     '''Encode two features into one qubit by using the rotation gate'''
+    if len(sample) % 2:                           # Updated on Wednesday Dec 23, 2026: the last feature was ignored
+        raise ValueError("dense_encode needs an even number of features")
     qubit_num = int(len(sample)/2)
     xp = _xp(sample)
     circuit_initial = Qubit(qubit_num)

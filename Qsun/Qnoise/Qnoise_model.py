@@ -38,6 +38,10 @@ def entry_qubits(entry):
     k = next(i for i, x in enumerate(entry) if isinstance(x, str))
     return entry[k], [int(q) for q in entry[:k]]
 
+def _gate_names(gates):
+    """set of gate names; one name may be given as a string (Updated on Wednesday Dec 23, 2026: 'CX' was read as 'C', 'X')"""
+    return {_gate_name(g) for g in ([gates] if isinstance(gates, str) else gates)}
+
 class NoiseModel:
     def __init__(self, seed=None):
         self.rules = []                 # (channel, set of gate names, qubits or None)
@@ -46,12 +50,12 @@ class NoiseModel:
 
     def add_all_qubit_error(self, channel, gates=('all',)):
         """apply channel after the given gates, on whatever qubits they act"""
-        self.rules.append((channel, {_gate_name(g) for g in gates}, None))
+        self.rules.append((channel, _gate_names(gates), None))
         return self
 
     def add_qubit_error(self, channel, gates=('all',), qubits=()):
         """apply channel after the given gates only when they act on one of the listed qubits (only on those)"""
-        self.rules.append((channel, {_gate_name(g) for g in gates}, set(int(q) for q in qubits)))
+        self.rules.append((channel, _gate_names(gates), set(int(q) for q in qubits)))
         return self
 
     def add_readout_error(self, p01, p10=None, qubits=None):
@@ -113,7 +117,7 @@ def apply_channel(wavefunction, channel, qubits, rng=None):
     if channel.mixture is not None:
         probs, unitaries = channel.mixture
         k = int(rng.choice(len(probs), p=probs/probs.sum()))
-        if not np.allclose(unitaries[k], np.eye(len(unitaries[k]))):
+        if not np.array_equal(unitaries[k], np.eye(len(unitaries[k]))):      # small coherent errors are applied too
             _matrix_on(wavefunction, qubits, unitaries[k])
         return k
     # Updated on Friday Dec 04, 2026: ||K_k psi||^2 = tr(K_k rho K_k^dagger) with rho the reduced density matrix
