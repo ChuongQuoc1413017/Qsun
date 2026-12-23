@@ -87,6 +87,18 @@ A first look
          rho = density_matrix(bell, model)     # exact noisy density matrix
          print(rho.fidelity(bell))
 
+Qsun in four minutes
+--------------------
+
+.. raw:: html
+
+   <video class="introduction" controls preload="none" poster="_static/video_preview.jpg" width="1280" height="720">
+     <source src="Qsun_introduction.mp4" type="video/mp4">
+     Your browser cannot play this video: <a href="Qsun_introduction.mp4">download it</a> (41 MB).
+   </video>
+
+Circuits, noise, simulators, the compiler, five applications, networks, verification and speed. The video has music and text, but no voice.
+
 Why Qsun
 --------
 

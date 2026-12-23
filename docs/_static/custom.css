@@ -56,3 +56,12 @@ dl.py dd .highlight-text { margin: .1rem 0 .6rem; }
   article h1 { font-size: 1.75rem; }
   .hero p.tagline { font-size: 1.1rem; }
 }
+
+/* introduction video of the front page */
+video.introduction {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 0 0 0.75rem;
+}

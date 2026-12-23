@@ -44,6 +44,7 @@ html_title = f'Qsun {release}'
 html_logo = '_static/logo.svg'
 html_favicon = '_static/logo.svg'
 html_static_path = ['_static']
+html_extra_path = ['../Qsun_video/Qsun_introduction.mp4']       # copied next to index.html, for the player of the front page
 html_css_files = ['custom.css']
 html_baseurl = 'https://chuongquoc1413017.github.io/Qsun/'
 html_copy_source = False
